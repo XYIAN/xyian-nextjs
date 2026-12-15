@@ -1,6 +1,6 @@
 {
     "name": "xyian-nextjs",
-    "version": "6.0.3",
+    "version": "6.0.4",
     "private": true,
     "engines": {
         "node": ">=22.13.0"
@@ -16,28 +16,26 @@
         "@fortawesome/free-brands-svg-icons": "^7.2.0",
         "@fortawesome/free-regular-svg-icons": "^7.2.0",
         "@fortawesome/react-fontawesome": "^3.3.1",
-        "@svgr/webpack": "^8.1.0",
         "axios": "^1.16.0",
-        "next": "^16.2.4",
+        "next": "^16.5.1",
         "primeflex": "^4.0.0",
         "primeicons": "^7.0.0",
-        "primereact": "^10.9.7",
+        "primereact": "~10.9.9",
         "react": "^19.2.5",
         "react-dom": "^19.2.5",
         "react-hook-form": "^7.75.0",
         "sass": "^1.99.0",
-        "sharp": "^0.34.5"
+        "sharp": "^0.35.6"
     },
     "devDependencies": {
         "@types/node": "^25.6.0",
         "@types/react": "^19.2.14",
         "@types/react-dom": "^19.2.3",
         "eslint": "^9.39.4",
-        "eslint-config-next": "^16.2.4",
-        "nodemon": "^3.1.14",
+        "eslint-config-next": "^16.5.1",
         "typescript": "^6"
     },
     "overrides": {
-        "postcss": "8.5.13"
+        "postcss": "8.5.35"
     }
 }
