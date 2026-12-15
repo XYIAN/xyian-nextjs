@@ -10,7 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Security
 
 -   **`npm audit`: 28 findings → 0.** `next` / `eslint-config-next` **16.2.4 → 16.5.1** (critical Next.js advisory), **`sharp` 0.34 → 0.35**, `npm audit fix` for transitive packages (`cross-spawn`, `axios`, `form-data`, `follow-redirects`, …), and the **`overrides.postcss`** pin raised **8.5.13 → 8.5.35**.
--   Removed **`@svgr/webpack`** (only used by the menu background, pulled in vulnerable `svgo` → `css-select` → `css-what`). `SVGBackground` now renders the logos as decorative `<img>` elements (`aria-hidden`, empty `alt`).
+-   Removed **`@svgr/webpack`** (only used by the menu background, pulled in vulnerable `svgo` → `css-select` → `css-what`). `SVGBackground` now renders the logos as decorative `<img>` elements (`aria-hidden`, empty `alt`), using copies of the logos with the green outline baked in (`public/images/menu-bg-*.svg`), since an `<img>` can't inherit the CSS `stroke` the inline SVG used.
 -   Removed unused **`nodemon`** devDependency and `nodemon.json` (vulnerable `minimatch`).
 
 ### Changed

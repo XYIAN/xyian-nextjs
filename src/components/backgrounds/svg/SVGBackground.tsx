@@ -4,11 +4,12 @@ interface BckProps {
     style?: 'black' | 'white' | 'cyan';
 }
 
-const LOGO_DIR = '/images/XYIAN LOGO_ALL_SVG/transparentbck';
+// Copies of the transparent logos with the green outline baked in: an <img> can't
+// inherit the CSS `stroke` the old inline <svg> got from bck.scss.
 const LOGOS: Record<NonNullable<BckProps['style']>, string> = {
-    white: `${LOGO_DIR}/XYIAN_Primary.svg`,
-    black: `${LOGO_DIR}/XYIAN_Secondary_t.svg`,
-    cyan: `${LOGO_DIR}/XYIAN_cyan_t.svg`,
+    white: '/images/menu-bg-white.svg',
+    black: '/images/menu-bg-black.svg',
+    cyan: '/images/menu-bg-cyan.svg',
 };
 
 /** Decorative floating-logo background. Purely visual, hidden from assistive tech. */
