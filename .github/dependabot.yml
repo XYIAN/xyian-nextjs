@@ -22,6 +22,18 @@ updates:
       - dependency-name: eslint
         update-types: [version-update:semver-major]
 
+  - package-ecosystem: npm
+    directory: /server
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
+    ignore:
+      - dependency-name: typescript
+        versions: ['>=6.1']
+
   - package-ecosystem: github-actions
     directory: /
     schedule:

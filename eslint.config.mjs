@@ -18,18 +18,14 @@ export default defineConfig([
             'react-hooks/preserve-manual-memoization': 'warn',
         },
     },
-    {
-        files: ['server/**/*.js'],
-        rules: {
-            '@typescript-eslint/no-require-imports': 'off',
-        },
-    },
     globalIgnores([
         'node_modules/**',
         '.next/**',
         'out/**',
         'build/**',
         'next-env.d.ts',
+        // server/ is a separate package with its own tsconfig and tests.
+        'server/**',
         'coverage/**',
         'test-results/**',
         'playwright-report/**',

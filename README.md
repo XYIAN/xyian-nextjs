@@ -17,7 +17,7 @@ It is a small site, built and maintained the way I'd run a production front end:
 | Framework | [Next.js 16](https://nextjs.org) (App Router, Turbopack), React 19, TypeScript 6 (`strict`) |
 | UI | [PrimeReact 10](https://primereact.org) components, PrimeFlex utilities, SCSS (`src/styles`), Font Awesome / PrimeIcons |
 | Tests | Vitest + Testing Library (unit), Playwright + axe-core (end-to-end, accessibility) |
-| CI | GitHub Actions: audit → lint → typecheck → unit + coverage → build → Playwright |
+| CI | GitHub Actions: audit → lint → typecheck → unit + coverage → build → Playwright; checkout server typecheck + tests |
 | Hosting | Netlify (Next.js runtime), deploy preview per pull request, production on merge to `main` |
 | Runtime | Node.js 26 LTS (`.nvmrc`); supports ≥ 24.11 |
 
@@ -40,6 +40,7 @@ src/
 ├── styles/                   # SCSS: base, components, layouts, pages
 └── types/
 e2e/                          # Playwright smoke + accessibility tests
+server/                       # Separate package: Stripe Checkout API (Express 5, TypeScript)
 ```
 
 - **Static by default.** Every route is prerendered at build time, including one page per project via `generateStaticParams` (`dynamicParams = false`, so unknown slugs 404). There is no runtime data fetching, and content lives in typed constants.
@@ -83,7 +84,7 @@ Dependabot opens grouped weekly updates. A few majors are held on purpose:
 
 ## Repository notes
 
-- `server/` is a standalone Express + Stripe checkout service. It is not called by the site and not deployed.
+- [`server/`](server) is a standalone Express 5 + TypeScript Stripe Checkout API (server-side prices, validated input, verified webhooks), tested in CI but not deployed or called by the site yet. [`server/LEARNING.md`](server/LEARNING.md) explains the design.
 - Secrets are never committed: local env files are git-ignored and `server/.env.example` documents the variables.
 - Changes are recorded in [`CHANGELOG.md`](CHANGELOG.md) (Keep a Changelog, SemVer).
 
