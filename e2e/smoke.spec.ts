@@ -1,0 +1,91 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test, type Page } from '@playwright/test';
+
+const PAGES = [
+    { path: '/', title: 'Xyian Engineering' },
+    { path: '/team', title: 'Our Team · Xyian Engineering' },
+    { path: '/about', title: 'About · Xyian Engineering' },
+    { path: '/projectGallery', title: 'Project Gallery · Xyian Engineering' },
+    { path: '/projectGallery/xyian-fitness', title: 'XYIAN Fitness · Xyian Engineering' },
+    { path: '/login', title: 'Client Portal · Xyian Engineering' },
+    { path: '/privacy', title: 'Privacy & Terms · Xyian Engineering' },
+    { path: '/store', title: 'Store · Xyian Engineering' },
+];
+
+/** Collects console errors (including CSP violations) and uncaught page errors. */
+const trackErrors = (page: Page) => {
+    const errors: string[] = [];
+    page.on('console', (msg) => {
+        if (msg.type() === 'error') errors.push(msg.text());
+    });
+    page.on('pageerror', (err) => errors.push(err.message));
+    return errors;
+};
+
+// Third-party analytics can fail in CI sandboxes; that is not a site defect.
+const isThirdPartyNoise = (message: string) =>
+    /googletagmanager|google-analytics|net::ERR_/.test(message);
+
+test.beforeEach(async ({ page }) => {
+    // Keep tests hermetic: never call out to analytics.
+    await page.route(/googletagmanager\.com|google-analytics\.com/, (route) =>
+        route.fulfill({ status: 204, body: '' })
+    );
+});
+
+for (const { path, title } of PAGES) {
+    test(`${path} renders without errors or serious a11y violations`, async ({ page }) => {
+        const errors = trackErrors(page);
+        const response = await page.goto(path);
+
+        expect(response?.status()).toBe(200);
+        await expect(page).toHaveTitle(title);
+        await expect(page.getByRole('button', { name: 'Open menu' })).toBeVisible();
+
+        const { violations } = await new AxeBuilder({ page })
+            .withTags(['wcag2a', 'wcag2aa'])
+            .analyze();
+        const serious = violations.filter((v) =>
+            ['serious', 'critical'].includes(v.impact ?? '')
+        );
+        expect(
+            serious.map((v) => `${v.id}: ${v.nodes.length} node(s)`),
+            'serious/critical axe violations'
+        ).toEqual([]);
+
+        expect(errors.filter((e) => !isThirdPartyNoise(e))).toEqual([]);
+    });
+}
+
+test('unknown routes and unknown projects return 404', async ({ page }) => {
+    expect((await page.goto('/does-not-exist'))?.status()).toBe(404);
+    await expect(page.getByRole('heading', { name: /404 Page Not Found/ })).toBeVisible();
+    expect((await page.goto('/projectGallery/does-not-exist'))?.status()).toBe(404);
+});
+
+test('a gallery card opens its project page', async ({ page }) => {
+    await page.goto('/projectGallery');
+    await page.getByRole('link', { name: /XYIAN Fitness/ }).click();
+    await expect(page).toHaveURL('/projectGallery/xyian-fitness');
+    await expect(page.getByRole('heading', { level: 1, name: 'XYIAN Fitness' })).toBeVisible();
+});
+
+test('the menu navigates between pages', async ({ page }) => {
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Open menu' }).click();
+    await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Project Gallery' }).click();
+    await expect(page).toHaveURL('/projectGallery');
+    await expect(page.getByRole('heading', { name: 'Our Projects' })).toBeVisible();
+});
+
+test('responses carry the security headers', async ({ request }) => {
+    const headers = (await request.get('/')).headers();
+    expect(headers['content-security-policy']).toContain("frame-ancestors 'none'");
+    expect(headers['x-content-type-options']).toBe('nosniff');
+    expect(headers['referrer-policy']).toBe('strict-origin-when-cross-origin');
+});
+
+test('sitemap lists project pages', async ({ request }) => {
+    const body = await (await request.get('/sitemap.xml')).text();
+    expect(body).toContain('https://xyian.com/projectGallery/xyian-fitness');
+});
