@@ -1,36 +1,37 @@
-import React from 'react';
-import Logo_White from '../../../../public/images/XYIAN LOGO_ALL_SVG/transparentbck/XYIAN_Primary.svg';
-import Logo_Black from '../../../../public/images/XYIAN LOGO_ALL_SVG/transparentbck/XYIAN_Secondary_t.svg';
-import Logo_Cyan from '../../../../public/images/XYIAN LOGO_ALL_SVG/transparentbck/XYIAN_cyan_t.svg';
 import './bck.scss';
-interface BckProps {
-    style?: 'black' | 'white' | 'gold' | 'purple' | 'cyan';
-}
-const SVGBackground = ({ style }: BckProps) => {
-    const Logo = () => {
-        switch (style) {
-            case 'white':
-                return <Logo_White className='svg' />;
-            case 'cyan':
-                return <Logo_Cyan className='svg' />;
-            default:
-                return <Logo_Black className='svg' />;
-        }
-    };
 
-    return (
-        <>
-            <div className='mainContainer-bck'>
-                <div className='wrapper-bck'>
-                    <div className='wrap'>
-                        {Array.from({ length: 10 }, (_, x) => (
-                            <Logo key={x} />
-                        ))}
-                    </div>
-                </div>
-            </div>
-        </>
-    );
+interface BckProps {
+    style?: 'black' | 'white' | 'cyan';
+}
+
+// Copies of the transparent logos with the green outline baked in: an <img> can't
+// inherit the CSS `stroke` the old inline <svg> got from bck.scss.
+const LOGOS: Record<NonNullable<BckProps['style']>, string> = {
+    white: '/images/menu-bg-white.svg',
+    black: '/images/menu-bg-black.svg',
+    cyan: '/images/menu-bg-cyan.svg',
 };
+
+/** Decorative floating-logo background. Purely visual, hidden from assistive tech. */
+const SVGBackground = ({ style = 'black' }: BckProps) => (
+    <div className='mainContainer-bck' aria-hidden='true'>
+        <div className='wrapper-bck'>
+            <div className='wrap'>
+                {Array.from({ length: 10 }, (_, x) => (
+                    // Plain <img>: decorative, animated via CSS, no need for next/image optimisation.
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                        key={x}
+                        className='svg'
+                        src={LOGOS[style]}
+                        width={500}
+                        height={500}
+                        alt=''
+                    />
+                ))}
+            </div>
+        </div>
+    </div>
+);
 
 export default SVGBackground;
