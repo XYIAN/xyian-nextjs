@@ -5,6 +5,20 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [6.0.4] - 2026-12-14
+
+### Security
+
+-   **`npm audit`: 28 findings → 0.** `next` / `eslint-config-next` **16.2.4 → 16.5.1** (critical Next.js advisory), **`sharp` 0.34 → 0.35**, `npm audit fix` for transitive packages (`cross-spawn`, `axios`, `form-data`, `follow-redirects`, …), and the **`overrides.postcss`** pin raised **8.5.13 → 8.5.35**.
+-   Removed **`@svgr/webpack`** (only used by the menu background, pulled in vulnerable `svgo` → `css-select` → `css-what`). `SVGBackground` now renders the logos as decorative `<img>` elements (`aria-hidden`, empty `alt`).
+-   Removed unused **`nodemon`** devDependency and `nodemon.json` (vulnerable `minimatch`).
+
+### Changed
+
+-   **PrimeReact pinned to `~10.9.9`.** PrimeReact 11+ ships under the commercial PrimeUI licence; 10.x is the last MIT line.
+-   **`tsconfig` target `es5` → `ES2022`.** Next.js 16.5 type-checks with TypeScript 6, where `es5` is a hard deprecation error; `tsc --noEmit` now passes on its own.
+-   Dropped the custom `webpack()` hook (SVGR rule + `splitChunks`) from `next.config.js`. Next 16 builds with Turbopack, which never ran it, and 16.5 refuses to build with a webpack config and no turbopack config.
+
 ## [6.0.3] - 2026-05-02
 
 ### Fixed

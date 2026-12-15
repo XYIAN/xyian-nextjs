@@ -35,43 +35,6 @@ module.exports = {
         outputStyle: 'compressed',
     },
 
-    turbopack: {
-        rules: {
-            '*.svg': {
-                loaders: ['@svgr/webpack'],
-                as: '*.js',
-            },
-        },
-    },
-
-    webpack(config, { dev, isServer }) {
-        config.module.rules.push({
-            test: /\.svg$/,
-            use: ['@svgr/webpack'],
-        });
-
-        if (!dev && !isServer) {
-            config.optimization.splitChunks = {
-                chunks: 'all',
-                cacheGroups: {
-                    vendor: {
-                        test: /[\\/]node_modules[\\/]/,
-                        name: 'vendors',
-                        chunks: 'all',
-                    },
-                    styles: {
-                        name: 'styles',
-                        test: /\.(css|scss)$/,
-                        chunks: 'all',
-                        enforce: true,
-                    },
-                },
-            };
-        }
-
-        return config;
-    },
-
     experimental: {
         scrollRestoration: true,
     },
