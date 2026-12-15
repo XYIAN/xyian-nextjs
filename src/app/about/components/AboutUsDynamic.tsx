@@ -1,14 +1,9 @@
-'use client';
-// components/AboutUsDynamic.tsx
-
 import React from 'react';
 import { ABOUT_US } from '@/constants';
 import { Card } from 'primereact/card';
-import { Button } from 'primereact/button';
-import { classNames } from 'primereact/utils';
 import { AboutUsModel } from '@/types';
 import Image from 'next/image';
-import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 
 //style consts
 const BOTTOM_MARGIN: string = '0 0 35vh 0 !important';
@@ -43,10 +38,6 @@ export const AboutUsDynamic: React.FC<AboutUsProps> = ({ data }) => {
 
 // HeroSection for prominent display
 const HeroSection: React.FC<{ data: (typeof ABOUT_US)[0] }> = ({ data }) => {
-    const router = useRouter();
-    const handleNavigateClick = (to: string) => {
-        router.push(`/${to}`);
-    };
     return (
         <div
             className='hero-section text-center py-8 px-6'
@@ -63,7 +54,7 @@ const HeroSection: React.FC<{ data: (typeof ABOUT_US)[0] }> = ({ data }) => {
                 width={150}
                 height={150}
                 src={data.imageSrc}
-                alt='Primary'
+                alt=''
                 className='mb-4'
                 style={{ maxWidth: '180px', borderRadius: '50%' }}
             />
@@ -72,13 +63,14 @@ const HeroSection: React.FC<{ data: (typeof ABOUT_US)[0] }> = ({ data }) => {
             )}
             <p className='text-lg leading-relaxed'>{data.text}</p>
             {data.id === 1 && (
-                <Button
-                    label='See Our Team'
-                    icon='pi pi-arrow-right'
-                    className='p-button-rounded p-button-outlined mt-5'
+                <Link
+                    href='/team'
+                    className='p-button p-button-rounded p-button-outlined mt-5 inline-flex gap-2 no-underline'
                     style={{ color: '#fff', borderColor: '#fff' }}
-                    onClick={() => handleNavigateClick('team')}
-                />
+                >
+                    See Our Team
+                    <i className='pi pi-arrow-right' aria-hidden='true' />
+                </Link>
             )}
         </div>
     );
@@ -91,11 +83,9 @@ const SplitSection: React.FC<{
 }> = ({ data, reverse }) => {
     return (
         <div
-            className={classNames(
-                'split-section flex align-items-center py-6 px-4 lg:flex-row md:flex-row flex-column',
-                { 'flex-row-reverse': reverse },
-                { 'gap-2 md:gap-8 lg:gap-12': true }
-            )}
+            className={`split-section flex align-items-center py-6 px-4 md:flex-row flex-column gap-2 md:gap-6 ${
+                reverse ? 'md:flex-row-reverse' : ''
+            }`}
             style={{
                 backgroundColor: 'black',
                 color: 'white',
@@ -109,7 +99,7 @@ const SplitSection: React.FC<{
                     width={150}
                     height={350}
                     src={data.imageSrc}
-                    alt='About Us'
+                    alt=''
                     className='w-full'
                     style={{
                         borderRadius: '12px',
@@ -143,6 +133,7 @@ const ListCard: React.FC<{ data: (typeof ABOUT_US)[0] }> = ({ data }) => {
                 }}
             >
                 <i
+                    aria-hidden='true'
                     className='pi pi-star text-4xl mb-4'
                     style={{
                         color: 'black',
@@ -182,19 +173,23 @@ const ImageTextOverlay: React.FC<{ data: (typeof ABOUT_US)[0] }> = ({
 }) => {
     return (
         <div
-            className='image-text-overlay relative w-full h-96'
+            className='image-text-overlay relative w-full'
             style={{
                 backgroundImage: `url(${data.imageSrc})`,
                 backgroundSize: 'cover',
                 backgroundPosition: 'center',
                 borderRadius: '12px',
                 overflow: 'hidden',
+                height: '24rem',
                 margin: BOTTOM_MARGIN,
             }}
         >
             <div
-                className='absolute inset-0 flex items-center justify-center bg-black bg-opacity-50 text-white text-center px-6'
-                style={{ backdropFilter: 'blur(5px)' }}
+                className='absolute top-0 left-0 w-full h-full flex align-items-center justify-content-center text-white text-center px-6'
+                style={{
+                    backdropFilter: 'blur(5px)',
+                    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+                }}
             >
                 <p className='text-lg leading-relaxed'>{data.text}</p>
             </div>

@@ -1,4 +1,5 @@
-import { BackToHome, EmailLink, MainLinks } from '@/components';
+import { BackToHome } from '@/components/links/BackToHome';
+import { MainLinks } from '@/components/links/MainLinks';
 import React from 'react';
 
 const AboutFooter = () => {

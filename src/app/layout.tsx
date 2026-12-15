@@ -1,20 +1,33 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import { Inter } from 'next/font/google';
+import Script from 'next/script';
+import { PrimeReactProvider } from 'primereact/api';
 import '../styles/main.scss';
 import 'primeicons/primeicons.css';
 import 'primeflex/primeflex.css';
 import 'primereact/resources/primereact.min.css';
 import '@fortawesome/fontawesome-free/css/all.min.css';
 import 'primereact/resources/themes/md-dark-indigo/theme.css';
-import Script from 'next/script';
-import { PrimeReactProvider } from 'primereact/api';
-import Providers from '@/context/Providers';
+import { AppChrome } from '@/components/AppChrome';
+import { SITE } from '@/constants/site';
 
 const inter = Inter({ subsets: ['latin'] });
 
+const GA_MEASUREMENT_ID = 'G-QNGPYK520K';
+
 export const metadata: Metadata = {
-    title: 'Xyian Engineering',
-    description: 'Software solutions, made simple. Choose Xyian!',
+    metadataBase: new URL(SITE.url),
+    title: {
+        default: SITE.name,
+        template: `%s · ${SITE.name}`,
+    },
+    description: SITE.description,
+    // Canonical URL and Open Graph are set per page (see src/lib/metadata.ts).
+};
+
+export const viewport: Viewport = {
+    themeColor: '#000000',
+    colorScheme: 'dark',
 };
 
 export default function RootLayout({
@@ -24,58 +37,56 @@ export default function RootLayout({
 }) {
     return (
         <html lang='en'>
-            <head>
-                {/* Google Tag Manager */}
+            <body className={inter.className}>
+                <PrimeReactProvider
+                    value={{
+                        ripple: true,
+                        inputStyle: 'filled',
+                        pt: {
+                            button: {
+                                root: {
+                                    style: {
+                                        borderRadius: 'var(--radius-md)',
+                                        fontWeight: 'var(--font-medium)',
+                                    },
+                                },
+                            },
+                            card: {
+                                root: {
+                                    style: {
+                                        backgroundColor: 'var(--color-dark-grey)',
+                                        border: '1px solid var(--color-grey)',
+                                        borderRadius: 'var(--radius-lg)',
+                                    },
+                                },
+                            },
+                            skeleton: {
+                                root: {
+                                    style: {
+                                        backgroundColor: 'var(--color-grey)',
+                                    },
+                                },
+                            },
+                        },
+                    }}
+                >
+                    <AppChrome />
+                    {children}
+                </PrimeReactProvider>
+                {/* Google Analytics 4 */}
                 <Script
-                    async
-                    src={`https://www.googletagmanager.com/gtag/js?id=G-QNGPYK520K`}
+                    src={`https://www.googletagmanager.com/gtag/js?id=${GA_MEASUREMENT_ID}`}
+                    strategy='afterInteractive'
                 />
                 <Script id='gtag-init' strategy='afterInteractive'>
                     {`
                         window.dataLayer = window.dataLayer || [];
                         function gtag(){dataLayer.push(arguments);}
                         gtag('js', new Date());
-                        gtag('config', 'G-QNGPYK520K');
+                        gtag('config', '${GA_MEASUREMENT_ID}');
                     `}
                 </Script>
-            </head>
-            <PrimeReactProvider
-                value={{
-                    ripple: true,
-                    inputStyle: 'filled',
-                    pt: {
-                        // Global PrimeReact component styling
-                        button: {
-                            root: {
-                                style: {
-                                    borderRadius: 'var(--radius-md)',
-                                    fontWeight: 'var(--font-medium)',
-                                },
-                            },
-                        },
-                        card: {
-                            root: {
-                                style: {
-                                    backgroundColor: 'var(--color-dark-grey)',
-                                    border: '1px solid var(--color-grey)',
-                                    borderRadius: 'var(--radius-lg)',
-                                },
-                            },
-                        },
-                        skeleton: {
-                            root: {
-                                style: {
-                                    backgroundColor: 'var(--color-grey)',
-                                },
-                            },
-                        },
-                    },
-                }}
-            >
-                <body className={inter.className}>
-                    <Providers>{children}</Providers>
-                </body>
-            </PrimeReactProvider>
+            </body>
         </html>
     );
 }

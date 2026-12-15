@@ -1,231 +1,153 @@
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
+import { useMemo, useState } from 'react';
 import { PROJECT_LIST } from '@/constants/projectList';
 import ProjectCard from './ProjectCard';
 import { Dropdown } from 'primereact/dropdown';
 import { InputText } from 'primereact/inputtext';
 import { Button } from 'primereact/button';
-import { FloatLabel } from 'primereact/floatlabel';
 import { Panel, PanelHeaderTemplateOptions } from 'primereact/panel';
+import { CATEGORY_LABEL, STATUS_LABEL, filterProjects } from '@/lib/projects';
+import { ProjectModel } from '@/types';
 
-/**
- * ProjectGrid component displays a responsive, animated grid of ProjectCard components.
- * Supports filtering, searching, and smooth transitions for a modern project gallery experience.
- *
- * @component
- */
+const CATEGORY_OPTIONS = [
+    { label: 'All categories', value: null },
+    ...Object.entries(CATEGORY_LABEL).map(([value, label]) => ({ label, value })),
+];
+
+const STATUS_OPTIONS = [
+    { label: 'All statuses', value: null },
+    ...Object.entries(STATUS_LABEL).map(([value, label]) => ({ label, value })),
+];
+
+/** Filterable, responsive grid of project cards. */
 const ProjectGrid = () => {
-    const [filteredProjects, setFilteredProjects] = useState(PROJECT_LIST);
-    const [searchTerm, setSearchTerm] = useState('');
-    const [selectedCategory, setSelectedCategory] = useState<string | null>(
+    const [search, setSearch] = useState('');
+    const [category, setCategory] = useState<ProjectModel['category'] | null>(
         null
     );
-    const [selectedStatus, setSelectedStatus] = useState<string | null>(null);
-    const [isVisible, setIsVisible] = useState(false);
+    const [status, setStatus] = useState<ProjectModel['status'] | null>(null);
 
-    useEffect(() => {
-        // Trigger animation after component mounts
-        setTimeout(() => setIsVisible(true), 100);
-    }, []);
-
-    useEffect(() => {
-        let filtered = PROJECT_LIST;
-
-        // Filter by search term
-        if (searchTerm) {
-            filtered = filtered.filter(
-                (project) =>
-                    project.title
-                        .toLowerCase()
-                        .includes(searchTerm.toLowerCase()) ||
-                    project.description
-                        .toLowerCase()
-                        .includes(searchTerm.toLowerCase()) ||
-                    project.technologies.some((tech) =>
-                        tech.toLowerCase().includes(searchTerm.toLowerCase())
-                    )
-            );
-        }
-
-        // Filter by category
-        if (selectedCategory) {
-            filtered = filtered.filter(
-                (project) => project.category === selectedCategory
-            );
-        }
-
-        // Filter by status
-        if (selectedStatus) {
-            filtered = filtered.filter(
-                (project) => project.status === selectedStatus
-            );
-        }
-
-        setFilteredProjects(filtered);
-    }, [searchTerm, selectedCategory, selectedStatus]);
-
-    const categories = [
-        { label: 'All Categories', value: null },
-        { label: 'Web Development', value: 'web' },
-        { label: 'Mobile Apps', value: 'mobile' },
-        { label: 'AI & Machine Learning', value: 'ai' },
-        { label: 'Portfolio', value: 'portfolio' },
-        { label: 'Business', value: 'business' },
-    ];
-
-    const statuses = [
-        { label: 'All Status', value: null },
-        { label: 'Completed', value: 'completed' },
-        { label: 'In Progress', value: 'in-progress' },
-        { label: 'Coming Soon', value: 'coming-soon' },
-    ];
+    // Derived state: computed during render, no effect needed.
+    const filteredProjects = useMemo(
+        () => filterProjects(PROJECT_LIST, { search, category, status }),
+        [search, category, status]
+    );
 
     const clearFilters = () => {
-        setSearchTerm('');
-        setSelectedCategory(null);
-        setSelectedStatus(null);
+        setSearch('');
+        setCategory(null);
+        setStatus(null);
     };
 
-    const headerTemplate = (options: PanelHeaderTemplateOptions) => {
-        const className = `${options.className} justify-content-space-between`;
-
-        return (
-            <div className={className}>
-                <div className='flex align-items-center gap-2'>
-                    <span className='font-bold text-white'>Filter List</span>
-                </div>
-                <div>{options.togglerElement}</div>
-            </div>
-        );
-    };
+    const headerTemplate = (options: PanelHeaderTemplateOptions) => (
+        <div
+            className={`${options.className} flex justify-content-between align-items-center`}
+        >
+            <span className='font-bold text-white'>Filter projects</span>
+            {options.togglerElement}
+        </div>
+    );
 
     return (
-        <div
-            className={`transition-all duration-1000 ease-out ${
-                isVisible
-                    ? 'opacity-100 translate-y-0'
-                    : 'opacity-0 translate-y-10'
-            }`}
-        >
-            {/* Header */}
-            <div className='text-center mb-12'>
-                <h1 className='text-4xl font-bold text-white mb-4'>
+        <div className='project-gallery fade-in-up'>
+            <header className='text-center mb-6'>
+                <h1 className='text-4xl font-bold text-white mb-3'>
                     Our Projects
                 </h1>
-                <p className='text-gray-400 text-lg max-w-2xl mx-auto'>
+                <p className='project-gallery__intro text-lg mx-auto'>
                     Explore our diverse portfolio of innovative projects, from
                     web applications to AI solutions
                 </p>
-            </div>
+            </header>
 
-            {/* Filter Panel */}
-            <div className='mb-8'>
-                <Panel
-                    headerTemplate={headerTemplate}
-                    toggleable
-                    collapsed={true}
-                    className='filter-panel'
-                >
-                    <div className='p-6 bg-gray-800/50 rounded-lg backdrop-blur-sm'>
-                        <div className='grid grid-cols-1 md:grid-cols-4 gap-4 items-center'>
-                            <div className='w-full'>
-                                <FloatLabel className='w-full'>
-                                    <InputText
-                                        id='search'
-                                        value={searchTerm}
-                                        onChange={(e) =>
-                                            setSearchTerm(e.target.value)
-                                        }
-                                        className='w-full'
-                                    />
-                                    <label htmlFor='search'>
-                                        Search projects
-                                    </label>
-                                </FloatLabel>
-                            </div>
-                            <div className='w-full'>
-                                <label className='block text-white text-sm font-medium mb-2'>
-                                    Category
-                                </label>
-                                <Dropdown
-                                    value={selectedCategory}
-                                    onChange={(e) =>
-                                        setSelectedCategory(e.value)
-                                    }
-                                    options={categories}
-                                    optionLabel='label'
-                                    optionValue='value'
-                                    placeholder='Select category'
-                                    className='w-full'
-                                />
-                            </div>
-                            <div className='w-full'>
-                                <label className='block text-white text-sm font-medium mb-2'>
-                                    Status
-                                </label>
-                                <Dropdown
-                                    value={selectedStatus}
-                                    onChange={(e) => setSelectedStatus(e.value)}
-                                    options={statuses}
-                                    optionLabel='label'
-                                    optionValue='value'
-                                    placeholder='Select status'
-                                    className='w-full'
-                                />
-                            </div>
-                            <div className='w-full'>
-                                <Button
-                                    label='Clear Filters'
-                                    icon='pi pi-refresh'
-                                    className='p-button-outlined w-full'
-                                    onClick={clearFilters}
-                                    loading={false}
-                                />
-                            </div>
-                        </div>
+            <Panel
+                header='Filter projects'
+                headerTemplate={headerTemplate}
+                toggleable
+                collapsed
+                className='filter-panel mb-5'
+            >
+                <div className='grid align-items-end'>
+                    <div className='col-12 md:col-3 flex flex-column gap-2'>
+                        <label htmlFor='project-search' className='text-sm font-medium'>
+                            Search
+                        </label>
+                        <InputText
+                            id='project-search'
+                            type='search'
+                            value={search}
+                            onChange={(e) => setSearch(e.target.value)}
+                            placeholder='Title, description or tech'
+                            className='w-full'
+                        />
                     </div>
-                </Panel>
-            </div>
-
-            {/* Results count */}
-            <div className='mb-6 text-center'>
-                <p className='text-gray-400'>
-                    Showing {filteredProjects.length} of {PROJECT_LIST.length}{' '}
-                    projects
-                </p>
-            </div>
-
-            {/* Projects Grid */}
-            {filteredProjects.length > 0 ? (
-                <div className='projects-grid'>
-                    <div className='grid-container'>
-                        {filteredProjects.map((project, index) => (
-                            <div
-                                key={project.id}
-                                className={`w-full transition-all duration-700 ease-out ${
-                                    isVisible
-                                        ? 'opacity-100 translate-y-0'
-                                        : 'opacity-0 translate-y-10'
-                                }`}
-                                style={{
-                                    animationDelay: `${index * 150}ms`,
-                                }}
-                            >
-                                <ProjectCard project={project} index={index} />
-                            </div>
-                        ))}
+                    <div className='col-12 md:col-3 flex flex-column gap-2'>
+                        <label htmlFor='project-category' className='text-sm font-medium'>
+                            Category
+                        </label>
+                        <Dropdown
+                            inputId='project-category'
+                            value={category}
+                            onChange={(e) => setCategory(e.value)}
+                            options={CATEGORY_OPTIONS}
+                            optionLabel='label'
+                            optionValue='value'
+                            placeholder='All categories'
+                            className='w-full'
+                        />
+                    </div>
+                    <div className='col-12 md:col-3 flex flex-column gap-2'>
+                        <label htmlFor='project-status' className='text-sm font-medium'>
+                            Status
+                        </label>
+                        <Dropdown
+                            inputId='project-status'
+                            value={status}
+                            onChange={(e) => setStatus(e.value)}
+                            options={STATUS_OPTIONS}
+                            optionLabel='label'
+                            optionValue='value'
+                            placeholder='All statuses'
+                            className='w-full'
+                        />
+                    </div>
+                    <div className='col-12 md:col-3'>
+                        <Button
+                            label='Clear filters'
+                            icon='pi pi-refresh'
+                            outlined
+                            className='w-full'
+                            onClick={clearFilters}
+                        />
                     </div>
                 </div>
+            </Panel>
+
+            <p className='text-center mb-4' role='status' aria-live='polite'>
+                Showing {filteredProjects.length} of {PROJECT_LIST.length}{' '}
+                projects
+            </p>
+
+            {filteredProjects.length > 0 ? (
+                <ul className='projects-grid'>
+                    {filteredProjects.map((project, index) => (
+                        <li
+                            key={project.id}
+                            className='fade-in-up'
+                            style={{ animationDelay: `${index * 80}ms` }}
+                        >
+                            <ProjectCard project={project} />
+                        </li>
+                    ))}
+                </ul>
             ) : (
-                <div className='text-center py-12'>
-                    <div className='text-gray-400 text-lg mb-4'>
-                        No projects found
-                    </div>
+                <div className='text-center py-6'>
+                    <p className='text-lg mb-4'>No projects match those filters.</p>
                     <Button
-                        label='Clear Filters'
+                        label='Clear filters'
                         icon='pi pi-refresh'
-                        className='p-button-outlined'
+                        outlined
                         onClick={clearFilters}
                     />
                 </div>
