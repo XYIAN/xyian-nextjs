@@ -30,6 +30,9 @@ export default defineConfig([
         'out/**',
         'build/**',
         'next-env.d.ts',
+        'coverage/**',
+        'test-results/**',
+        'playwright-report/**',
         // Misplaced route-like files under public (static asset folder only)
         'public/**/*.tsx',
     ]),
