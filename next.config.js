@@ -12,14 +12,14 @@ const csp = [
     "default-src 'self'",
     `script-src 'self' 'unsafe-inline'${isProd ? '' : " 'unsafe-eval'"} https://www.googletagmanager.com`,
     "style-src 'self' 'unsafe-inline'",
-    "img-src 'self' data: blob: https://github.com https://*.githubusercontent.com https://www.googletagmanager.com https://*.google-analytics.com",
+    // GA4 hosts per Google's CSP guide, including the Google Signals ones (*.g.doubleclick.net, www.google.com).
+    "img-src 'self' data: blob: https://github.com https://*.githubusercontent.com https://*.googletagmanager.com https://*.google-analytics.com https://*.g.doubleclick.net https://www.google.com",
     "font-src 'self' data:",
-    "connect-src 'self' https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com",
+    "connect-src 'self' https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com https://*.g.doubleclick.net https://www.google.com",
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",
     "frame-ancestors 'none'",
-    'upgrade-insecure-requests',
 ].join('; ');
 
 const securityHeaders = [

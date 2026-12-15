@@ -1,10 +1,11 @@
 import type { Metadata } from 'next';
+import { pageMetadata } from '@/lib/metadata';
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
     title: 'Store',
     description: 'Xyian Apparel.',
-    alternates: { canonical: '/store' },
-};
+    path: '/store',
+});
 
 const Store = () => {
     return (

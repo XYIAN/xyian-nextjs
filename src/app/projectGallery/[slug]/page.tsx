@@ -3,10 +3,12 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { PROJECT_LIST } from '@/constants/projectList';
+import { pageMetadata } from '@/lib/metadata';
 import {
     CATEGORY_LABEL,
     STATUS_LABEL,
     getProjectBySlug,
+    projectHref,
     projectSlug,
 } from '@/lib/projects';
 
@@ -28,11 +30,11 @@ export async function generateMetadata({
 }: ProjectPageProps): Promise<Metadata> {
     const project = getProjectBySlug((await params).slug);
     if (!project) return {};
-    return {
+    return pageMetadata({
         title: project.title,
         description: project.description,
-        alternates: { canonical: `/projectGallery/${projectSlug(project.title)}` },
-    };
+        path: projectHref(project),
+    });
 }
 
 export default async function ProjectPage({ params }: ProjectPageProps) {

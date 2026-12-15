@@ -1,11 +1,12 @@
 import type { Metadata } from 'next';
+import { pageMetadata } from '@/lib/metadata';
 import { ClientPortalForm } from './components/ClientPortalForm';
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
     title: 'Client Portal',
     description: 'Sign in to the XYS client portal.',
-    alternates: { canonical: '/login' },
-};
+    path: '/login',
+});
 
 export default function Login() {
     return (

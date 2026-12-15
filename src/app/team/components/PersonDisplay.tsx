@@ -18,8 +18,9 @@ export const PersonDisplay = ({ memberDetails }: PersonDisplayProps) => {
     const { name, imageSrc, position, bio } = memberDetails;
     const [imageState, setImageState] = useState<ImageState>('loading');
 
-    // The image is always mounted (hidden while loading) so onLoad/onError can fire;
-    // the skeleton sits on top until it does.
+    // The image is always mounted and visible, layered over the skeleton. The page is
+    // static HTML, so a cached image can finish loading before React hydrates and
+    // attaches onLoad; nothing may depend on that event to make the image visible.
     const header = (
         <div className='flex justify-content-center'>
             <div
@@ -51,10 +52,7 @@ export const PersonDisplay = ({ memberDetails }: PersonDisplayProps) => {
                             objectFit: 'cover',
                             objectPosition: 'top',
                         }}
-                        style={{
-                            visibility:
-                                imageState === 'loaded' ? 'visible' : 'hidden',
-                        }}
+                        style={{ position: 'relative' }}
                         onLoad={() => setImageState('loaded')}
                         onError={() => setImageState('error')}
                     />

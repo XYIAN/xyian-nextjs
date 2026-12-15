@@ -1,6 +1,10 @@
+import type { Metadata } from 'next';
 import Image from 'next/image';
+import { pageMetadata } from '@/lib/metadata';
 import { MainLinks } from '@/components/links/MainLinks';
 import { LoginLink } from '@/components/links/LoginLink';
+
+export const metadata: Metadata = pageMetadata({ path: '/' });
 
 const BOTTOM_PADDING = 'pb-4';
 

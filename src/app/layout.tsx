@@ -22,19 +22,7 @@ export const metadata: Metadata = {
         template: `%s · ${SITE.name}`,
     },
     description: SITE.description,
-    alternates: { canonical: '/' },
-    openGraph: {
-        type: 'website',
-        siteName: SITE.name,
-        url: SITE.url,
-        title: SITE.name,
-        description: SITE.description,
-        images: [{ url: '/images/XYIAN_BANNER.png', alt: SITE.name }],
-    },
-    twitter: {
-        card: 'summary_large_image',
-        site: '@XYIANSoftware',
-    },
+    // Canonical URL and Open Graph are set per page (see src/lib/metadata.ts).
 };
 
 export const viewport: Viewport = {

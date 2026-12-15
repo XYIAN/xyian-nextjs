@@ -1,12 +1,13 @@
 import type { Metadata } from 'next';
+import { pageMetadata } from '@/lib/metadata';
 import OurTeam from './components/OurTeam';
 import { XYSToTop } from '@/components/XYSToTop';
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
     title: 'Our Team',
     description: 'Meet the people behind XYIAN Software.',
-    alternates: { canonical: '/team' },
-};
+    path: '/team',
+});
 
 const Team = () => {
     return (
