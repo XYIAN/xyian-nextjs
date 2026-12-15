@@ -7,7 +7,7 @@
   publish = ".next"
 
 [build.environment]
-  NODE_VERSION = "22"
+  NODE_VERSION = "26"
 
 # Do not set NODE_ENV=production here: Netlify applies these env vars before
 # `npm install`, and npm omits devDependencies when NODE_ENV is production,

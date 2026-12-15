@@ -12,8 +12,14 @@ updates:
       # PrimeReact 11+ is under the commercial PrimeUI licence; stay on the MIT 10.x line.
       - dependency-name: primereact
         versions: ['>=11']
+      # PrimeIcons 8+ is no longer MIT-licensed either.
+      - dependency-name: primeicons
+        versions: ['>=8']
       # typescript-eslint (via eslint-config-next) supports TypeScript < 6.1 only.
       - dependency-name: typescript
+        versions: ['>=6.1']
+      # eslint-plugin-react / jsx-a11y / import (via eslint-config-next) cap ESLint at 9.
+      - dependency-name: eslint
         update-types: [version-update:semver-major]
 
   - package-ecosystem: github-actions
