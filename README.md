@@ -86,3 +86,7 @@ Dependabot opens grouped weekly updates. A few majors are held on purpose:
 - `server/` is a standalone Express + Stripe checkout service. It is not called by the site and not deployed.
 - Secrets are never committed: local env files are git-ignored and `server/.env.example` documents the variables.
 - Changes are recorded in [`CHANGELOG.md`](CHANGELOG.md) (Keep a Changelog, SemVer).
+
+## License
+
+No license is granted: © Xyian Engineering, all rights reserved. The source is public to read. The code, brand, logos and copy may not be reused without permission.
