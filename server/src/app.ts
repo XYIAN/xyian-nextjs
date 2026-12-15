@@ -55,6 +55,11 @@ export interface AppDependencies {
     logger: Logger;
     /** Requests per window per client IP on the checkout route. */
     checkoutRateLimit?: { limit: number; windowMs: number };
+    /**
+     * Requests per window per IP on the webhook route. Generous, because Stripe delivers bursts from
+     * a few IPs; it only caps how much signature checking an anonymous caller can trigger.
+     */
+    webhookRateLimit?: { limit: number; windowMs: number };
 }
 
 class HttpError extends Error {
@@ -70,6 +75,7 @@ export function createApp({
     payments,
     logger,
     checkoutRateLimit = { limit: 20, windowMs: 15 * 60_000 },
+    webhookRateLimit = { limit: 600, windowMs: 60_000 },
 }: AppDependencies) {
     const app = express();
     app.set('trust proxy', config.trustProxyHops);
@@ -83,8 +89,15 @@ export function createApp({
 
     // Stripe signs the exact bytes it sends, so the webhook route needs the raw body.
     // It is registered before express.json() and has no CORS: only Stripe's servers call it.
+    const limitWebhooks: RequestHandler = rateLimit({
+        ...webhookRateLimit,
+        standardHeaders: 'draft-8',
+        legacyHeaders: false,
+        message: { error: 'Too many requests' },
+    });
     app.post(
         '/api/webhooks/stripe',
+        limitWebhooks,
         express.raw({ type: 'application/json', limit: '1mb' }),
         (req, res) => {
             if (!payments.webhooksEnabled) {

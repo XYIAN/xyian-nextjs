@@ -53,7 +53,7 @@ The client's key is **not** forwarded as-is. Stripe keys are account-wide, and a
 ## 8. Defence-in-depth middleware
 
 - **CORS allowlist** (`CORS_ORIGINS`, default = the site's origin), not `*`. CORS isn't an authentication mechanism, but it stops other websites from driving a visitor's browser against the API.
-- **Rate limiting** on checkout (20 / 15 min / IP), with `TRUST_PROXY_HOPS` so the limiter sees the real client IP behind a proxy instead of the proxy's. It's required in production: a wrong 0 behind a proxy would put every visitor in one bucket, so one person could block checkout for everyone.
+- **Rate limiting** on checkout (20 / 15 min / IP) and, generously, on the webhook (600 / min / IP: Stripe sends bursts, but an anonymous caller shouldn't get unlimited signature checks), with `TRUST_PROXY_HOPS` so the limiter sees the real client IP behind a proxy instead of the proxy's. It's required in production: a wrong 0 behind a proxy would put every visitor in one bucket, so one person could block checkout for everyone.
 - **helmet** for standard security headers (and no `X-Powered-By`).
 - **Body size limits** (10 kB JSON, 1 MB webhooks).
 

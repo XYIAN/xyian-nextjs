@@ -11,7 +11,11 @@ const stripeOffline = new Stripe('sk_test_offline');
 
 const SITE = 'https://xyian.com';
 
-function setup(overrides: Partial<PaymentsPort> = {}, rateLimit = { limit: 100, windowMs: 60_000 }) {
+function setup(
+    overrides: Partial<PaymentsPort> = {},
+    rateLimit = { limit: 100, windowMs: 60_000 },
+    webhookRateLimit = { limit: 100, windowMs: 60_000 }
+) {
     const payments = {
         webhooksEnabled: true,
         createCheckoutSession: vi.fn(async () => ({ id: 'cs_test_123', clientSecret: 'cs_test_123_secret' })),
@@ -25,6 +29,7 @@ function setup(overrides: Partial<PaymentsPort> = {}, rateLimit = { limit: 100, 
         payments,
         logger: createLogger('test'),
         checkoutRateLimit: rateLimit,
+        webhookRateLimit,
     });
     return { app, payments };
 }
@@ -222,6 +227,16 @@ describe('POST /api/webhooks/stripe', () => {
             .set('Stripe-Signature', sign(payload))
             .send(payload)
             .expect(503);
+    });
+
+    it('rate-limits anonymous callers before verifying signatures', async () => {
+        const { app, payments } = setup({}, undefined, { limit: 2, windowMs: 60_000 });
+        const post = () =>
+            request(app).post('/api/webhooks/stripe').set('Content-Type', 'application/json').send(payload);
+        await post().expect(400);
+        await post().expect(400);
+        await post().expect(429);
+        expect(payments.verifyWebhook).not.toHaveBeenCalled();
     });
 });
 
