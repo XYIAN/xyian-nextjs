@@ -31,6 +31,10 @@ describe('project detail page', () => {
         await expect(generateMetadata(params('xyian-fitness'))).resolves.toMatchObject({
             title: 'XYIAN Fitness',
             alternates: { canonical: '/projectGallery/xyian-fitness' },
+            openGraph: {
+                url: '/projectGallery/xyian-fitness',
+                title: 'XYIAN Fitness · Xyian Engineering',
+            },
         });
     });
 

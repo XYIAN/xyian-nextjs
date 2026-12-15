@@ -16,6 +16,8 @@ describe('PersonDisplay', () => {
         const img = screen.getByAltText('Headshot of Ada Lovelace');
 
         expect(container.querySelector('.p-skeleton')).toBeInTheDocument();
+        // Visible before onLoad: a cached image may load before hydration attaches the handler.
+        expect(img).toBeVisible();
         fireEvent.load(img);
         expect(container.querySelector('.p-skeleton')).not.toBeInTheDocument();
         expect(screen.getByRole('img', { name: 'Headshot of Ada Lovelace' })).toBeVisible();

@@ -63,6 +63,17 @@ test('unknown routes and unknown projects return 404', async ({ page }) => {
     expect((await page.goto('/projectGallery/does-not-exist'))?.status()).toBe(404);
 });
 
+test('each page has its own canonical URL and Open Graph card', async ({ page }) => {
+    await page.goto('/projectGallery/xyian-fitness');
+    const url = 'https://xyian.com/projectGallery/xyian-fitness';
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', url);
+    await expect(page.locator('meta[property="og:url"]')).toHaveAttribute('content', url);
+    await expect(page.locator('meta[property="og:title"]')).toHaveAttribute(
+        'content',
+        'XYIAN Fitness · Xyian Engineering'
+    );
+});
+
 test('a gallery card opens its project page', async ({ page }) => {
     await page.goto('/projectGallery');
     await page.getByRole('link', { name: /XYIAN Fitness/ }).click();
