@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import cors from 'cors';
 import express, { type ErrorRequestHandler, type RequestHandler } from 'express';
 import { rateLimit } from 'express-rate-limit';
@@ -29,8 +30,24 @@ const CheckoutRequest = z
     })
     .strict();
 
-/** Stripe accepts idempotency keys up to 255 characters. */
-const IdempotencyKey = z.string().regex(/^[A-Za-z0-9_-]{8,255}$/);
+/**
+ * The browser sends a random UUID per checkout attempt (crypto.randomUUID()). A UUID can't be
+ * guessed, unlike a short or deterministic key.
+ */
+const IdempotencyKey = z.uuid();
+
+/**
+ * Stripe idempotency keys are account-wide and replay the original response, client_secret
+ * included, for 24 hours. So the client's key is never sent as-is: it's hashed together with the
+ * caller's IP and the exact cart. Another visitor can't replay someone else's session, and the
+ * same key with a different cart becomes a new request instead of an idempotency error.
+ */
+function stripeIdempotencyKey(clientKey: string, clientIp: string, items: unknown): string {
+    const digest = createHash('sha256')
+        .update(JSON.stringify([clientKey, clientIp, items]))
+        .digest('hex');
+    return `checkout-${digest}`;
+}
 
 export interface AppDependencies {
     config: Pick<Config, 'siteUrl' | 'corsOrigins' | 'trustProxyHops'>;
@@ -121,7 +138,10 @@ export function createApp({
         const { items } = CheckoutRequest.parse(req.body);
 
         const rawKey = req.get('idempotency-key');
-        const idempotencyKey = rawKey === undefined ? undefined : IdempotencyKey.parse(rawKey);
+        const idempotencyKey =
+            rawKey === undefined
+                ? undefined
+                : stripeIdempotencyKey(IdempotencyKey.parse(rawKey), req.ip ?? 'unknown', items);
 
         const session = await payments.createCheckoutSession({
             lineItems: items.map(({ id, quantity }) => ({ ...CATALOG[id], quantity })),
@@ -153,6 +173,11 @@ export function createApp({
         const status = typeof err?.status === 'number' && err.status >= 400 && err.status < 500 ? err.status : undefined;
         if (status) {
             res.status(status).json({ error: status === 413 ? 'Payload too large' : 'Malformed request' });
+            return;
+        }
+        // A replayed key that Stripe still considers in flight or mismatched: a client problem, not an outage.
+        if (err?.type === 'StripeIdempotencyError') {
+            res.status(409).json({ error: 'Conflicting retry; start a new checkout attempt' });
             return;
         }
         const fromProvider = err instanceof PaymentProviderError || err?.type?.startsWith?.('Stripe');

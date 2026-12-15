@@ -88,13 +88,40 @@ describe('POST /api/checkout/sessions', () => {
         await checkout(ctx.app).send(huge).expect(413);
     });
 
-    it('forwards a valid Idempotency-Key and rejects a malformed one', async () => {
+    it('namespaces a valid Idempotency-Key and rejects a malformed one', async () => {
         const items = [{ id: 'xys-drone-tee', quantity: 1 }];
-        await checkout(ctx.app).set('Idempotency-Key', 'order-7f3c2a9e').send({ items }).expect(201);
-        expect(ctx.payments.createCheckoutSession).toHaveBeenCalledWith(
-            expect.objectContaining({ idempotencyKey: 'order-7f3c2a9e' })
-        );
+        const key = '7f3c2a9e-1b4d-4c8e-9a2f-5d6e7f8a9b0c';
+        await checkout(ctx.app).set('Idempotency-Key', key).send({ items }).expect(201);
+        await checkout(ctx.app).set('Idempotency-Key', key).send({ items }).expect(201);
+        await checkout(ctx.app)
+            .set('Idempotency-Key', key)
+            .send({ items: [{ id: 'xys-drone-tee', quantity: 2 }] })
+            .expect(201);
+
+        const sent = vi.mocked(ctx.payments.createCheckoutSession).mock.calls.map(([input]) => input.idempotencyKey);
+        // Never the raw client key; stable for an identical retry; different for a different cart.
+        expect(sent[0]).toMatch(/^checkout-[0-9a-f]{64}$/);
+        expect(sent[0]).not.toContain(key);
+        expect(sent[1]).toBe(sent[0]);
+        expect(sent[2]).not.toBe(sent[0]);
+
         await checkout(ctx.app).set('Idempotency-Key', 'bad key!').send({ items }).expect(400);
+        await checkout(ctx.app).set('Idempotency-Key', 'order-1234').send({ items }).expect(400);
+    });
+
+    it('maps a Stripe idempotency conflict to 409', async () => {
+        const conflicting = setup({
+            createCheckoutSession: vi.fn(async () => {
+                throw Object.assign(new Error('Keys for idempotent requests can only be used with the same parameters'), {
+                    type: 'StripeIdempotencyError',
+                });
+            }),
+        });
+        const res = await checkout(conflicting.app)
+            .set('Idempotency-Key', crypto.randomUUID())
+            .send({ items: [{ id: 'xys-drone-tee', quantity: 1 }] })
+            .expect(409);
+        expect(res.body.error).toMatch(/new checkout attempt/);
     });
 
     it('returns 502 without leaking provider details when Stripe fails', async () => {

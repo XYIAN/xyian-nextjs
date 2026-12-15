@@ -40,7 +40,9 @@ Stripe retries deliveries, so fulfilment must be **idempotent**: keyed by event 
 
 ## 6. Idempotency for the browser too
 
-A double-click or a retry on a flaky connection shouldn't create two sessions. The endpoint accepts an `Idempotency-Key` header and passes it to Stripe, which returns the original result for a repeated key. The SDK is configured with `maxNetworkRetries: 2`, and it reuses one key across its own retries.
+A double-click or a retry on a flaky connection shouldn't create two sessions. The endpoint accepts an `Idempotency-Key` header, and Stripe returns the original result for a repeated key. The SDK is configured with `maxNetworkRetries: 2`, and it reuses one key across its own retries.
+
+The client's key is **not** forwarded as-is. Stripe keys are account-wide, and a replay returns the original response, `client_secret` included, for 24 hours. A short or predictable key would let one visitor fetch another's session. So the browser must send a random UUID (`crypto.randomUUID()`), and the server sends Stripe `sha256(key, client IP, cart)` instead. An identical retry still maps to the same session. Another visitor, or the same key with a different cart, gets a different one. If Stripe still reports an idempotency conflict, the API answers `409`, not `502`: it's a client retry problem, not an outage.
 
 ## 7. Don't leak internals in errors
 
@@ -51,7 +53,7 @@ A double-click or a retry on a flaky connection shouldn't create two sessions. T
 ## 8. Defence-in-depth middleware
 
 - **CORS allowlist** (`CORS_ORIGINS`, default = the site's origin), not `*`. CORS isn't an authentication mechanism, but it stops other websites from driving a visitor's browser against the API.
-- **Rate limiting** on checkout (20 / 15 min / IP), with `TRUST_PROXY_HOPS` so the limiter sees the real client IP behind a proxy instead of the proxy's.
+- **Rate limiting** on checkout (20 / 15 min / IP), with `TRUST_PROXY_HOPS` so the limiter sees the real client IP behind a proxy instead of the proxy's. It's required in production: a wrong 0 behind a proxy would put every visitor in one bucket, so one person could block checkout for everyone.
 - **helmet** for standard security headers (and no `X-Powered-By`).
 - **Body size limits** (10 kB JSON, 1 MB webhooks).
 

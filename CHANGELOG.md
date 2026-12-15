@@ -15,14 +15,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 -   **Prices come from a server-side catalog** (integer cents). The old endpoint passed client-supplied `line_items` straight to Stripe, so any caller could set their own price. Requests are validated with zod (`.strict()`, quantity/size caps, no duplicates).
 -   **Webhook endpoint with signature verification** over the raw body; Checkout completion is handled there rather than trusted from the browser redirect.
--   CORS allowlist instead of `*`; per-IP rate limiting on checkout; `helmet`; body-size limits; `Idempotency-Key` passthrough.
+-   CORS allowlist instead of `*`; per-IP rate limiting on checkout; `helmet`; body-size limits. A client `Idempotency-Key` (UUID) is hashed with the caller's IP and cart before it reaches Stripe, so no visitor can replay another's session; idempotency conflicts return `409`.
 -   Errors no longer echo `error.message` (Stripe/internal details) to clients: `400`/`502`/`500` with generic messages, with details in redacted structured logs (pino).
--   Startup config validation: rejects publishable keys, rejects live keys outside `NODE_ENV=production`, and requires a webhook secret in production.
+-   Startup config validation: rejects publishable keys, rejects live keys outside `NODE_ENV=production`, requires a webhook secret and an explicit `TRUST_PROXY_HOPS` in production, accepts only bare origins in `CORS_ORIGINS`, and treats empty `.env` values as unset.
 -   `npm audit` for `server/`: 5 findings (critical `proxy-addr` via Express 4) → 0.
 
 ### Added
 
--   31 server tests (Vitest + Supertest, fake payments port, real Stripe webhook signing offline), plus a `server` job in CI (audit, typecheck, tests with coverage). Dependabot watches `/server`.
+-   37 server tests (Vitest + Supertest, fake payments port, real Stripe webhook signing offline), plus a `server` job in CI (audit, typecheck, tests with coverage). Dependabot watches `/server`.
 
 ## [6.2.0] - 2026-12-14
 

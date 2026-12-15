@@ -9,7 +9,7 @@ A small Express 5 + TypeScript API that creates [Stripe Checkout](https://docs.s
 | Method & path | Purpose |
 | --- | --- |
 | `GET /healthz` | Liveness check: `{ "status": "ok" }` |
-| `POST /api/checkout/sessions` | Body `{ "items": [{ "id": "xys-drone-tee", "quantity": 1 }] }`, optional `Idempotency-Key` header. Returns `201 { id, clientSecret }` for Stripe's embedded Checkout. Prices come from `src/catalog.ts`, never from the client. |
+| `POST /api/checkout/sessions` | Body `{ "items": [{ "id": "xys-drone-tee", "quantity": 1 }] }`, optional `Idempotency-Key` header (a UUID per checkout attempt; the server hashes it with the caller's IP and cart before it reaches Stripe). Returns `201 { id, clientSecret }` for Stripe's embedded Checkout. Prices come from `src/catalog.ts`, never from the client. |
 | `POST /api/webhooks/stripe` | Stripe → server. Signature-verified; handles `checkout.session.completed` / `async_payment_succeeded`. |
 
 Errors are JSON: `400` (with per-field `issues`), `404`, `413`, `429`, `502` (payment provider unavailable), `503` (webhooks not configured), `500`. Error responses never include internal or Stripe error messages.

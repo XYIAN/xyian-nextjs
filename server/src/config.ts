@@ -1,5 +1,18 @@
 import { z } from 'zod';
 
+/**
+ * A browser origin: scheme + host + optional port, nothing else. `cors` compares origins as exact
+ * strings, so `https://xyian.com/path` would never match and CORS would fail silently at runtime.
+ * A trailing slash is tolerated and normalised away.
+ */
+const Origin = z
+    .url({ protocol: /^https?$/ })
+    .refine((value) => {
+        const url = new URL(value);
+        return url.pathname === '/' && !url.search && !url.hash && !url.username && !url.password;
+    }, 'must be a bare origin such as https://xyian.com (no path, query or credentials)')
+    .transform((value) => new URL(value).origin);
+
 const commaSeparatedOrigins = z
     .string()
     .transform((value) =>
@@ -8,7 +21,7 @@ const commaSeparatedOrigins = z
             .map((origin) => origin.trim())
             .filter(Boolean)
     )
-    .pipe(z.array(z.url({ protocol: /^https?$/ })).min(1));
+    .pipe(z.array(Origin).min(1));
 
 const EnvSchema = z
     .object({
@@ -24,8 +37,11 @@ const EnvSchema = z
         SITE_URL: z.url({ protocol: /^https?$/ }).default('http://localhost:3003'),
         /** Browser origins allowed to call the API. Defaults to SITE_URL's origin. */
         CORS_ORIGINS: commaSeparatedOrigins.optional(),
-        /** Number of reverse proxies in front of the app, so rate limiting sees the real client IP. */
-        TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(5).default(0),
+        /**
+         * Number of reverse proxies in front of the app, so rate limiting sees the real client IP.
+         * Defaults to 0 locally; must be set explicitly in production (see below).
+         */
+        TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(5).optional(),
     })
     .superRefine((env, ctx) => {
         const live = /^(sk|rk)_live_/.test(env.STRIPE_SECRET_KEY);
@@ -41,6 +57,14 @@ const EnvSchema = z
                 code: 'custom',
                 path: ['STRIPE_WEBHOOK_SECRET'],
                 message: 'required in production: orders are fulfilled from verified webhooks',
+            });
+        }
+        if (env.NODE_ENV === 'production' && env.TRUST_PROXY_HOPS === undefined) {
+            ctx.addIssue({
+                code: 'custom',
+                path: ['TRUST_PROXY_HOPS'],
+                message:
+                    'required in production: behind a proxy, 0 would put every visitor in one rate-limit bucket (use 0 only if nothing sits in front)',
             });
         }
     });
@@ -60,7 +84,9 @@ export interface Config {
  * with every problem listed, instead of failing later on the first request.
  */
 export function loadConfig(source: NodeJS.ProcessEnv = process.env): Config {
-    const result = EnvSchema.safeParse(source);
+    // `KEY=` in a .env file arrives as ''. Treat it as unset, so optional values and defaults apply.
+    const defined = Object.fromEntries(Object.entries(source).filter(([, value]) => value !== ''));
+    const result = EnvSchema.safeParse(defined);
     if (!result.success) {
         const problems = result.error.issues
             .map((issue) => `  - ${issue.path.join('.') || '(root)'}: ${issue.message}`)
@@ -75,6 +101,6 @@ export function loadConfig(source: NodeJS.ProcessEnv = process.env): Config {
         stripeWebhookSecret: env.STRIPE_WEBHOOK_SECRET,
         siteUrl: env.SITE_URL,
         corsOrigins: env.CORS_ORIGINS ?? [new URL(env.SITE_URL).origin],
-        trustProxyHops: env.TRUST_PROXY_HOPS,
+        trustProxyHops: env.TRUST_PROXY_HOPS ?? 0,
     };
 }
