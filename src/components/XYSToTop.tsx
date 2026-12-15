@@ -1,3 +1,4 @@
+'use client';
 import { ScrollTop, ScrollTopProps } from 'primereact/scrolltop';
 import React from 'react';
 

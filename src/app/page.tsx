@@ -1,4 +1,3 @@
-'use client';
 import Image from 'next/image';
 import { MainLinks } from '@/components/links/MainLinks';
 import { LoginLink } from '@/components/links/LoginLink';

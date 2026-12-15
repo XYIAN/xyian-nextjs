@@ -5,6 +5,38 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [6.1.0] - 2026-12-14
+
+### Added
+
+-   **Project detail pages** at `/projectGallery/[slug]`, statically generated for every project with per-project metadata. Gallery cards have always linked there, but the route file sat in `public/` where Next never serves it, so every card 404'd in production.
+-   **Per-page metadata** (title template, description, canonical URL, Open Graph/Twitter) and a generated **`sitemap.xml` / `robots.txt`** (`app/sitemap.ts`, `app/robots.ts`) that includes the project pages. Replaces the hand-written files dated 2024-12-01.
+-   **Content-Security-Policy**, `Referrer-Policy` and `Permissions-Policy` headers (in `next.config.js`).
+
+### Changed
+
+-   **Pages are Server Components.** Every page was `'use client'`; now only the interactive pieces are (menu, gallery filters, team cards, client-portal form). The login page is a server page that renders a client form.
+-   Gallery filtering is derived during render (`useMemo`) instead of mirrored into state by an effect; the entrance animation is CSS (`prefers-reduced-motion` aware) instead of a `setTimeout` flag.
+-   Security and caching headers live in one place (`next.config.js`); `netlify.toml` keeps only the build settings. Removed its SPA rewrite to `/index.html` (meaningless for Next.js) and the year-long `immutable` cache on un-hashed `public/` files. Dropped the deprecated `X-XSS-Protection` header and `output: 'standalone'` (a self-hosting mode Netlify does not use).
+
+### Fixed
+
+-   Tailwind utility classes (`h-64`, `grid-cols-*`, `inset-0`, `items-center`, …) were used without Tailwind installed, so they did nothing. Replaced with PrimeFlex utilities and SCSS. The filter-panel styles never matched (`.filter-panel .p-panel` vs. a class on the same element) and now apply.
+-   Team headshots: the image was only mounted after "loading" finished, so `onLoad` never fired and every card showed a skeleton for the 3 s fallback; portraits also overflowed their 200 px box onto the name. Now they load immediately as 200 px circles.
+-   About page: alternating split sections never reversed on desktop (`flex-row-reverse` was overridden by `md:flex-row`).
+-   Removed a hot-linked web font (`assets.codepen.io`) that returns 404.
+-   `npm run lint`: 18 warnings → 0.
+
+### Accessibility
+
+-   Navigation uses real links (`next/link`) instead of buttons calling `router.push`: menu, "Login HERE", "Back To Home", 404 "Return to Home", project cards.
+-   Labels for icon-only controls (menu button, social links, filter toggle, portal token field); decorative icons and backgrounds are `aria-hidden`; result count is a polite live region; the portal form submits with Enter.
+
+### Removed
+
+-   Dead code: unused store/cart context, hooks and cards, Shopify/API service stubs, four unused input components, unused backgrounds, `LoadMask`, six unused About-page variants, the toast context, and their styles.
+-   Unused dependencies: `axios`, `react-hook-form`, `@fortawesome/free-regular-svg-icons`.
+
 ## [6.0.4] - 2026-12-14
 
 ### Security

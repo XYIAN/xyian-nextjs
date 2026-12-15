@@ -1,11 +1,7 @@
 'use client';
-import { useRouter, usePathname } from 'next/navigation';
-import { Ripple } from 'primereact/ripple';
-import XYButton from '../inputComponents/XYButton';
-import { MENU_LINKS } from '@/constants';
-import { MenuItem } from '@/types';
-
-const BUTTON_STYLE = 'p-2 font-bold w-11';
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import { MENU_LINKS } from '@/constants/MENU_LINKS';
 
 interface HamburgerMenuListProps {
     closeMenu: () => void;
@@ -13,42 +9,26 @@ interface HamburgerMenuListProps {
 
 export const HamburgerMenuList = ({ closeMenu }: HamburgerMenuListProps) => {
     const pathname = usePathname();
-    const router = useRouter();
-
-    const handleNavigateClick = (to: string) => {
-        router.push(`/${to}`);
-        closeMenu();
-    };
-
-    const filteredMenu: MenuItem[] = MENU_LINKS.filter(
-        (item) => item.route !== pathname.replace('/', '')
-    );
+    const links = MENU_LINKS.filter((item) => `/${item.route}` !== pathname);
 
     return (
-        <div className='flex flex-column p-1 mobileMenu gap-4 justify-content-center align-content-center'>
-            {filteredMenu.map((page) => (
-                <div
-                    key={page.route}
-                    className='flex justify-content-center align-items-center'
-                >
-                    <XYButton
-                        className={BUTTON_STYLE}
-                        label={page.label}
-                        onClick={() => handleNavigateClick(page.route)}
-                        xyType='transparentWhite'
+        <nav aria-label='Main'>
+            <ul className='flex flex-column p-1 mobileMenu gap-4 justify-content-center list-none m-0'>
+                {links.map((page) => (
+                    <li
+                        key={page.route}
+                        className='flex justify-content-center align-items-center'
                     >
-                        <Ripple
-                            pt={{
-                                root: {
-                                    style: {
-                                        background: 'rgba(0, 14, 0, .4)',
-                                    },
-                                },
-                            }}
-                        />
-                    </XYButton>
-                </div>
-            ))}
-        </div>
+                        <Link
+                            href={`/${page.route}`}
+                            onClick={closeMenu}
+                            className='p-button transparentWhite p-2 font-bold w-11 justify-content-center no-underline'
+                        >
+                            {page.label}
+                        </Link>
+                    </li>
+                ))}
+            </ul>
+        </nav>
     );
 };

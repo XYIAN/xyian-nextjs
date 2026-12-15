@@ -1,6 +1,13 @@
-'use client';
+import type { Metadata } from 'next';
 import ProjectGrid from '@/components/projects/ProjectGrid';
-import { XYSToTop } from '@/components';
+import { XYSToTop } from '@/components/XYSToTop';
+
+export const metadata: Metadata = {
+    title: 'Project Gallery',
+    description:
+        'Web, mobile and AI projects built by XYIAN Software, filterable by category and status.',
+    alternates: { canonical: '/projectGallery' },
+};
 
 const ProjectGallery = () => {
     return (

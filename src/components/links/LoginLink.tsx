@@ -1,21 +1,7 @@
-'use client';
-import { useRouter } from 'next/navigation';
-import React from 'react';
-import XYButton from '../inputComponents/XYButton';
+import Link from 'next/link';
 
-export const LoginLink = () => {
-    const router = useRouter();
-    const handleNavigateClick = (to: string) => {
-        router.push(`/${to}`);
-    };
-    return (
-        <XYButton
-            xyType='white'
-            //link
-            text
-            onClick={() => handleNavigateClick('login')}
-        >
-            <strong>Login HERE</strong>
-        </XYButton>
-    );
-};
+export const LoginLink = () => (
+    <Link href='/login' className='white p-1 font-bold no-underline'>
+        Login HERE
+    </Link>
+);

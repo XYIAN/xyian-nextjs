@@ -1,9 +1,15 @@
-'use client';
+import type { Metadata } from 'next';
 import {
     PRIVACY_POLICY_SECTIONS,
     TERMS_OF_USE_SECTIONS,
     PolicySection,
-} from '@/constants';
+} from '@/constants/PRIVACY_POLICY';
+
+export const metadata: Metadata = {
+    title: 'Privacy & Terms',
+    description: 'XYIAN Software privacy policy and terms of use.',
+    alternates: { canonical: '/privacy' },
+};
 
 const Email = () => (
     <>

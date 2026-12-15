@@ -1,23 +1,15 @@
-'use client';
-import { useRouter } from 'next/navigation';
-import React from 'react';
-import XYButton from '../inputComponents/XYButton';
+import Link from 'next/link';
 
 export interface BackToHomeProps {
-    label?: string | undefined;
+    label?: string;
 }
 
-export const BackToHome = ({ label }: BackToHomeProps) => {
-    const router = useRouter();
-    const handleNavigateClick = (to: string) => {
-        router.push(`/${to}`);
-    };
-    return (
-        <XYButton
-            xyType='whiteBlack'
-            label={label ? label : 'Back To Home'}
-            onClick={() => handleNavigateClick('')}
-            className='p-3 mt-8'
-        />
-    );
-};
+export const BackToHome = ({ label = 'Back To Home' }: BackToHomeProps) => (
+    <Link
+        href='/'
+        className='p-button p-3 mt-8 no-underline'
+        style={{ backgroundColor: 'white', color: 'black' }}
+    >
+        {label}
+    </Link>
+);
