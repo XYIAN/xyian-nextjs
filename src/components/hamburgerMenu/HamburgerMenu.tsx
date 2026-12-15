@@ -13,7 +13,9 @@ export const HamburgerMenu = () => {
     return (
         <>
             <Button
-                icon={'fa-solid fa-bars'}
+                icon='fa-solid fa-bars'
+                aria-label='Open menu'
+                aria-expanded={visible}
                 onClick={() => setVisible(true)}
                 style={{
                     position: 'fixed',
@@ -37,6 +39,7 @@ export const HamburgerMenu = () => {
                 className='flex justify-content-center align-content-center sideMenu bg-black-alpha-90'
                 closeIcon={
                     <i
+                        aria-hidden='true'
                         className='fa-solid fa-xmark fa-lg cursor-pointer hover:shadow-4'
                         style={{ color: 'white', zIndex: 999 }}
                     />

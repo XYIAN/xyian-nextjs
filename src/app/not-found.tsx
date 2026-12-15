@@ -1,19 +1,10 @@
-'use client';
-
-import React from 'react';
 import Image from 'next/image';
-import XYButton from '@/components/inputComponents/XYButton';
-import { useRouter } from 'next/navigation';
-import { MainLinks } from '@/components';
+import Link from 'next/link';
+import { MainLinks } from '@/components/links/MainLinks';
 
-const NotFound = () => {
-    const router = useRouter();
-    const returnToHome = () => {
-        router.push('/');
-    };
-
+export default function NotFound() {
     return (
-        <div className='pt-4 flex flex-column w-full h-full justify-items-center align-items-center gap-2'>
+        <main className='pt-4 flex flex-column w-full h-full justify-content-center align-items-center gap-2'>
             <Image
                 src='/svg-logos/XYIAN_Primary.svg'
                 alt='XYIAN Logo'
@@ -21,17 +12,11 @@ const NotFound = () => {
                 height={250}
                 unoptimized
             />
-            <h2 className='pt-2'>Uh-Oh! 404 Page Not Found.</h2>
-            <XYButton
-                xyType='transparentWhite'
-                text
-                onClick={returnToHome}
-                label='Return to Home'
-                className='mt-5 mb-5'
-            />
+            <h1 className='pt-2 text-3xl'>Uh-Oh! 404 Page Not Found.</h1>
+            <Link href='/' className='p-button transparentWhite mt-5 mb-5 p-3 no-underline'>
+                Return to Home
+            </Link>
             <MainLinks />
-        </div>
+        </main>
     );
-};
-
-export default NotFound;
+}

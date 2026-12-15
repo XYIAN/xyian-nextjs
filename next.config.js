@@ -1,32 +1,61 @@
+// @ts-check
+
+const isProd = process.env.NODE_ENV === 'production';
+
+/**
+ * Content Security Policy.
+ * - 'unsafe-inline' scripts: the site is fully static, so per-request nonces are not
+ *   available; Next.js inlines its hydration payload and GA needs its init snippet.
+ * - 'unsafe-eval' is only needed by the dev server (React Refresh), never in production.
+ */
+const csp = [
+    "default-src 'self'",
+    `script-src 'self' 'unsafe-inline'${isProd ? '' : " 'unsafe-eval'"} https://www.googletagmanager.com`,
+    "style-src 'self' 'unsafe-inline'",
+    // GA4 hosts per Google's CSP guide, including the Google Signals ones (*.g.doubleclick.net, www.google.com).
+    "img-src 'self' data: blob: https://github.com https://*.githubusercontent.com https://*.googletagmanager.com https://*.google-analytics.com https://*.g.doubleclick.net https://www.google.com",
+    "font-src 'self' data:",
+    "connect-src 'self' https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com https://*.g.doubleclick.net https://www.google.com",
+    "object-src 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+    "frame-ancestors 'none'",
+].join('; ');
+
+const securityHeaders = [
+    { key: 'Content-Security-Policy', value: csp },
+    { key: 'X-Content-Type-Options', value: 'nosniff' },
+    { key: 'X-Frame-Options', value: 'DENY' },
+    { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+    {
+        key: 'Permissions-Policy',
+        value: 'camera=(), microphone=(), geolocation=(), interest-cohort=()',
+    },
+];
+
 /** @type {import('next').NextConfig} */
-module.exports = {
-    output: 'standalone',
-    compress: true,
+const nextConfig = {
     poweredByHeader: false,
-    generateEtags: false,
 
     images: {
         remotePatterns: [
             {
                 protocol: 'https',
                 hostname: 'raw.githubusercontent.com',
-                port: '',
                 pathname: '/XYIANSoftware/images/**',
             },
             {
                 protocol: 'https',
                 hostname: 'github.com',
-                port: '',
                 pathname: '/XYIANSoftware/images/**',
             },
             {
                 protocol: 'https',
                 hostname: 'github.com',
-                port: '',
                 pathname: '/XYIAN/headshots/**',
             },
         ],
-        formats: ['image/webp', 'image/avif'],
+        formats: ['image/avif', 'image/webp'],
         minimumCacheTTL: 60 * 60 * 24 * 30,
     },
 
@@ -40,33 +69,8 @@ module.exports = {
     },
 
     async headers() {
-        return [
-            {
-                source: '/(.*)',
-                headers: [
-                    {
-                        key: 'X-Content-Type-Options',
-                        value: 'nosniff',
-                    },
-                    {
-                        key: 'X-Frame-Options',
-                        value: 'DENY',
-                    },
-                    {
-                        key: 'X-XSS-Protection',
-                        value: '1; mode=block',
-                    },
-                ],
-            },
-            {
-                source: '/static/(.*)',
-                headers: [
-                    {
-                        key: 'Cache-Control',
-                        value: 'public, max-age=31536000, immutable',
-                    },
-                ],
-            },
-        ];
+        return [{ source: '/:path*', headers: securityHeaders }];
     },
 };
+
+module.exports = nextConfig;

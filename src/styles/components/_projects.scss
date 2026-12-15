@@ -1,55 +1,156 @@
-// Project Gallery Styles
+// Project gallery: list page, cards, and project detail page.
+
+$card-bg: linear-gradient(135deg, rgba(31, 41, 55, 0.9) 0%, rgba(17, 24, 39, 0.9) 100%);
+$card-border: rgba(75, 85, 99, 0.3);
+$text-strong: #f9fafb;
+$text-body: #d1d5db;
+$text-muted: #9ca3af;
+$accent: #3b82f6;
+$check: #10b981;
+
+.project-gallery__intro {
+    color: $text-muted;
+    max-width: 42rem;
+}
+
+// Grid of cards
+.projects-grid {
+    list-style: none;
+    margin: 0 auto;
+    padding: 0 1rem;
+    max-width: 1200px;
+    display: grid;
+    gap: 2rem;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+
+    @media (min-width: 1280px) {
+        grid-template-columns: repeat(3, 1fr);
+    }
+
+    > li {
+        display: flex;
+    }
+}
+
+// Card (the whole card is a link)
 .project-card {
-    background: linear-gradient(
-        135deg,
-        rgba(31, 41, 55, 0.9) 0%,
-        rgba(17, 24, 39, 0.9) 100%
-    );
-    border: 1px solid rgba(75, 85, 99, 0.3);
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    min-height: 24rem;
+    color: $text-body;
+    text-decoration: none;
+    background: $card-bg;
+    border: 1px solid $card-border;
     border-radius: 12px;
     overflow: hidden;
     backdrop-filter: blur(10px);
-    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-    min-height: 24rem;
+    transition:
+        transform 0.3s cubic-bezier(0.4, 0, 0.2, 1),
+        box-shadow 0.3s cubic-bezier(0.4, 0, 0.2, 1),
+        border-color 0.3s ease;
 
-    &:hover {
+    &:hover,
+    &:focus-visible {
         transform: translateY(-8px) scale(1.02);
         box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
-        border-color: rgba(59, 130, 246, 0.5);
+        border-color: rgba($accent, 0.5);
     }
 
-    .p-card {
-        background: transparent;
-        border: none;
-        box-shadow: none;
+    &:focus-visible {
+        outline: 2px solid $accent;
+        outline-offset: 2px;
     }
 
-    .p-card-header {
-        padding: 0;
-        border: none;
-        background: transparent;
-    }
-
-    .p-card-body {
-        padding: 1rem;
-        background: transparent;
-    }
-
-    .p-card-content {
-        padding: 0;
-    }
-
-    // Image container
-    .p-image {
-        width: 100%;
+    &__media {
+        position: relative;
         height: 16rem;
-        object-fit: contain;
-        border-radius: 8px 8px 0 0;
-        max-width: 100%;
-        max-height: 16rem;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 1rem;
+
+        img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+        }
     }
 
-    // Status tag positioning
+    &__status {
+        position: absolute;
+        top: 0.5rem;
+        right: 0.5rem;
+    }
+
+    &__body {
+        padding: 1rem;
+    }
+
+    &__title {
+        margin: 0 0 0.25rem;
+        color: $text-strong;
+        font-size: 1.125rem;
+        font-weight: 700;
+        line-height: 1.3;
+    }
+
+    &__category {
+        margin: 0 0 0.5rem;
+        color: $text-muted;
+        font-size: 0.875rem;
+        text-transform: capitalize;
+    }
+
+    &__description {
+        margin: 0 0 0.75rem;
+        font-size: 0.875rem;
+        line-height: 1.6;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+    }
+
+    &__tags {
+        list-style: none;
+        margin: 0 0 0.75rem;
+        padding: 0;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+    }
+
+    &__label {
+        margin: 0 0 0.25rem;
+        color: $text-muted;
+        font-size: 0.75rem;
+    }
+
+    &__features {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+
+        li {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            margin-bottom: 0.25rem;
+            font-size: 0.75rem;
+        }
+
+        i {
+            color: $check;
+            font-size: 0.75rem;
+        }
+    }
+
+    &__more {
+        color: $text-muted;
+    }
+
     .p-tag {
         font-size: 0.75rem;
         font-weight: 600;
@@ -63,101 +164,83 @@
         }
 
         &.p-tag-info {
-            background: rgba(59, 130, 246, 0.8);
+            background: rgba($accent, 0.8);
             color: white;
-            border: 1px solid rgba(59, 130, 246, 0.5);
+            border: 1px solid rgba($accent, 0.5);
         }
     }
+}
 
-    // Text styling
-    h3 {
-        color: #f9fafb;
-        font-weight: 700;
-        line-height: 1.3;
+// Project detail page
+.project-detail {
+    max-width: 52rem;
+    margin: 0 auto;
+
+    &__meta {
+        color: $text-muted;
+    }
+
+    &__lead {
         font-size: 1.125rem;
+        line-height: 1.7;
+        color: $text-body;
     }
 
-    p {
-        color: #d1d5db;
-        line-height: 1.6;
-
-        &.text-gray-400 {
-            color: #9ca3af;
-        }
-
-        &.text-gray-300 {
-            color: #d1d5db;
-        }
-    }
-
-    // Features list
-    ul {
+    &__chips {
         list-style: none;
         padding: 0;
-        margin: 0;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
 
         li {
-            display: flex;
-            align-items: center;
-            gap: 0.5rem;
-            margin-bottom: 0.25rem;
-            color: #d1d5db;
-            font-size: 0.75rem;
-
-            i {
-                color: #10b981;
-                font-size: 0.75rem;
-            }
-        }
-    }
-
-    // Skeleton loading
-    .p-skeleton {
-        background: linear-gradient(
-            90deg,
-            #374151 25%,
-            #4b5563 50%,
-            #374151 75%
-        );
-        background-size: 200% 100%;
-        animation: loading 1.5s infinite;
-        border-radius: 8px;
-    }
-
-    // Error state
-    .error-placeholder {
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        justify-content: center;
-        height: 100%;
-        color: #9ca3af;
-
-        i {
-            font-size: 2rem;
-            margin-bottom: 0.5rem;
-        }
-
-        p {
+            padding: 0.25rem 0.75rem;
+            border: 1px solid $card-border;
+            border-radius: 999px;
+            background: rgba(75, 85, 99, 0.4);
             font-size: 0.875rem;
-            margin: 0;
         }
     }
 
-    // Technology tags in content area
-    .flex.flex-wrap.gap-2 {
-        .p-tag {
-            position: static;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
+    &__features {
+        line-height: 1.8;
+    }
+}
+
+// Entrance animation (replaces the old JS "isVisible" timer)
+.fade-in-up {
+    animation: fade-in-up 0.6s ease-out both;
+}
+
+@keyframes fade-in-up {
+    from {
+        opacity: 0;
+        transform: translateY(2.5rem);
+    }
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .fade-in-up {
+        animation: none;
+    }
+
+    .project-card {
+        transition: none;
+
+        &:hover,
+        &:focus-visible {
+            transform: none;
         }
     }
 }
 
 // Filter Panel Styles
 .filter-panel {
-    .p-panel {
+    &.p-panel {
         background: rgba(31, 41, 55, 0.8);
         border: 1px solid rgba(75, 85, 99, 0.3);
         border-radius: 12px;
@@ -205,13 +288,9 @@
         }
 
         .p-panel-content {
-            padding: 0;
-            background: transparent;
-        }
-
-        .p-panel-body {
             padding: 1.5rem;
             background: rgba(31, 41, 55, 0.5);
+            border: none;
             border-radius: 0 0 12px 12px;
         }
     }
@@ -319,76 +398,17 @@
     }
 }
 
-// Grid Layout
-.projects-grid {
-    display: flex;
-    justify-content: center;
-    width: 100%;
-
-    .grid-container {
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
-        gap: 2rem;
-        width: 100%;
-        max-width: 1200px;
-        padding: 0 1rem;
-
-        @media (min-width: 768px) {
-            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
-        }
-
-        @media (min-width: 1024px) {
-            grid-template-columns: repeat(auto-fit, minmax(380px, 1fr));
-        }
-
-        @media (min-width: 1280px) {
-            grid-template-columns: repeat(3, 1fr);
-        }
-    }
-}
-
-// Loading animation
-@keyframes loading {
-    0% {
-        background-position: 200% 0;
-    }
-    100% {
-        background-position: -200% 0;
-    }
-}
-
-// Responsive adjustments
 @media (max-width: 768px) {
-    .project-card {
-        .p-card-body {
-            padding: 1rem;
-        }
-
-        h3 {
-            font-size: 1.125rem;
-        }
-
-        .p-tag {
-            font-size: 0.625rem;
-            padding: 0.125rem 0.375rem;
-        }
+    .project-card .p-tag {
+        font-size: 0.625rem;
+        padding: 0.125rem 0.375rem;
     }
 
-    .filter-panel {
-        .p-panel {
-            .p-panel-header {
-                padding: 0.75rem 1rem;
+    .filter-panel.p-panel .p-panel-header {
+        padding: 0.75rem 1rem;
+    }
 
-                .p-panel-header-content {
-                    .p-panel-title {
-                        font-size: 1rem;
-                    }
-                }
-            }
-
-            .p-panel-body {
-                padding: 1rem;
-            }
-        }
+    .filter-panel.p-panel .p-panel-content {
+        padding: 1rem;
     }
 }
