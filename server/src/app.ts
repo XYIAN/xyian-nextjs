@@ -1,0 +1,168 @@
+import cors from 'cors';
+import express, { type ErrorRequestHandler, type RequestHandler } from 'express';
+import { rateLimit } from 'express-rate-limit';
+import helmet from 'helmet';
+import { pinoHttp } from 'pino-http';
+import { z } from 'zod';
+import { CATALOG, MAX_LINE_ITEMS, MAX_QUANTITY_PER_ITEM, PRODUCT_IDS } from './catalog.ts';
+import type { Config } from './config.ts';
+import type { Logger } from './logger.ts';
+import { PaymentProviderError, type PaymentsPort } from './payments.ts';
+
+/** POST /api/checkout/sessions body. `.strict()` rejects unknown keys such as a client-sent price. */
+const CheckoutRequest = z
+    .object({
+        items: z
+            .array(
+                z
+                    .object({
+                        id: z.enum(PRODUCT_IDS),
+                        quantity: z.number().int().min(1).max(MAX_QUANTITY_PER_ITEM),
+                    })
+                    .strict()
+            )
+            .min(1)
+            .max(MAX_LINE_ITEMS)
+            .refine((items) => new Set(items.map((i) => i.id)).size === items.length, {
+                message: 'each product may appear only once; use quantity instead',
+            }),
+    })
+    .strict();
+
+/** Stripe accepts idempotency keys up to 255 characters. */
+const IdempotencyKey = z.string().regex(/^[A-Za-z0-9_-]{8,255}$/);
+
+export interface AppDependencies {
+    config: Pick<Config, 'siteUrl' | 'corsOrigins' | 'trustProxyHops'>;
+    payments: PaymentsPort;
+    logger: Logger;
+    /** Requests per window per client IP on the checkout route. */
+    checkoutRateLimit?: { limit: number; windowMs: number };
+}
+
+class HttpError extends Error {
+    readonly status: number;
+    constructor(status: number, message: string) {
+        super(message);
+        this.status = status;
+    }
+}
+
+export function createApp({
+    config,
+    payments,
+    logger,
+    checkoutRateLimit = { limit: 20, windowMs: 15 * 60_000 },
+}: AppDependencies) {
+    const app = express();
+    app.set('trust proxy', config.trustProxyHops);
+
+    app.use(pinoHttp({ logger }));
+    app.use(helmet());
+
+    app.get('/healthz', (_req, res) => {
+        res.json({ status: 'ok' });
+    });
+
+    // Stripe signs the exact bytes it sends, so the webhook route needs the raw body.
+    // It is registered before express.json() and has no CORS: only Stripe's servers call it.
+    app.post(
+        '/api/webhooks/stripe',
+        express.raw({ type: 'application/json', limit: '1mb' }),
+        (req, res) => {
+            if (!payments.webhooksEnabled) {
+                throw new HttpError(503, 'Webhooks are not configured');
+            }
+            const signature = req.get('stripe-signature');
+            if (!signature || !Buffer.isBuffer(req.body)) {
+                throw new HttpError(400, 'Missing Stripe signature or body');
+            }
+
+            let event;
+            try {
+                event = payments.verifyWebhook(req.body, signature);
+            } catch {
+                throw new HttpError(400, 'Invalid Stripe signature');
+            }
+
+            switch (event.type) {
+                case 'checkout.session.completed':
+                case 'checkout.session.async_payment_succeeded':
+                    // Fulfil here, idempotently keyed by event/session id: Stripe retries
+                    // deliveries, so the same event can arrive more than once.
+                    req.log.info({ eventId: event.id, type: event.type }, 'checkout paid');
+                    break;
+                default:
+                    req.log.debug({ eventId: event.id, type: event.type }, 'ignored webhook event');
+            }
+            res.json({ received: true });
+        }
+    );
+
+    const browserApi = express.Router();
+    browserApi.use(
+        cors({
+            origin: config.corsOrigins,
+            methods: ['POST'],
+            allowedHeaders: ['Content-Type', 'Idempotency-Key'],
+            maxAge: 600,
+        })
+    );
+    browserApi.use(express.json({ limit: '10kb' }));
+
+    const limitCheckout: RequestHandler = rateLimit({
+        ...checkoutRateLimit,
+        standardHeaders: 'draft-8',
+        legacyHeaders: false,
+        message: { error: 'Too many checkout attempts, please try again later.' },
+    });
+
+    browserApi.post('/checkout/sessions', limitCheckout, async (req, res) => {
+        const { items } = CheckoutRequest.parse(req.body);
+
+        const rawKey = req.get('idempotency-key');
+        const idempotencyKey = rawKey === undefined ? undefined : IdempotencyKey.parse(rawKey);
+
+        const session = await payments.createCheckoutSession({
+            lineItems: items.map(({ id, quantity }) => ({ ...CATALOG[id], quantity })),
+            returnUrl: new URL('/store/confirmation', config.siteUrl).toString(),
+            ...(idempotencyKey && { idempotencyKey }),
+        });
+
+        res.status(201).json({ id: session.id, clientSecret: session.clientSecret });
+    });
+
+    app.use('/api', browserApi);
+
+    app.use((_req, _res, next) => next(new HttpError(404, 'Not found')));
+
+    // Express 5 forwards rejected promises from async handlers here.
+    const errorHandler: ErrorRequestHandler = (err, req, res, _next) => {
+        if (err instanceof z.ZodError) {
+            res.status(400).json({
+                error: 'Invalid request',
+                issues: err.issues.map((i) => ({ path: i.path.join('.'), message: i.message })),
+            });
+            return;
+        }
+        if (err instanceof HttpError) {
+            res.status(err.status).json({ error: err.message });
+            return;
+        }
+        // body-parser errors (malformed JSON, payload too large) carry a 4xx status.
+        const status = typeof err?.status === 'number' && err.status >= 400 && err.status < 500 ? err.status : undefined;
+        if (status) {
+            res.status(status).json({ error: status === 413 ? 'Payload too large' : 'Malformed request' });
+            return;
+        }
+        const fromProvider = err instanceof PaymentProviderError || err?.type?.startsWith?.('Stripe');
+        req.log.error({ err }, fromProvider ? 'payment provider error' : 'unhandled error');
+        // Never echo internal or provider error messages to the client.
+        res.status(fromProvider ? 502 : 500).json({
+            error: fromProvider ? 'Payment provider unavailable' : 'Internal server error',
+        });
+    };
+    app.use(errorHandler);
+
+    return app;
+}

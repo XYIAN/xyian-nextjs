@@ -5,6 +5,25 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [6.3.0] - 2026-12-14
+
+### Changed
+
+-   **`server/` rebuilt** as a typed, tested Stripe Checkout API: Express 4 → **5**, JavaScript → **TypeScript** (run directly by Node's type stripping; `tsc` type-checks), Stripe SDK 17 → **23** (embedded Checkout, `ui_mode: 'embedded_page'`). See `server/README.md` and `server/LEARNING.md`.
+
+### Security
+
+-   **Prices come from a server-side catalog** (integer cents). The old endpoint passed client-supplied `line_items` straight to Stripe, so any caller could set their own price. Requests are validated with zod (`.strict()`, quantity/size caps, no duplicates).
+-   **Webhook endpoint with signature verification** over the raw body; Checkout completion is handled there rather than trusted from the browser redirect.
+-   CORS allowlist instead of `*`; per-IP rate limiting on checkout; `helmet`; body-size limits; `Idempotency-Key` passthrough.
+-   Errors no longer echo `error.message` (Stripe/internal details) to clients: `400`/`502`/`500` with generic messages, with details in redacted structured logs (pino).
+-   Startup config validation: rejects publishable keys, rejects live keys outside `NODE_ENV=production`, and requires a webhook secret in production.
+-   `npm audit` for `server/`: 5 findings (critical `proxy-addr` via Express 4) → 0.
+
+### Added
+
+-   31 server tests (Vitest + Supertest, fake payments port, real Stripe webhook signing offline), plus a `server` job in CI (audit, typecheck, tests with coverage). Dependabot watches `/server`.
+
 ## [6.2.0] - 2026-12-14
 
 ### Changed
