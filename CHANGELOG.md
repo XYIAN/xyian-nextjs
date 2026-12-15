@@ -5,6 +5,22 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [6.2.0] - 2026-12-14
+
+### Changed
+
+-   **Node.js 26 LTS** (`.nvmrc`, Netlify `NODE_VERSION`); `engines.node` is now `>=24.11.0` (Node 22 reaches end of life on 2027-04-30).
+-   Minor/patch refresh: React / React DOM **19.3**, Sass **1.109**, Font Awesome **7.3**, `@fortawesome/react-fontawesome` **3.5**, `@types/node` **26**, `@types/react` **19.3**, ESLint **9.39.5**. Added `@fortawesome/fontawesome-svg-core` as a direct dependency so the icon packages share one `fontawesome-common-types` (the transitive 7.2 copy broke `IconProp` typing).
+-   **README rewritten** for engineers: stack, architecture, scripts, quality gates, and the dependency policy.
+
+### Held back on purpose
+
+-   **PrimeReact 11 / PrimeIcons 8**: no longer MIT (commercial PrimeUI licence).
+-   **TypeScript 7**: `typescript-eslint` (via `eslint-config-next` 16.5) supports `< 6.1`.
+-   **ESLint 10**: `eslint-plugin-react`, `eslint-plugin-jsx-a11y` and `eslint-plugin-import` (via `eslint-config-next`) peer-depend on ESLint ≤ 9.
+
+All four are pinned in `.github/dependabot.yml` so update PRs don't reopen them.
+
 ## [6.1.1] - 2026-12-14
 
 ### Added
