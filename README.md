@@ -1,89 +1,92 @@
 <p align="center">
-  <img src="https://github.com/XYIANSoftware/images/blob/main/logos_XYIAN/2AB0307C-9BC8-4823-947A-30AA6BA79E09.png?raw=true" alt="XYIAN Software Logo" width="200" />
+  <img src="https://github.com/XYIANSoftware/images/blob/main/logos_XYIAN/2AB0307C-9BC8-4823-947A-30AA6BA79E09.png?raw=true" alt="XYIAN Software logo" width="160" />
 </p>
 
-# XYIAN Software - Official Website
+# xyian.com
 
-**Software solutions, made simple. Choose Xyian!**
+[![CI](https://github.com/XYIAN/xyian-nextjs/actions/workflows/ci.yml/badge.svg)](https://github.com/XYIAN/xyian-nextjs/actions/workflows/ci.yml)
 
-XYIAN Software is a cutting-edge technology company specializing in creating innovative web and mobile applications. We bring creative ideas to life by building powerful, user-friendly digital solutions that help businesses thrive in the modern world.
+Source for **[xyian.com](https://xyian.com)**, the website of XYIAN Software: home, team, about, a filterable project gallery with a page per project, a client-portal placeholder, and privacy/terms.
 
-## 🚀 What We Do
+It is a small site, built and maintained the way I'd run a production front end: statically rendered, typed end to end, tested at the unit and browser level, gated by CI, with a strict security-header baseline and an honest dependency policy.
 
-We specialize in developing custom software solutions including:
+## Stack
 
--   **Web Applications** - Modern, responsive websites and web apps
--   **Mobile Applications** - Native and cross-platform mobile solutions
--   **AI & Machine Learning** - Intelligent applications and automation
--   **E-commerce Solutions** - Online stores and payment systems
--   **Business Applications** - Custom software for enterprise needs
+| Area | Choice |
+| --- | --- |
+| Framework | [Next.js 16](https://nextjs.org) (App Router, Turbopack), React 19, TypeScript 6 (`strict`) |
+| UI | [PrimeReact 10](https://primereact.org) components, PrimeFlex utilities, SCSS (`src/styles`), Font Awesome / PrimeIcons |
+| Tests | Vitest + Testing Library (unit), Playwright + axe-core (end-to-end, accessibility) |
+| CI | GitHub Actions: audit → lint → typecheck → unit + coverage → build → Playwright |
+| Hosting | Netlify (Next.js runtime), deploy preview per pull request, production on merge to `main` |
+| Runtime | Node.js 26 LTS (`.nvmrc`); supports ≥ 24.11 |
 
-## ✨ Key Features
+## Architecture
 
-### Modern Technology Stack
+```
+src/
+├── app/                      # Routes (App Router). Pages are Server Components.
+│   ├── layout.tsx            # Root layout: site metadata, PrimeReact provider, analytics
+│   ├── page.tsx              # /
+│   ├── about/  team/  privacy/  store/  login/
+│   ├── projectGallery/
+│   │   ├── page.tsx          # /projectGallery: server page around a client <ProjectGrid>
+│   │   └── [slug]/page.tsx   # /projectGallery/:slug, statically generated per project
+│   ├── sitemap.ts  robots.ts # Generated from the same data as the pages
+│   └── not-found.tsx
+├── components/               # Shared UI. 'use client' only where there is state.
+├── constants/                # Content: projects, team, about copy, policies, site config
+├── lib/projects.ts           # Pure project logic (slugs, lookup, filtering), unit-tested
+├── styles/                   # SCSS: base, components, layouts, pages
+└── types/
+e2e/                          # Playwright smoke + accessibility tests
+```
 
--   **Next.js 16** - Latest React framework with Turbopack for optimal performance
--   **TypeScript** - Type-safe development for reliable code
--   **PrimeReact** - Professional UI components and design system
--   **Responsive Design** - Mobile-first approach for all devices
--   **SEO Optimized** - Search engine friendly with proper metadata
+- **Static by default.** Every route is prerendered at build time, including one page per project via `generateStaticParams` (`dynamicParams = false`, so unknown slugs 404). There is no runtime data fetching, and content lives in typed constants.
+- **Server/Client split.** Pages are Server Components. Interactivity is pushed to small client leaves: the slide-out menu, gallery filters, team cards (image loading state) and the portal form.
+- **Derived, not synchronised, state.** Gallery filtering is a pure function (`filterProjects`) memoised in render. No effects mirror props into state.
+- **Metadata.** Title template, per-page descriptions, canonical URLs, Open Graph/Twitter cards, and a generated sitemap that includes every project page.
+- **Security headers** are defined once, in `next.config.js`, so they behave the same on any host: Content-Security-Policy, `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`. The CSP allows inline scripts because a fully static site can't use per-request nonces, and `'unsafe-eval'` only in development.
+- **Accessibility.** Navigation uses real links, icon-only controls have accessible names, decoration is `aria-hidden`, motion respects `prefers-reduced-motion`, and CI fails on serious/critical axe (WCAG 2 A/AA) violations.
 
-### Project Gallery
+## Getting started
 
--   **Dynamic Portfolio** - Showcase of completed projects and case studies
--   **Advanced Filtering** - Search and filter by category, status, and technologies
--   **Interactive Cards** - Animated project cards with detailed information
--   **Responsive Grid** - Beautiful layout that adapts to any screen size
+```bash
+nvm use            # Node 26 (see .nvmrc)
+npm ci
+npm run dev        # http://localhost:3003
+```
 
-### Professional Design
+| Script | What it does |
+| --- | --- |
+| `npm run dev` | Dev server on port 3003 |
+| `npm run build` / `npm start` | Production build / serve it |
+| `npm run lint` | ESLint (Next.js core-web-vitals + TypeScript rules) |
+| `npm run typecheck` | `tsc --noEmit` |
+| `npm test` / `npm run test:coverage` | Vitest unit tests (with coverage) |
+| `npm run test:e2e` | Playwright against the production build (run `npm run build` first) |
 
--   **Dark Theme** - Modern, professional appearance
--   **Smooth Animations** - Engaging user experience with CSS transitions
--   **Accessibility** - WCAG compliant for inclusive design
--   **Performance** - Optimized loading times and Core Web Vitals
+## Quality gates
 
-## 🛠️ Technologies We Use
+Every pull request runs [`ci.yml`](.github/workflows/ci.yml): `npm audit` (production deps, high and above), lint, typecheck, unit tests with coverage, a production build, then Playwright on desktop and mobile viewports against that build. The Playwright run checks status codes, titles, console and CSP errors, axe accessibility, navigation, 404s, security headers and the sitemap. Actions are pinned to commit SHAs and the workflow token is read-only. Netlify posts a deploy preview for each PR. CodeQL scans run on GitHub's default setup.
 
--   **Frontend**: React, Next.js, TypeScript, SCSS
--   **UI Framework**: PrimeReact, Tailwind CSS
--   **Icons**: Font Awesome, PrimeIcons
--   **Analytics**: Google Analytics 4
--   **Deployment**: Netlify, Vercel
+## Dependency policy
 
-## 📱 Our Services
+Dependabot opens grouped weekly updates. A few majors are held on purpose:
 
-### Web Development
+| Package | Held at | Why |
+| --- | --- | --- |
+| `primereact` | 10.9.x | v11+ ships under the commercial PrimeUI licence; 10.x is the last MIT line. |
+| `primeicons` | 7.x | v8+ is no longer MIT either. |
+| `typescript` | 6.0.x | `typescript-eslint` (via `eslint-config-next`) supports `< 6.1`. |
+| `eslint` | 9.x | `eslint-plugin-react`, `jsx-a11y` and `import` (via `eslint-config-next`) don't support ESLint 10 yet. |
 
-Custom websites and web applications built with modern technologies and best practices.
+## Repository notes
 
-### Mobile Development
+- `server/` is a standalone Express + Stripe checkout service. It is not called by the site and not deployed.
+- Secrets are never committed: local env files are git-ignored and `server/.env.example` documents the variables.
+- Changes are recorded in [`CHANGELOG.md`](CHANGELOG.md) (Keep a Changelog, SemVer).
 
-Native and cross-platform mobile applications for iOS and Android.
+## License
 
-### AI Integration
-
-Machine learning and artificial intelligence solutions for automation and insights.
-
-### Consulting
-
-Technical consulting and digital transformation services for businesses.
-
-## 🌟 Why Choose XYIAN?
-
--   **Innovation First** - We stay ahead of technology trends
--   **Quality Focused** - Attention to detail in every project
--   **Client Centered** - Your success is our priority
--   **Transparent Process** - Clear communication throughout development
--   **Ongoing Support** - Long-term partnership and maintenance
-
-## 📞 Get In Touch
-
-Ready to start your next project? Contact us today!
-
--   **Email**: support@xyian.com
--   **Website**: [xyian.com](https://xyian.com)
--   **Portfolio**: View our latest projects in our [Project Gallery](https://xyian.com/projectGallery)
-
----
-
-_Built with ❤️ by the XYIAN Software team_
+No license is granted: © Xyian Engineering, all rights reserved. The source is public to read. The code, brand, logos and copy may not be reused without permission.
