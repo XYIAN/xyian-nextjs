@@ -8,7 +8,7 @@ describe('sitemap', () => {
     const urls = sitemap().map((entry) => entry.url);
 
     it('uses absolute https URLs with no duplicates', () => {
-        expect(urls.every((url) => url.startsWith('https://xyian.com'))).toBe(true);
+        expect(urls.every((url) => new URL(url).origin === 'https://xyian.com')).toBe(true);
         expect(new Set(urls).size).toBe(urls.length);
     });
 
