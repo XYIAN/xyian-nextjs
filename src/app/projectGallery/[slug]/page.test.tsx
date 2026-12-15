@@ -1,0 +1,45 @@
+import { render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
+import ProjectPage, { generateMetadata, generateStaticParams } from './page';
+
+vi.mock('next/navigation', () => ({
+    notFound: () => {
+        throw new Error('NEXT_NOT_FOUND');
+    },
+}));
+
+const params = (slug: string) => ({ params: Promise.resolve({ slug }) });
+
+describe('project detail page', () => {
+    it('prerenders one page per project', () => {
+        expect(generateStaticParams()).toContainEqual({ slug: 'xyian-fitness' });
+    });
+
+    it('renders the project details', async () => {
+        render(await ProjectPage(params('xyian-fitness')));
+
+        expect(screen.getByRole('heading', { level: 1, name: 'XYIAN Fitness' })).toBeInTheDocument();
+        expect(screen.getByRole('heading', { name: 'Technologies' })).toBeInTheDocument();
+        expect(screen.getByText('React Native')).toBeInTheDocument();
+        expect(screen.getByRole('link', { name: '← All projects' })).toHaveAttribute(
+            'href',
+            '/projectGallery'
+        );
+    });
+
+    it('sets per-project metadata', async () => {
+        await expect(generateMetadata(params('xyian-fitness'))).resolves.toMatchObject({
+            title: 'XYIAN Fitness',
+            alternates: { canonical: '/projectGallery/xyian-fitness' },
+            openGraph: {
+                url: '/projectGallery/xyian-fitness',
+                title: 'XYIAN Fitness · Xyian Engineering',
+            },
+        });
+    });
+
+    it('404s for an unknown project', async () => {
+        await expect(ProjectPage(params('nope'))).rejects.toThrow('NEXT_NOT_FOUND');
+        await expect(generateMetadata(params('nope'))).resolves.toEqual({});
+    });
+});

@@ -5,6 +5,15 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [6.1.1] - 2026-12-14
+
+### Added
+
+-   **Unit tests** (Vitest + Testing Library, jsdom): project slugs/lookup/filtering, gallery filtering UI, project detail page (render, metadata, 404), team card image states, client-portal form, sitemap/robots. `npm test`, `npm run test:coverage`.
+-   **End-to-end smoke tests** (Playwright, desktop + mobile): every page returns 200 with the right title, no console errors or CSP violations, and no serious/critical **axe** (WCAG 2 A/AA) violations; 404s; gallery card → detail page; menu navigation; security headers; sitemap. `npm run test:e2e` (after `npm run build`).
+-   **GitHub Actions CI** (`.github/workflows/ci.yml`): `npm ci` → audit (prod, high+) → lint → typecheck → unit tests with coverage → build, then Playwright against the built app with the HTML report uploaded. Actions are pinned to commit SHAs; the workflow token is read-only.
+-   **Dependabot** for npm (grouped minor/patch; PrimeReact held below 11 for licensing, TypeScript majors held for typescript-eslint) and GitHub Actions.
+
 ## [6.1.0] - 2026-12-14
 
 ### Added
