@@ -15,6 +15,10 @@ updates:
       # PrimeIcons 8+ is no longer MIT-licensed either.
       - dependency-name: primeicons
         versions: ['>=8']
+      # PrimeFlex 4 writes its colour classes against --p-* variables, which no
+      # PrimeReact 10 theme defines, so they render as nothing. Stay on PrimeFlex 3.
+      - dependency-name: primeflex
+        versions: ['>=4']
       # typescript-eslint (via eslint-config-next) supports TypeScript < 6.1 only.
       - dependency-name: typescript
         versions: ['>=6.1']
