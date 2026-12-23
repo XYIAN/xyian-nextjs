@@ -1,13 +1,5 @@
-// CSS Custom Properties for optimal performance and theming
+// Sizes, type and timing. Colours live in themes/.
 :root {
-    // Color palette - using CSS custom properties for runtime theming
-    --color-black: #000000;
-    --color-white: #ffffff;
-    --color-grey: #e5e5e5;
-    --color-dark-grey: #222222;
-    --color-light-grey: #f5f5f5;
-    --color-green-accent: #00ff88;
-
     // Typography
     --font-primary: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI',
         'Roboto', sans-serif;
@@ -19,7 +11,7 @@
     --font-semibold: 600;
     --font-bold: 700;
 
-    // Font sizes (using rem for better accessibility)
+    // Font sizes
     --text-sm: 0.875rem;
     --text-base: 1rem;
     --text-lg: 1.125rem;
@@ -33,7 +25,7 @@
     --leading-normal: 1.5;
     --leading-relaxed: 1.75;
 
-    // Spacing (using rem for consistency)
+    // Spacing
     --spacing-xs: 0.25rem;
     --spacing-sm: 0.5rem;
     --spacing-md: 1rem;

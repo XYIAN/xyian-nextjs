@@ -1,7 +1,5 @@
 @use 'sass:math';
 
-$green: #7ceaa4;
-
 .mainContainer-bck {
     box-sizing: border-box;
 }
@@ -15,7 +13,6 @@ $green: #7ceaa4;
 }
 
 .svg {
-    stroke: $green;
     position: absolute;
     bottom: -100vh;
     transform-style: preserve-3d;

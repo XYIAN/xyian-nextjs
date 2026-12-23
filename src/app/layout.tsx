@@ -54,8 +54,8 @@ export default function RootLayout({
                             card: {
                                 root: {
                                     style: {
-                                        backgroundColor: 'var(--color-dark-grey)',
-                                        border: '1px solid var(--color-grey)',
+                                        backgroundColor: 'var(--color-surface)',
+                                        border: '1px solid var(--color-surface-border)',
                                         borderRadius: 'var(--radius-lg)',
                                     },
                                 },
@@ -63,7 +63,7 @@ export default function RootLayout({
                             skeleton: {
                                 root: {
                                     style: {
-                                        backgroundColor: 'var(--color-grey)',
+                                        backgroundColor: 'var(--color-placeholder)',
                                     },
                                 },
                             },

@@ -1,0 +1,75 @@
+// The site's theme: what each palette colour is for. To restyle the site, change the palette or
+// point a role at a different palette colour; no component needs to change.
+
+@use 'palette' as p;
+
+:root {
+    // Page
+    --color-bg: #{p.$black};
+    --color-text: #{p.$white};
+    --color-text-soft: #{p.$grey-200};
+    --color-accent: #{p.$mint};
+    --color-on-accent: #{p.$black};
+    --color-link-hover: #{p.$blue-pure};
+
+    // Solid surfaces: cards, code blocks, loading placeholders
+    --color-surface: #{p.$grey-900};
+    --color-surface-border: #{p.$grey-200};
+    --color-placeholder: #{p.$grey-200};
+
+    // Light buttons on the dark page
+    --color-control: #{p.$white};
+    --color-control-soft: #{rgba(p.$white, 0.8)};
+    --color-on-control: #{p.$black};
+
+    // Translucent panels: gallery, filters, store
+    --color-panel: #{rgba(p.$slate-800, 0.9)};
+    --color-panel-deep: #{rgba(p.$slate-900, 0.9)};
+    --color-panel-soft: #{rgba(p.$slate-800, 0.8)};
+    --color-panel-body: #{rgba(p.$slate-800, 0.5)};
+    --color-panel-border: #{rgba(p.$slate-600, 0.3)};
+    --color-panel-border-strong: #{rgba(p.$slate-400, 0.4)};
+    --color-panel-hover: #{rgba(p.$slate-600, 0.3)};
+    --color-panel-heading: #{p.$slate-50};
+    --color-panel-text: #{p.$slate-300};
+    --color-panel-muted: #{p.$slate-400};
+
+    // Form fields inside panels
+    --color-field: #{rgba(p.$slate-900, 0.8)};
+    --color-field-border: #{rgba(p.$slate-600, 0.5)};
+
+    // Chips and tags
+    --color-chip: #{rgba(p.$slate-600, 0.4)};
+    --color-tag: #{rgba(p.$slate-600, 0.8)};
+    --color-tag-border: #{rgba(p.$slate-500, 0.5)};
+    --color-tag-text: #{p.$slate-200};
+    --color-tag-info: #{rgba(p.$blue, 0.8)};
+    --color-on-tag-info: #{p.$white};
+
+    // Interaction inside panels
+    --color-primary: #{p.$blue};
+    --color-primary-border: #{rgba(p.$blue, 0.5)};
+    --color-primary-ring: #{rgba(p.$blue, 0.2)};
+    --color-primary-ring-strong: #{rgba(p.$blue, 0.5)};
+    --color-primary-hover: #{rgba(p.$blue, 0.1)};
+
+    // Status
+    --color-success: #{p.$emerald};
+    --color-warning-border: #{p.$amber};
+    --color-warning-text: #{p.$amber-light};
+    --color-danger-text: #{p.$red-light};
+
+    // Social links
+    --color-social: #{p.$ice};
+    --color-social-line: #{p.$grey-400};
+    --color-linkedin: #{p.$linkedin};
+    --color-twitter: #{p.$twitter};
+    --color-instagram: #{p.$instagram};
+
+    // Shadows and scrollbar
+    --color-shadow: #{rgba(p.$black, 0.5)};
+    --color-shadow-scrollbar: #{rgba(p.$black, 0.3)};
+    --color-scrollbar-track: #{p.$grey-100};
+    --color-scrollbar-thumb: #{p.$grey-green};
+    --color-scrollbar-thumb-shine: #{p.$grey-300};
+}
