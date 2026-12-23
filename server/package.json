@@ -1,6 +1,6 @@
 {
     "name": "xyian-checkout-server",
-    "version": "2.0.0",
+    "version": "2.1.0",
     "private": true,
     "description": "Stripe Checkout API for xyian.com: server-side prices, validated input, verified webhooks.",
     "type": "module",

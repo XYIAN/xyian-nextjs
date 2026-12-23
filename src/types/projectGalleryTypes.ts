@@ -4,7 +4,8 @@ export interface ProjectModel {
     imgSrc: string | undefined;
     description: string;
     longDetails: string;
-    url: string;
+    /** Public site, if there is one. Omit it when the site is offline or private. */
+    url?: string;
     technologies: string[];
     features: string[];
     githubUrl?: string;

@@ -32,7 +32,7 @@ Configuration is validated **once at startup** (`src/config.ts`). A missing key,
 
 ## 5. Webhooks are the source of truth, and they must be verified
 
-The browser coming back to `return_url` does **not** prove payment: users close tabs, and anyone can open that URL. Stripe tells the server about payments by POSTing events to `/api/webhooks/stripe`. Since anyone can POST there too, every event is checked with `stripe.webhooks.constructEvent`, which verifies an HMAC signature over the **exact raw bytes** using the endpoint's `whsec_` secret.
+The browser coming back to `success_url` does **not** prove payment: users close tabs, and anyone can open that URL. Stripe tells the server about payments by POSTing events to `/api/webhooks/stripe`. Since anyone can POST there too, every event is checked with `stripe.webhooks.constructEvent`, which verifies an HMAC signature over the **exact raw bytes** using the endpoint's `whsec_` secret.
 
 That's why the route uses `express.raw()` and is registered **before** `express.json()`: once JSON is parsed and re-serialised, the bytes (and the signature check) no longer match. The tests sign real payloads with Stripe's own helper and prove that forged and tampered events are rejected.
 
@@ -42,7 +42,7 @@ Stripe retries deliveries, so fulfilment must be **idempotent**: keyed by event 
 
 A double-click or a retry on a flaky connection shouldn't create two sessions. The endpoint accepts an `Idempotency-Key` header, and Stripe returns the original result for a repeated key. The SDK is configured with `maxNetworkRetries: 2`, and it reuses one key across its own retries.
 
-The client's key is **not** forwarded as-is. Stripe keys are account-wide, and a replay returns the original response, `client_secret` included, for 24 hours. A short or predictable key would let one visitor fetch another's session. So the browser must send a random UUID (`crypto.randomUUID()`), and the server sends Stripe `sha256(key, client IP, cart)` instead. An identical retry still maps to the same session. Another visitor, or the same key with a different cart, gets a different one. If Stripe still reports an idempotency conflict, the API answers `409`, not `502`: it's a client retry problem, not an outage.
+The client's key is **not** forwarded as-is. Stripe keys are account-wide, and a replay returns the original response, the checkout URL included, for 24 hours. A short or predictable key would let one visitor fetch another's session. So the browser must send a random UUID (`crypto.randomUUID()`), and the server sends Stripe `sha256(key, client IP, cart)` instead. An identical retry still maps to the same session. Another visitor, or the same key with a different cart, gets a different one. If Stripe still reports an idempotency conflict, the API answers `409`, not `502`: it's a client retry problem, not an outage.
 
 ## 7. Don't leak internals in errors
 

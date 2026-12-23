@@ -15,7 +15,7 @@ export const TEAM_LIST: MemberDetail[] = [
         imageSrc:
             'https://github.com/XYIAN/headshots/blob/main/headshot%20-%208.png?raw=true',
         position: 'Software Development',
-        bio: 'I write code, squash bugs, and make sure everything runs smoother than your morning cold brew. Whether it’s scaling apps, optimizing performance, or leading teams, I’m here to build software that just works—so you can focus on the big picture.',
+        bio: 'I write code, squash bugs, and make sure everything runs smoother than your morning cold brew. Whether it’s scaling apps, optimizing performance, or leading teams, I’m here to build software that just works—so you can focus on the big picture. I founded XYIAN Software in 2024 and ran it as CEO and lead developer. Today I guide the team as founder and technical advisor, and my primary full-time role is at CPT Group, Inc.',
     },
 
     {

@@ -8,8 +8,7 @@ describe('loadConfig', () => {
         expect(loadConfig(base)).toEqual({
             env: 'development',
             port: 3001,
-            stripeSecretKey: 'sk_test_abc123',
-            stripeWebhookSecret: undefined,
+            payments: { provider: 'stripe', secretKey: 'sk_test_abc123', webhookSecret: undefined },
             siteUrl: 'http://localhost:3003',
             corsOrigins: ['http://localhost:3003'],
             trustProxyHops: 0,
@@ -28,7 +27,7 @@ describe('loadConfig', () => {
     it('treats empty values from a copied .env.example as unset', () => {
         const config = loadConfig({ ...base, STRIPE_WEBHOOK_SECRET: '', SITE_URL: '', CORS_ORIGINS: '', TRUST_PROXY_HOPS: '' });
         expect(config).toMatchObject({
-            stripeWebhookSecret: undefined,
+            payments: { provider: 'stripe', webhookSecret: undefined },
             siteUrl: 'http://localhost:3003',
             corsOrigins: ['http://localhost:3003'],
             trustProxyHops: 0,
@@ -47,11 +46,25 @@ describe('loadConfig', () => {
     });
 
     it('accepts restricted keys', () => {
-        expect(loadConfig({ STRIPE_SECRET_KEY: 'rk_test_abc123' }).stripeSecretKey).toBe('rk_test_abc123');
+        expect(loadConfig({ STRIPE_SECRET_KEY: 'rk_test_abc123' }).payments).toMatchObject({ secretKey: 'rk_test_abc123' });
+    });
+
+    it('needs no Stripe key for the fake provider', () => {
+        expect(loadConfig({ PAYMENTS_PROVIDER: 'fake' }).payments).toEqual({ provider: 'fake' });
     });
 
     it.each([
         ['a missing key', {}, /STRIPE_SECRET_KEY/],
+        [
+            'the fake provider in production',
+            { ...base, PAYMENTS_PROVIDER: 'fake', NODE_ENV: 'production', STRIPE_WEBHOOK_SECRET: 'whsec_abc', TRUST_PROXY_HOPS: '1' },
+            /only allowed locally/,
+        ],
+        [
+            'the fake provider for a public site, even without NODE_ENV',
+            { PAYMENTS_PROVIDER: 'fake', SITE_URL: 'https://xyian.com' },
+            /only allowed locally/,
+        ],
         ['a publishable key', { STRIPE_SECRET_KEY: 'pk_test_abc123' }, /secret \(sk_\) or restricted/],
         ['a live key outside production', { STRIPE_SECRET_KEY: 'sk_live_abc123' }, /only allowed when NODE_ENV=production/],
         ['production without a webhook secret', { ...base, NODE_ENV: 'production' }, /STRIPE_WEBHOOK_SECRET/],

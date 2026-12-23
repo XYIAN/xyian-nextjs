@@ -65,6 +65,7 @@ npm run dev        # http://localhost:3003
 | `npm run lint` | ESLint (Next.js core-web-vitals + TypeScript rules) |
 | `npm run typecheck` | `tsc --noEmit` |
 | `npm test` / `npm run test:coverage` | Vitest unit tests (with coverage) |
+| `npm run test:e2e:store` | Builds with the store switched on, then runs its Playwright tests against the checkout server |
 | `npm run test:e2e` | Playwright against the production build (run `npm run build` first) |
 
 ## Quality gates
@@ -84,9 +85,20 @@ Dependabot opens grouped weekly updates. A few majors are held on purpose:
 
 ## Repository notes
 
-- [`server/`](server) is a standalone Express 5 + TypeScript Stripe Checkout API (server-side prices, validated input, verified webhooks), tested in CI but not deployed or called by the site yet. [`server/LEARNING.md`](server/LEARNING.md) explains the design.
+- [`server/`](server) is a standalone Express 5 + TypeScript Stripe Checkout API (server-side prices, validated input, verified webhooks), tested in CI but not deployed yet. [`server/LEARNING.md`](server/LEARNING.md) explains the design.
 - Secrets are never committed: local env files are git-ignored and `server/.env.example` documents the variables.
 - Changes are recorded in [`CHANGELOG.md`](CHANGELOG.md) (Keep a Changelog, SemVer).
+
+## Test store
+
+`/store` is off unless the build sets `NEXT_PUBLIC_CHECKOUT_API_URL`, so production keeps its placeholder page. To run it locally:
+
+```bash
+PAYMENTS_PROVIDER=fake npm run dev --prefix server              # or a Stripe test key in server/.env
+NEXT_PUBLIC_CHECKOUT_API_URL=http://localhost:3001 npm run dev  # http://localhost:3003/store
+```
+
+Before it can sell anything it still needs: real products (sizes, stock, photos), shipping address collection, sales tax, returns and shipping policies, order fulfilment from the webhook, a host for `server/`, and a live Stripe account.
 
 ## License
 

@@ -134,7 +134,6 @@ export const PROJECT_LIST: ProjectModel[] = [
         longDetails:
             'A comprehensive booking and portfolio system for a mobile salon business. Features appointment scheduling, service catalog, customer management, and payment processing. Designed to streamline operations and enhance customer experience.',
         imgSrc: '/svg-logos/XYIAN_g5.svg',
-        url: 'https://looksdelivered.com/',
         technologies: ['React', 'Node.js', 'Express', 'MongoDB', 'Stripe'],
         features: [
             'Appointment Booking',

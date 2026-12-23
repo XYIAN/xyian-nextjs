@@ -1,5 +1,8 @@
 import { AboutUsModel } from '@/types';
 
+export const FOUNDER_STORY =
+    'Kyle Dilbeck founded XYIAN Software in 2024 and ran it as CEO and lead developer. Today he guides the team as founder and technical advisor, and his primary full-time role is at CPT Group, Inc.';
+
 export const ABOUT_US: AboutUsModel[] = [
     {
         id: 1,

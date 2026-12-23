@@ -83,7 +83,10 @@ export default function RootLayout({
                         window.dataLayer = window.dataLayer || [];
                         function gtag(){dataLayer.push(arguments);}
                         gtag('js', new Date());
-                        gtag('config', '${GA_MEASUREMENT_ID}');
+                        // Order links carry a checkout session id; keep it out of analytics.
+                        gtag('config', '${GA_MEASUREMENT_ID}', location.search.includes('session_id=')
+                            ? { page_location: location.origin + location.pathname }
+                            : {});
                     `}
                 </Script>
             </body>

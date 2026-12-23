@@ -36,8 +36,10 @@ const CheckoutRequest = z
  */
 const IdempotencyKey = z.uuid();
 
+const CheckoutSessionId = z.string().max(255).regex(/^cs_(test|live|fake)_[A-Za-z0-9]+$/, 'not a checkout session id');
+
 /**
- * Stripe idempotency keys are account-wide and replay the original response, client_secret
+ * Stripe idempotency keys are account-wide and replay the original response, checkout URL
  * included, for 24 hours. So the client's key is never sent as-is: it's hashed together with the
  * caller's IP and the exact cart. Another visitor can't replay someone else's session, and the
  * same key with a different cart becomes a new request instead of an idempotency error.
@@ -55,6 +57,8 @@ export interface AppDependencies {
     logger: Logger;
     /** Requests per window per client IP on the checkout route. */
     checkoutRateLimit?: { limit: number; windowMs: number };
+    /** Requests per window per client IP on the session-status route. */
+    statusRateLimit?: { limit: number; windowMs: number };
     /**
      * Requests per window per IP on the webhook route. Generous, because Stripe delivers bursts from
      * a few IPs; it only caps how much signature checking an anonymous caller can trigger.
@@ -75,6 +79,7 @@ export function createApp({
     payments,
     logger,
     checkoutRateLimit = { limit: 20, windowMs: 15 * 60_000 },
+    statusRateLimit = { limit: 60, windowMs: 15 * 60_000 },
     webhookRateLimit = { limit: 600, windowMs: 60_000 },
 }: AppDependencies) {
     const app = express();
@@ -133,7 +138,7 @@ export function createApp({
     browserApi.use(
         cors({
             origin: config.corsOrigins,
-            methods: ['POST'],
+            methods: ['GET', 'POST'],
             allowedHeaders: ['Content-Type', 'Idempotency-Key'],
             maxAge: 600,
         })
@@ -158,11 +163,26 @@ export function createApp({
 
         const session = await payments.createCheckoutSession({
             lineItems: items.map(({ id, quantity }) => ({ ...CATALOG[id], quantity })),
-            returnUrl: new URL('/store/confirmation', config.siteUrl).toString(),
+            successUrl: new URL('/store/confirmation', config.siteUrl).toString(),
+            cancelUrl: new URL('/store', config.siteUrl).toString(),
             ...(idempotencyKey && { idempotencyKey }),
         });
 
-        res.status(201).json({ id: session.id, clientSecret: session.clientSecret });
+        res.status(201).json({ id: session.id, url: session.url });
+    });
+
+    // Lets the confirmation page say whether payment went through. The unguessable session id is the
+    // credential, and only the status leaves the server: no name, email, address or amount.
+    const limitStatus: RequestHandler = rateLimit({
+        ...statusRateLimit,
+        standardHeaders: 'draft-8',
+        legacyHeaders: false,
+        message: { error: 'Too many requests' },
+    });
+    browserApi.get('/checkout/sessions/:id', limitStatus, async (req, res) => {
+        const session = await payments.getCheckoutSession(CheckoutSessionId.parse(req.params.id));
+        if (!session) throw new HttpError(404, 'Checkout session not found');
+        res.set('Cache-Control', 'no-store').json({ status: session.status, paid: session.paid });
     });
 
     app.use('/api', browserApi);

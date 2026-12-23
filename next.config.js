@@ -2,6 +2,11 @@
 
 const isProd = process.env.NODE_ENV === 'production';
 
+// Set only on builds with the store switched on (see src/lib/store.ts).
+const checkoutApiOrigin = process.env.NEXT_PUBLIC_CHECKOUT_API_URL
+    ? ` ${new URL(process.env.NEXT_PUBLIC_CHECKOUT_API_URL).origin}`
+    : '';
+
 /**
  * Content Security Policy.
  * - 'unsafe-inline' scripts: the site is fully static, so per-request nonces are not
@@ -15,7 +20,7 @@ const csp = [
     // GA4 hosts per Google's CSP guide, including the Google Signals ones (*.g.doubleclick.net, www.google.com).
     "img-src 'self' data: blob: https://github.com https://*.githubusercontent.com https://*.googletagmanager.com https://*.google-analytics.com https://*.g.doubleclick.net https://www.google.com",
     "font-src 'self' data:",
-    "connect-src 'self' https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com https://*.g.doubleclick.net https://www.google.com",
+    `connect-src 'self'${checkoutApiOrigin} https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com https://*.g.doubleclick.net https://www.google.com`,
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",

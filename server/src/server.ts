@@ -1,5 +1,6 @@
 import { createApp } from './app.ts';
 import { loadConfig } from './config.ts';
+import { createFakePayments } from './fakePayments.ts';
 import { createLogger } from './logger.ts';
 import { createStripePayments } from './payments.ts';
 
@@ -9,15 +10,12 @@ const logger = createLogger(config.env);
 const app = createApp({
     config,
     logger,
-    payments: createStripePayments({
-        secretKey: config.stripeSecretKey,
-        webhookSecret: config.stripeWebhookSecret,
-    }),
+    payments: config.payments.provider === 'fake' ? createFakePayments() : createStripePayments(config.payments),
 });
 
 const server = app.listen(config.port, () => {
     logger.info(
-        { port: config.port, env: config.env, corsOrigins: config.corsOrigins },
+        { port: config.port, env: config.env, payments: config.payments.provider, corsOrigins: config.corsOrigins },
         'checkout server listening'
     );
 });

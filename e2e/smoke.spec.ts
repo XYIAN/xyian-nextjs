@@ -57,6 +57,12 @@ for (const { path, title } of PAGES) {
     });
 }
 
+test('the store stays closed unless the build switches it on', async ({ page }) => {
+    await page.goto('/store');
+    await expect(page.getByText(/Store inventory in rotation/)).toBeVisible();
+    expect((await page.goto('/store/confirmation'))?.status()).toBe(404);
+});
+
 test('unknown routes and unknown projects return 404', async ({ page }) => {
     expect((await page.goto('/does-not-exist'))?.status()).toBe(404);
     await expect(page.getByRole('heading', { name: /404 Page Not Found/ })).toBeVisible();
