@@ -1,9 +1,9 @@
 import type { Metadata } from 'next';
 import { pageMetadata } from '@/lib/metadata';
 import { XYSToTop } from '@/components/XYSToTop';
-import { ABOUT_US_SPLIT } from '@/constants/ABOUT_US';
-import AboutUsDynamic from './components/AboutUsDynamic';
-import AboutUsTitle from './components/AboutUsTitle';
+import { ABOUT_SECTIONS } from '@/constants/about';
+import { AboutSections } from './components/AboutSections';
+import AboutTitle from './components/AboutTitle';
 import AboutFounder from './components/AboutFounder';
 import AboutFooter from './components/AboutFooter';
 
@@ -17,9 +17,9 @@ export const metadata: Metadata = pageMetadata({
 const AboutXYS = () => {
     return (
         <main className='flex flex-column'>
-            <AboutUsTitle />
+            <AboutTitle />
             <div>
-                <AboutUsDynamic data={ABOUT_US_SPLIT} />
+                <AboutSections sections={ABOUT_SECTIONS} />
             </div>
             <AboutFounder />
             <AboutFooter />

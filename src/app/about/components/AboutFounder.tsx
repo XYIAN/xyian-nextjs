@@ -1,4 +1,4 @@
-import { FOUNDER_STORY } from '@/constants/ABOUT_US';
+import { FOUNDER_STORY } from '@/constants/about';
 
 const AboutFounder = () => {
     return (

@@ -1,6 +1,4 @@
-import React from 'react';
-
-const AboutUsTitle = () => {
+const AboutTitle = () => {
     return (
         <div className='title-container'>
             <h1 className='title-container__heading'>About XYS</h1>
@@ -11,4 +9,4 @@ const AboutUsTitle = () => {
     );
 };
 
-export default AboutUsTitle;
+export default AboutTitle;
