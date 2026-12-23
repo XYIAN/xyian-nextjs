@@ -27,6 +27,19 @@ describe('project detail page', () => {
         );
     });
 
+    it('links to the public site only when the project has one', async () => {
+        const { unmount } = render(await ProjectPage(params('company-site')));
+        expect(screen.getByRole('link', { name: /Visit site/ })).toHaveAttribute(
+            'href',
+            'https://dilbeckandsons.com/'
+        );
+        unmount();
+
+        render(await ProjectPage(params('looks-delivered')));
+        expect(screen.getByRole('heading', { level: 1, name: 'Looks Delivered' })).toBeInTheDocument();
+        expect(screen.queryByRole('link', { name: /Visit site/ })).not.toBeInTheDocument();
+    });
+
     it('sets per-project metadata', async () => {
         await expect(generateMetadata(params('xyian-fitness'))).resolves.toMatchObject({
             title: 'XYIAN Fitness',

@@ -59,6 +59,11 @@ const ProjectGrid = () => {
                     Explore our diverse portfolio of innovative projects, from
                     web applications to AI solutions
                 </p>
+                <p className='project-gallery__intro mx-auto'>
+                    Most of our software is private to the clients who
+                    commissioned it. The projects shown here are public sites
+                    and examples.
+                </p>
             </header>
 
             <Panel

@@ -5,6 +5,17 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [6.4.0] - 2026-12-23
+
+### Added
+
+-   About page: a "Who's behind XYS" section on the founder's path and current role, with a matching line on the team card.
+-   Project gallery: a note that most client work is private.
+
+### Fixed
+
+-   Looks Delivered no longer links to `looksdelivered.com`, which has stopped resolving. `ProjectModel.url` is now optional.
+
 ## [6.3.0] - 2026-12-14
 
 ### Changed

@@ -4,6 +4,7 @@ import { XYSToTop } from '@/components/XYSToTop';
 import { ABOUT_US_SPLIT } from '@/constants/ABOUT_US';
 import AboutUsDynamic from './components/AboutUsDynamic';
 import AboutUsTitle from './components/AboutUsTitle';
+import AboutFounder from './components/AboutFounder';
 import AboutFooter from './components/AboutFooter';
 
 export const metadata: Metadata = pageMetadata({
@@ -20,6 +21,7 @@ const AboutXYS = () => {
             <div>
                 <AboutUsDynamic data={ABOUT_US_SPLIT} />
             </div>
+            <AboutFounder />
             <AboutFooter />
             <XYSToTop />
         </main>
