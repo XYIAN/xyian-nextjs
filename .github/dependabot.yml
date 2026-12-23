@@ -19,6 +19,9 @@ updates:
       # PrimeReact 10 theme defines, so they render as nothing. Stay on PrimeFlex 3.
       - dependency-name: primeflex
         versions: ['>=4']
+      # Next.js 16 accepts Sass 1 only (peer range ^1.3.0). With Sass 2, npm install fails.
+      - dependency-name: sass
+        versions: ['>=2']
       # typescript-eslint (via eslint-config-next) supports TypeScript < 6.1 only.
       - dependency-name: typescript
         versions: ['>=6.1']
