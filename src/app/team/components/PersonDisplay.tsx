@@ -10,8 +10,6 @@ interface PersonDisplayProps {
     memberDetails: MemberDetail;
 }
 
-const AVATAR_SIZE = 200;
-
 type ImageState = 'loading' | 'loaded' | 'error';
 
 export const PersonDisplay = ({ memberDetails }: PersonDisplayProps) => {
@@ -23,18 +21,11 @@ export const PersonDisplay = ({ memberDetails }: PersonDisplayProps) => {
     // attaches onLoad; nothing may depend on that event to make the image visible.
     const header = (
         <div className='flex justify-content-center'>
-            <div
-                style={{
-                    position: 'relative',
-                    width: AVATAR_SIZE,
-                    height: AVATAR_SIZE,
-                }}
-            >
+            <div className='avatar'>
                 {imageState === 'loading' && (
                     <Skeleton
-                        width={`${AVATAR_SIZE}px`}
-                        height={`${AVATAR_SIZE}px`}
-                        borderRadius='50%'
+                        shape='circle'
+                        size='100%'
                         className='absolute top-0 left-0'
                     />
                 )}
@@ -42,17 +33,8 @@ export const PersonDisplay = ({ memberDetails }: PersonDisplayProps) => {
                     <Image
                         src={imageSrc}
                         alt={`Headshot of ${name}`}
-                        width={String(AVATAR_SIZE)}
-                        height={String(AVATAR_SIZE)}
                         preview
-                        imageStyle={{
-                            width: AVATAR_SIZE,
-                            height: AVATAR_SIZE,
-                            borderRadius: '50%',
-                            objectFit: 'cover',
-                            objectPosition: 'top',
-                        }}
-                        style={{ position: 'relative' }}
+                        imageClassName='avatar__image'
                         onLoad={() => setImageState('loaded')}
                         onError={() => setImageState('error')}
                     />
@@ -60,17 +42,7 @@ export const PersonDisplay = ({ memberDetails }: PersonDisplayProps) => {
                     <div
                         role='img'
                         aria-label={name}
-                        style={{
-                            width: AVATAR_SIZE,
-                            height: AVATAR_SIZE,
-                            borderRadius: '50%',
-                            backgroundColor: '#f0f0f0',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            fontSize: '3rem',
-                            color: '#666',
-                        }}
+                        className='avatar__fallback'
                     >
                         {name.charAt(0)}
                     </div>

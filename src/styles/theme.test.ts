@@ -7,7 +7,7 @@ import { describe, expect, it, test } from 'vitest';
 const SRC = join(__dirname, '..');
 const PALETTE = 'styles/themes/_palette.scss';
 
-const files = readdirSync(SRC, { recursive: true, encoding: 'utf8' });
+const files = readdirSync(SRC, { recursive: true, encoding: 'utf8' }).sort();
 const stylesheets = files
     .filter((file) => file.endsWith('.scss'))
     .map((file) => ({
@@ -57,7 +57,7 @@ const contrast = (text: string, ...layers: string[]) => {
     return (light + 0.05) / (dark + 0.05);
 };
 
-describe('theme rules', () => {
+describe('style rules', () => {
     it('keeps raw colours in the palette', () => {
         const literal =
             /#[0-9a-f]{3,8}\b|\b(?:rgb|hsl)a?\((?!p\.\$)|:[^;{]*\b(?:white|black|blue|red|green|gr[ae]y|aliceblue)\b/gi;
@@ -76,6 +76,20 @@ describe('theme rules', () => {
         expect(readers).toEqual(['styles/themes/_index.scss']);
     });
 
+    it('uses inline styles only for values known at runtime', () => {
+        const inline = files
+            .filter((file) => file.endsWith('.tsx'))
+            .flatMap((file) =>
+                [...readFileSync(join(SRC, file), 'utf8').matchAll(/\bstyle(?:=\{|: \{)[^\n]*/g)].map(
+                    ([match]) => match
+                )
+            );
+        expect(inline).toEqual([
+            expect.stringContaining('backgroundImage: `url(${'),
+            expect.stringContaining('animationDelay: `${'),
+        ]);
+    });
+
     it('defines every custom property that is used, and uses every one it defines', () => {
         const code = files
             .filter((file) => /\.(?:scss|tsx?)$/.test(file) && !file.includes('.test.'))
@@ -88,35 +102,42 @@ describe('theme rules', () => {
 });
 
 describe('text contrast (WCAG AA, 4.5:1)', () => {
-    test.each([
-        ['text', 'bg'],
-        ['text-soft', 'bg'],
-        ['accent', 'bg'],
-        ['on-accent', 'accent'],
-        ['text', 'surface'],
-        ['accent', 'surface'],
-        ['on-control', 'control'],
-        ['on-control', 'control-soft'],
-        ['panel-heading', 'panel'],
-        ['panel-text', 'panel'],
-        ['panel-muted', 'panel'],
-        ['panel-muted', 'bg'],
-        ['panel-text', 'panel-soft', 'panel-body'],
-        ['panel-heading', 'panel-soft', 'panel-deep'],
-        ['panel-heading', 'panel-soft', 'panel-body', 'field'],
-        ['panel-muted', 'panel-soft', 'panel-body', 'field'],
-        ['text', 'chip'],
-        ['tag-text', 'panel', 'tag'],
-        ['on-tag-info', 'panel', 'tag-info'],
-        ['warning-text', 'bg'],
-        ['danger-text', 'panel'],
-        ['social', 'bg'],
-    ])('%s on %s %s %s', (text, ...layers) => {
-        expect(contrast(text, ...layers.filter(Boolean))).toBeGreaterThanOrEqual(4.5);
+    test.each<[string, string[]]>([
+        ['text', ['bg']],
+        ['text-soft', ['bg']],
+        ['accent', ['bg']],
+        ['on-accent', ['accent']],
+        ['text', ['surface']],
+        ['accent', ['surface']],
+        ['on-control', ['control']],
+        ['on-control', ['control-soft']],
+        ['panel-heading', ['panel']],
+        ['panel-text', ['panel']],
+        ['panel-muted', ['panel']],
+        ['panel-muted', ['bg']],
+        ['panel-text', ['panel-soft', 'panel-body']],
+        ['panel-heading', ['panel-soft', 'panel-deep']],
+        ['panel-heading', ['panel-soft', 'panel-body', 'field']],
+        ['panel-muted', ['panel-soft', 'panel-body', 'field']],
+        ['text', ['chip']],
+        ['tag-text', ['panel', 'tag']],
+        ['on-tag-info', ['panel', 'tag-info']],
+        ['warning-text', ['bg']],
+        ['danger-text', ['panel']],
+        ['social', ['bg']],
+        ['text', ['hero-from']],
+        ['text', ['quote-from']],
+        ['text', ['bg', 'shadow']],
+        ['on-avatar', ['avatar']],
+    ])('%s on %j', (text, layers) => {
+        expect(contrast(text, ...layers)).toBeGreaterThanOrEqual(4.5);
     });
 
-    // Known failure, kept until the palette clean-up: that PR changes how the site looks.
-    test.fails('link-hover on bg', () => {
-        expect(contrast('link-hover', 'bg')).toBeGreaterThanOrEqual(4.5);
+    // Known failures, kept until the palette clean-up: fixing them changes how the site looks.
+    test.fails.each([
+        ['link-hover', 'bg'],
+        ['text', 'hero-to'],
+    ])('%s on %s', (text, background) => {
+        expect(contrast(text, background)).toBeGreaterThanOrEqual(4.5);
     });
 });

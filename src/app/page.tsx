@@ -12,11 +12,7 @@ export default function Home() {
     return (
         <main>
             <div
-                className='flex flex-column justify-content-center text-center align-items-center gap-3 mainBody'
-                style={{
-                    padding: '0rem 2rem',
-                    marginTop: '15vh',
-                }}
+                className='home-intro flex flex-column justify-content-center text-center align-items-center gap-3 px-5'
             >
                 <Image
                     src='/svg-logos/XYIAN_Primary.svg'

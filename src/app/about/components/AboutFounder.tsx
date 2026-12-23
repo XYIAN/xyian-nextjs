@@ -4,8 +4,7 @@ const AboutFounder = () => {
     return (
         <section
             aria-labelledby='founder-heading'
-            className='text-center py-6 px-4 mx-auto'
-            style={{ maxWidth: '48rem' }}
+            className='about-founder text-center py-6 px-4 mx-auto'
         >
             <h2 id='founder-heading'>Who&apos;s behind XYS</h2>
             <p className='text-lg leading-relaxed'>{FOUNDER_STORY}</p>

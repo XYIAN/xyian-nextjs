@@ -4,7 +4,7 @@ import React from 'react';
 
 const AboutFooter = () => {
     return (
-        <div className='text-center p-1' style={{ marginBottom: '50vh' }}>
+        <div className='about-footer text-center p-1'>
             <h2>Interested to find out more?</h2>
             <h4>
                 {' '}
