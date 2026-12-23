@@ -28,6 +28,12 @@ $-text-muted: #d1d5db;
     }
 }
 
+// aria-disabled keeps the button focusable, so keyboard users don't lose their place.
+.store .p-button[aria-disabled='true'] {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
 .store-products {
     list-style: none;
     margin: 0;

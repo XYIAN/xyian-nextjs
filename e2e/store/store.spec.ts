@@ -21,8 +21,8 @@ test('a customer can fill a cart, check out and see the paid order', async ({ pa
 
     await page.goto('/store');
     await expect(page.getByText('Test store.')).toBeVisible();
-    await page.getByRole('button', { name: 'Add XYS Drone Tee to cart' }).click();
-    await page.getByRole('button', { name: 'Add Start-Up Bro Mug to cart' }).click();
+    await page.getByRole('button', { name: 'Add to cart: XYS Drone Tee' }).click();
+    await page.getByRole('button', { name: 'Add to cart: Start-Up Bro Mug' }).click();
     await expect(page.getByText('2 items, $47.76')).toBeVisible();
     await expectNoSeriousA11yIssues(page);
 
@@ -37,6 +37,13 @@ test('a customer can fill a cart, check out and see the paid order', async ({ pa
 
     await page.getByRole('link', { name: /Back to the store/ }).click();
     await expect(page.getByText('Your cart is empty.')).toBeVisible();
+
+    // Reopening the paid order must not empty a new cart.
+    await page.getByRole('button', { name: 'Add to cart: XYS Brushed Hoodie' }).click();
+    await page.goBack();
+    await expect(page.getByRole('heading', { name: 'Thank you!' })).toBeVisible();
+    await page.goto('/store');
+    await expect(page.getByText('1 item, $55.00')).toBeVisible();
     expect(problems).toEqual([]);
 });
 

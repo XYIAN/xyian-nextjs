@@ -29,7 +29,7 @@ const MESSAGES: Record<OrderState | 'loading' | 'error', { heading: string; text
 
 const OrderStatus = () => {
     const sessionId = useSearchParams().get('session_id');
-    const { clear } = useCart();
+    const { completeOrder } = useCart();
     const [state, setState] = useState<keyof typeof MESSAGES>(sessionId ? 'loading' : 'unknown');
 
     useEffect(() => {
@@ -39,7 +39,7 @@ const OrderStatus = () => {
             (order) => {
                 if (!active) return;
                 setState(order);
-                if (order === 'paid' || order === 'processing') clear();
+                if (order === 'paid' || order === 'processing') completeOrder(sessionId);
             },
             () => {
                 if (active) setState('error');
@@ -48,7 +48,7 @@ const OrderStatus = () => {
         return () => {
             active = false;
         };
-    }, [sessionId, clear]);
+    }, [sessionId, completeOrder]);
 
     const { heading, text } = MESSAGES[state];
     return (

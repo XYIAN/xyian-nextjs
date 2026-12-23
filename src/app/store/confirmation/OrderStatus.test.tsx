@@ -13,6 +13,7 @@ describe('OrderStatus', () => {
     beforeEach(() => {
         query = 'session_id=cs_test_1';
         localStorage.setItem('xys-cart', '{"xys-drone-tee":1}');
+        localStorage.setItem('xys-pending-order', 'cs_test_1');
         vi.stubGlobal('fetch', fetchMock);
         fetchMock.mockReset();
     });
@@ -36,6 +37,14 @@ describe('OrderStatus', () => {
         fetchMock.mockImplementation(reply);
         render(<OrderStatus />);
         expect(await screen.findByRole('heading', { name: heading })).toBeInTheDocument();
+        expect(savedCart()).toBe('{"xys-drone-tee":1}');
+    });
+
+    it('keeps a cart that was filled after the order', async () => {
+        localStorage.removeItem('xys-pending-order');
+        fetchMock.mockResolvedValue(Response.json({ status: 'complete', paid: true }));
+        render(<OrderStatus />);
+        expect(await screen.findByRole('heading', { name: 'Thank you!' })).toBeInTheDocument();
         expect(savedCart()).toBe('{"xys-drone-tee":1}');
     });
 

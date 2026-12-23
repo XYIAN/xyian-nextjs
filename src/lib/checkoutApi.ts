@@ -9,8 +9,8 @@ const isTrustedCheckoutUrl = (value: string): boolean => {
     return origin === 'https://checkout.stripe.com' || origin === window.location.origin;
 };
 
-/** Starts a checkout and returns the payment page to send the customer to. */
-export const createCheckout = async (cart: Cart): Promise<string> => {
+/** Starts a checkout. Send the customer to `url`; `id` identifies the order when they come back. */
+export const createCheckout = async (cart: Cart): Promise<{ id: string; url: string }> => {
     const response = await fetch(SESSIONS_URL, {
         method: 'POST',
         headers: {
@@ -20,9 +20,12 @@ export const createCheckout = async (cart: Cart): Promise<string> => {
         body: JSON.stringify({ items: cartItems(cart) }),
     });
     if (!response.ok) throw new Error(`Checkout failed with status ${response.status}`);
-    const { url } = (await response.json()) as { url: string };
+    const { id, url } = (await response.json()) as { id: string; url: string };
+    // The store says nothing is charged (TestModeNotice), so it must refuse a live-mode checkout.
+    // Remove both together at launch.
+    if (id.startsWith('cs_live_')) throw new Error('Live checkout in a test store');
     if (!isTrustedCheckoutUrl(url)) throw new Error('Unexpected checkout URL');
-    return url;
+    return { id, url };
 };
 
 export type OrderState = 'paid' | 'processing' | 'unpaid' | 'unknown';

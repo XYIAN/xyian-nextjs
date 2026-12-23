@@ -1,16 +1,17 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 import { Button } from 'primereact/button';
 import { PRODUCTS } from '@/constants/products';
 import { cartCount, cartTotal, formatPrice } from '@/lib/cart';
 import { createCheckout } from '@/lib/checkoutApi';
 import { useCart } from '@/lib/useCart';
-import { MAX_QUANTITY_PER_ITEM } from '../../../../server/src/catalog';
+import { MAX_QUANTITY_PER_ITEM, type ProductId } from '../../../../server/src/catalog';
 
 const Storefront = () => {
-    const { cart, setItem } = useCart();
+    const { cart, setItem, setPendingOrder } = useCart();
+    const cartHeading = useRef<HTMLHeadingElement>(null);
     const [pending, setPending] = useState(false);
     const [failed, setFailed] = useState(false);
 
@@ -26,11 +27,20 @@ const Storefront = () => {
         return () => window.removeEventListener('pageshow', onPageShow);
     }, []);
 
+    // Removing a row removes the button that had focus, so move focus somewhere that stays.
+    const removeOne = (id: ProductId, quantity: number) => {
+        setItem(id, quantity - 1);
+        if (quantity === 1) cartHeading.current?.focus();
+    };
+
     const checkout = async () => {
+        if (pending) return;
         setPending(true);
         setFailed(false);
         try {
-            window.location.assign(await createCheckout(cart));
+            const { id, url } = await createCheckout(cart);
+            setPendingOrder(id);
+            window.location.assign(url);
         } catch {
             setFailed(true);
             setPending(false);
@@ -50,10 +60,10 @@ const Storefront = () => {
                             <p className='store-product__price'>{formatPrice(product.unitAmount)}</p>
                             <Button
                                 label='Add to cart'
-                                aria-label={`Add ${product.name} to cart`}
+                                aria-label={`Add to cart: ${product.name}`}
                                 icon='pi pi-plus'
                                 outlined
-                                disabled={quantity >= MAX_QUANTITY_PER_ITEM}
+                                aria-disabled={quantity >= MAX_QUANTITY_PER_ITEM}
                                 onClick={() => setItem(product.id, quantity + 1)}
                             />
                         </li>
@@ -62,7 +72,7 @@ const Storefront = () => {
             </ul>
 
             <section className='store-cart' aria-labelledby='cart-heading'>
-                <h2 id='cart-heading' className='store-cart__heading'>
+                <h2 id='cart-heading' ref={cartHeading} tabIndex={-1} className='store-cart__heading'>
                     Your cart
                 </h2>
                 <p role='status' className='store-cart__summary'>
@@ -85,14 +95,14 @@ const Storefront = () => {
                                                 icon='pi pi-minus'
                                                 aria-label={`Remove one ${name}`}
                                                 text
-                                                onClick={() => setItem(id, quantity - 1)}
+                                                onClick={() => removeOne(id, quantity)}
                                             />
                                             <span>{quantity}</span>
                                             <Button
                                                 icon='pi pi-plus'
                                                 aria-label={`Add one ${name}`}
                                                 text
-                                                disabled={quantity >= MAX_QUANTITY_PER_ITEM}
+                                                aria-disabled={quantity >= MAX_QUANTITY_PER_ITEM}
                                                 onClick={() => setItem(id, quantity + 1)}
                                             />
                                         </span>
@@ -104,7 +114,7 @@ const Storefront = () => {
                             label={pending ? 'Opening checkout…' : 'Check out'}
                             icon='pi pi-lock'
                             className='w-full'
-                            disabled={pending}
+                            aria-disabled={pending}
                             onClick={checkout}
                         />
                     </>
