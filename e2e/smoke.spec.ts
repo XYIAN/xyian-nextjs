@@ -141,8 +141,9 @@ for (const width of [390, 768, 1280]) {
         await page.getByRole('button', { name: /close/i }).click();
         await expect(menu).toBeHidden();
 
-        // The button stays on top of the cards once the page has scrolled.
+        // The button stays in reach once the page has scrolled.
         await page.evaluate(() => window.scrollTo(0, 900));
+        await expect(openMenu).toBeInViewport();
         await openMenu.click();
         await menu.getByRole('link', { name: 'Our Team' }).click();
         await expect(page).toHaveURL('/team');
