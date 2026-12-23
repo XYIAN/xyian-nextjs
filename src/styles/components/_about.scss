@@ -30,6 +30,11 @@
     background-color: var(--color-bg);
     box-shadow: 0 4px 12px var(--color-shadow-faint);
 
+    // Holds the image's place on phones, where the sections stack. Side by side, flex sets the width.
+    &__media {
+        width: 16rem;
+    }
+
     &__image {
         border-radius: 12px;
         object-fit: cover;

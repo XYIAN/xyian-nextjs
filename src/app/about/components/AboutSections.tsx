@@ -39,10 +39,11 @@ const Split = ({ text, imageSrc, imageOnRight }: SplitSection) => (
             imageOnRight ? 'md:flex-row-reverse' : 'md:flex-row'
         }`}
     >
-        <div className='flex-1'>
+        <div className='about-split__media flex-1'>
             <Image
-                width={150}
-                height={350}
+                width={1024}
+                height={1024}
+                sizes='(min-width: 768px) 50vw, 16rem'
                 src={imageSrc}
                 alt=''
                 className='about-split__image w-full'

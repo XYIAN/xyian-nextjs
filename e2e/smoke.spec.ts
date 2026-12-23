@@ -106,3 +106,20 @@ test('sitemap lists project pages', async ({ request }) => {
     const body = await (await request.get('/sitemap.xml')).text();
     expect(body).toContain('https://xyian.com/projectGallery/xyian-fitness');
 });
+
+for (const width of [390, 1280]) {
+    test(`About images hold their place before they load (${width}px)`, async ({ page }) => {
+        await page.setViewportSize({ width, height: 900 });
+        // Never answer, so every image stays unloaded.
+        await page.route(/\/_next\/image/, () => {});
+        await page.goto('/about', { waitUntil: 'domcontentloaded' });
+
+        const images = page.locator('.about-split img');
+        await expect(images).toHaveCount(2);
+        for (const image of await images.all()) {
+            const box = await image.boundingBox();
+            expect(box?.width).toBeGreaterThan(200);
+            expect(box?.height).toBeCloseTo(box?.width ?? 0, 0);
+        }
+    });
+}
