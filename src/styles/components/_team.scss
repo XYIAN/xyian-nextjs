@@ -12,6 +12,11 @@
         position: relative;
     }
 
+    // PrimeReact adds the circle shape with JavaScript; this one is there from the first paint.
+    .p-skeleton {
+        border-radius: 50%;
+    }
+
     &__image,
     &__fallback {
         width: var(--avatar-size);

@@ -93,7 +93,7 @@ describe('style rules', () => {
         const inline = files
             .filter((file) => file.endsWith('.tsx'))
             .flatMap((file) =>
-                [...readFileSync(join(SRC, file), 'utf8').matchAll(/\bstyle(?:=\{|: \{)[^\n]*/g)].map(
+                [...readFileSync(join(SRC, file), 'utf8').matchAll(/\b(?:\w*S|s)tyle(?:=\{|: \{)[^\n]*/g)].map(
                     ([match]) => match
                 )
             );
@@ -101,6 +101,20 @@ describe('style rules', () => {
             expect.stringContaining('backgroundImage: `url(${'),
             expect.stringContaining('animationDelay: `${'),
         ]);
+    });
+
+    it('keeps raw colours out of components, except the browser theme colour', () => {
+        const literals = files
+            .filter((file) => file.endsWith('.tsx') && !file.includes('.test.'))
+            .flatMap((file) =>
+                [
+                    ...readFileSync(join(SRC, file), 'utf8').matchAll(
+                        /\w+(?:=|: ?)\{?['"`](?:#[0-9a-f]{3,8}|(?:rgb|hsl)a?\([^'"`]*)['"`]/gi
+                    ),
+                ].map(([match]) => match)
+            );
+        // A <meta> tag can't read a CSS variable.
+        expect(literals).toEqual(["themeColor: '#000000'"]);
     });
 
     it('defines every custom property that is used, and uses every one it defines', () => {
@@ -150,6 +164,8 @@ describe('text contrast (WCAG AA, 4.5:1)', () => {
     test.fails.each([
         ['link-hover', 'bg'],
         ['text', 'hero-to'],
+        // The star on About cards.
+        ['bg', 'surface'],
     ])('%s on %s', (text, background) => {
         expect(contrast(text, background)).toBeGreaterThanOrEqual(4.5);
     });
