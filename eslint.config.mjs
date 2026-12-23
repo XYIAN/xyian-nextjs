@@ -18,6 +18,17 @@ export default defineConfig([
             'react-hooks/preserve-manual-memoization': 'warn',
         },
     },
+    {
+        // One door to the server package; see src/lib/catalog.ts.
+        files: ['src/**'],
+        ignores: ['src/lib/catalog.ts'],
+        rules: {
+            'no-restricted-imports': [
+                'error',
+                { patterns: [{ group: ['**/server/src/*'], message: 'Import from @/lib/catalog.' }] },
+            ],
+        },
+    },
     globalIgnores([
         'node_modules/**',
         '.next/**',

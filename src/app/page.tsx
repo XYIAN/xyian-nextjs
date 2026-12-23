@@ -3,6 +3,7 @@ import Image from 'next/image';
 import { pageMetadata } from '@/lib/metadata';
 import { MainLinks } from '@/components/links/MainLinks';
 import { LoginLink } from '@/components/links/LoginLink';
+import { SITE } from '@/constants/site';
 
 export const metadata: Metadata = pageMetadata({ path: '/' });
 
@@ -33,7 +34,7 @@ export default function Home() {
                 <LoginLink />
             </p>
             <h6 className='text-center justify-content-center p-0 m-0 underline'>
-                <a href='mailto:support@xyian.com' target='_blank' rel='noopener noreferrer'>
+                <a href={`mailto:${SITE.email}`} target='_blank' rel='noopener noreferrer'>
                     New Customers
                 </a>
             </h6>

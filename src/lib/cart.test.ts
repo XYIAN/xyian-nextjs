@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CATALOG } from '../../server/src/catalog';
+import { CATALOG } from './catalog';
 import { PRODUCTS } from '@/constants/products';
 import { cartCount, cartItems, cartTotal, formatPrice, parseCart, setQuantity } from './cart';
 

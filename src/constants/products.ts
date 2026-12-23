@@ -1,4 +1,4 @@
-import { CATALOG, type ProductId } from '../../server/src/catalog';
+import { CATALOG, type ProductId } from '@/lib/catalog';
 
 export interface StoreProduct {
     id: ProductId;

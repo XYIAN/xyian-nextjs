@@ -4,7 +4,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApp } from '../src/app.ts';
 import { createLogger } from '../src/logger.ts';
 import { createFakePayments } from '../src/fakePayments.ts';
-import { PaymentProviderError, type CheckoutStatus, type PaymentsPort } from '../src/payments.ts';
+import type { CheckoutStatus } from '../src/contract.ts';
+import { PaymentProviderError, type PaymentsPort } from '../src/payments.ts';
 
 const WEBHOOK_SECRET = 'whsec_test_secret';
 // Only used offline, to sign and verify webhook payloads. Never sent anywhere.
