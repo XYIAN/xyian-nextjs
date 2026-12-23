@@ -14,7 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 -   `GET /api/checkout/sessions/:id` returns `{ status, paid }`, so a confirmation page can tell a paid order from an abandoned one.
--   `PAYMENTS_PROVIDER=fake`: an in-memory provider for demos and tests without a Stripe account. Refused in production.
+-   `PAYMENTS_PROVIDER=fake`: an in-memory provider for demos and tests without a Stripe account. Refused in production and for any site that is not localhost.
 -   Tests that run the real Stripe SDK against a local stub.
 
 ## [6.4.0] - 2026-12-23
