@@ -13,11 +13,26 @@ const stylesheets = files
     .map((file) => ({
         file: relative('.', file),
         // Comments may name a colour.
-        source: readFileSync(join(SRC, file), 'utf8').replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, ''),
+        source: readFileSync(join(SRC, file), 'utf8').replace(/\/\*[\s\S]*?\*\/|(?<!:)\/\/.*$/gm, ''),
     }));
 const css = compile(join(__dirname, 'main.scss')).css;
+// The first definition is the default theme. A second theme needs its own contrast run.
 const defined = new Map(
-    [...css.matchAll(/^\s*(--[\w-]+):\s*([^;]+);/gm)].map(([, name, value]) => [name, value])
+    [...css.matchAll(/^\s*(--[\w-]+):\s*([^;]+);/gm)]
+        .reverse()
+        .map(([, name, value]) => [name, value])
+);
+
+const NAMED_COLOURS =
+    'aliceblue antiquewhite aqua aquamarine azure beige bisque black blanchedalmond blue blueviolet brown burlywood cadetblue chartreuse chocolate coral cornflowerblue cornsilk crimson cyan darkblue darkcyan darkgoldenrod darkgr[ae]y darkgreen darkkhaki darkmagenta darkolivegreen darkorange darkorchid darkred darksalmon darkseagreen darkslateblue darkslategr[ae]y darkturquoise darkviolet deeppink deepskyblue dimgr[ae]y dodgerblue firebrick floralwhite forestgreen fuchsia gainsboro ghostwhite gold goldenrod gr[ae]y green greenyellow honeydew hotpink indianred indigo ivory khaki lavender lavenderblush lawngreen lemonchiffon lightblue lightcoral lightcyan lightgoldenrodyellow lightgr[ae]y lightgreen lightpink lightsalmon lightseagreen lightskyblue lightslategr[ae]y lightsteelblue lightyellow lime limegreen linen magenta maroon mediumaquamarine mediumblue mediumorchid mediumpurple mediumseagreen mediumslateblue mediumspringgreen mediumturquoise mediumvioletred midnightblue mintcream mistyrose moccasin navajowhite navy oldlace olive olivedrab orange orangered orchid palegoldenrod palegreen paleturquoise palevioletred papayawhip peachpuff peru pink plum powderblue purple rebeccapurple red rosybrown royalblue saddlebrown salmon sandybrown seagreen seashell sienna silver skyblue slateblue slategr[ae]y snow springgreen steelblue tan teal thistle tomato turquoise violet wheat white whitesmoke yellow yellowgreen';
+const COLOUR = new RegExp(
+    [
+        '#[0-9a-f]{3,8}\\b',
+        // The theme may fade a palette colour: rgba(p.$black, 0.5).
+        '\\b(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color)\\((?!p\\.\\$)',
+        `:[^;{]*(?<![\\w-])(?:${NAMED_COLOURS.replaceAll(' ', '|')})(?![\\w-])`,
+    ].join('|'),
+    'gi'
 );
 
 type Rgb = [number, number, number];
@@ -51,7 +66,7 @@ const contrast = (text: string, ...layers: string[]) => {
             const { rgb, alpha } = parse(role);
             return rgb.map((c, i) => c * alpha + below[i] * (1 - alpha)) as Rgb;
         },
-        [0, 0, 0]
+        parse('bg').rgb
     );
     const [light, dark] = [luminance(parse(text).rgb), luminance(background)].sort((a, b) => b - a);
     return (light + 0.05) / (dark + 0.05);
@@ -59,12 +74,10 @@ const contrast = (text: string, ...layers: string[]) => {
 
 describe('theme rules', () => {
     it('keeps raw colours in the palette', () => {
-        const literal =
-            /#[0-9a-f]{3,8}\b|\b(?:rgb|hsl)a?\((?!p\.\$)|:[^;{]*\b(?:white|black|blue|red|green|gr[ae]y|aliceblue)\b/gi;
         const found = stylesheets
             .filter(({ file }) => file !== PALETTE)
             .flatMap(({ file, source }) =>
-                [...source.matchAll(literal)].map(([match]) => `${file}: ${match}`)
+                [...source.matchAll(COLOUR)].map(([match]) => `${file}: ${match}`)
             );
         expect(found).toEqual([]);
     });
