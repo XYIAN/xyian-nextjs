@@ -5,6 +5,20 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [6.6.1] - 2026-12-23
+
+### Fixed
+
+-   The About page no longer jumps while its images load, and those images are sharper on larger screens.
+
+### Changed
+
+-   Next.js 16.5.3 (includes security fixes), Playwright 1.66.1, and Stripe SDK 23.4.0 in the checkout server. Sass stays at 1.x, the newest major that Next.js 16 accepts.
+
+### Added
+
+-   Contributing guide, issue and pull request templates, and a test for the menu on the project gallery.
+
 ## [6.6.0] - 2026-12-23
 
 ### Changed
