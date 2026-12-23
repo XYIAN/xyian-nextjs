@@ -22,7 +22,7 @@
         "@fortawesome/free-brands-svg-icons": "^7.3.1",
         "@fortawesome/react-fontawesome": "^3.5.0",
         "next": "^16.5.1",
-        "primeflex": "^4.0.0",
+        "primeflex": "3.3.1",
         "primeicons": "^7.0.0",
         "primereact": "~10.9.9",
         "react": "^19.3.1",
