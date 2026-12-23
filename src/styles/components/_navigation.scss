@@ -1,6 +1,6 @@
 .gen-link {
     text-decoration: underline;
     &:hover {
-        color: blue;
+        color: var(--color-link-hover);
     }
 }

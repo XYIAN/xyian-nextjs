@@ -1,4 +1,5 @@
 // Base styles index - forwards all base partials
+@forward 'tokens';
 @forward 'reset';
 @forward 'typography';
 @forward 'common';
