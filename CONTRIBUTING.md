@@ -13,6 +13,14 @@ A change that needs more than one pull request gets a parent issue with smaller 
 
 ## Before you open a pull request
 
+The first time, install both packages and the test browser:
+
+```bash
+npm ci && npm ci --prefix server && npx playwright install chromium
+```
+
+Then run the checks:
+
 ```bash
 npm run lint && npm run typecheck && npm test
 npm run build && npm run test:e2e
