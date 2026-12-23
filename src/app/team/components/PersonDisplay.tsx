@@ -24,7 +24,6 @@ export const PersonDisplay = ({ memberDetails }: PersonDisplayProps) => {
             <div className='avatar'>
                 {imageState === 'loading' && (
                     <Skeleton
-                        shape='circle'
                         size='100%'
                         className='absolute top-0 left-0'
                     />
