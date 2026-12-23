@@ -1,19 +1,11 @@
 import './bck.scss';
 
-interface BckProps {
-    style?: 'black' | 'white' | 'cyan';
-}
-
-// Copies of the transparent logos with the green outline baked in: an <img> can't
+// A copy of the transparent logo with the green outline baked in: an <img> can't
 // inherit the CSS `stroke` the old inline <svg> got from bck.scss.
-const LOGOS: Record<NonNullable<BckProps['style']>, string> = {
-    white: '/images/menu-bg-white.svg',
-    black: '/images/menu-bg-black.svg',
-    cyan: '/images/menu-bg-cyan.svg',
-};
+const LOGO = '/images/menu-bg-black.svg';
 
 /** Decorative floating-logo background. Purely visual, hidden from assistive tech. */
-const SVGBackground = ({ style = 'black' }: BckProps) => (
+const SVGBackground = () => (
     <div className='mainContainer-bck' aria-hidden='true'>
         <div className='wrapper-bck'>
             <div className='wrap'>
@@ -23,7 +15,7 @@ const SVGBackground = ({ style = 'black' }: BckProps) => (
                     <img
                         key={x}
                         className='svg'
-                        src={LOGOS[style]}
+                        src={LOGO}
                         width={500}
                         height={500}
                         alt=''

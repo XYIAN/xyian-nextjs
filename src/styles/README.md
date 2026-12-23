@@ -21,7 +21,10 @@ the palette, an undefined or unused variable, a static inline style, or unreadab
 ## Add a theme
 
 There is one theme today. For a second, add a `:root[data-theme='name']` block to `themes/_index.scss`
-that gives the same roles different values, then set `data-theme` on `<html>`. No component changes.
+that gives the same roles different values, then set `data-theme` on `<html>`. Before a light theme would
+work, two things need attention: a few PrimeFlex colour classes in components (`text-white`, `bg-white`,
+`bg-black-alpha-90`, `text-blue-400`), and PrimeReact's own dark theme, imported in `layout.tsx`. The
+contrast test reads the default theme only, so run its pairs for the new one too.
 
 ## PrimeReact
 

@@ -25,7 +25,7 @@ export default defineConfig([
         rules: {
             'no-restricted-imports': [
                 'error',
-                { patterns: [{ group: ['**/server/src/*'], message: 'Import from @/lib/catalog.' }] },
+                { patterns: [{ regex: '^(\\.\\./)+server/', message: 'Import from @/lib/catalog.' }] },
             ],
         },
     },
