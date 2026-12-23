@@ -3,7 +3,8 @@ import request from 'supertest';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApp } from '../src/app.ts';
 import { createLogger } from '../src/logger.ts';
-import { PaymentProviderError, type PaymentsPort } from '../src/payments.ts';
+import { createFakePayments } from '../src/fakePayments.ts';
+import { PaymentProviderError, type CheckoutStatus, type PaymentsPort } from '../src/payments.ts';
 
 const WEBHOOK_SECRET = 'whsec_test_secret';
 // Only used offline, to sign and verify webhook payloads. Never sent anywhere.
@@ -14,11 +15,13 @@ const SITE = 'https://xyian.com';
 function setup(
     overrides: Partial<PaymentsPort> = {},
     rateLimit = { limit: 100, windowMs: 60_000 },
-    webhookRateLimit = { limit: 100, windowMs: 60_000 }
+    webhookRateLimit = { limit: 100, windowMs: 60_000 },
+    statusRateLimit = { limit: 100, windowMs: 60_000 }
 ) {
     const payments = {
         webhooksEnabled: true,
-        createCheckoutSession: vi.fn(async () => ({ id: 'cs_test_123', clientSecret: 'cs_test_123_secret' })),
+        createCheckoutSession: vi.fn(async () => ({ id: 'cs_test_123', url: 'https://checkout.stripe.com/c/pay/cs_test_123' })),
+        getCheckoutSession: vi.fn(async (): Promise<CheckoutStatus | null> => ({ status: 'complete', paid: true })),
         verifyWebhook: vi.fn((payload: Buffer, signature: string) =>
             stripeOffline.webhooks.constructEvent(payload, signature, WEBHOOK_SECRET)
         ),
@@ -30,6 +33,7 @@ function setup(
         logger: createLogger('test'),
         checkoutRateLimit: rateLimit,
         webhookRateLimit,
+        statusRateLimit,
     });
     return { app, payments };
 }
@@ -55,13 +59,14 @@ describe('POST /api/checkout/sessions', () => {
             .send({ items: [{ id: 'xys-brushed-hoodie', quantity: 2 }, { id: 'start-up-bro-mug', quantity: 1 }] })
             .expect(201);
 
-        expect(res.body).toEqual({ id: 'cs_test_123', clientSecret: 'cs_test_123_secret' });
+        expect(res.body).toEqual({ id: 'cs_test_123', url: 'https://checkout.stripe.com/c/pay/cs_test_123' });
         expect(ctx.payments.createCheckoutSession).toHaveBeenCalledWith({
             lineItems: [
                 { name: 'XYS Brushed Hoodie', unitAmount: 5500, currency: 'usd', quantity: 2 },
                 { name: 'Start-Up Bro Mug', unitAmount: 1776, currency: 'usd', quantity: 1 },
             ],
-            returnUrl: 'https://xyian.com/store/confirmation',
+            successUrl: 'https://xyian.com/store/confirmation',
+            cancelUrl: 'https://xyian.com/store',
         });
     });
 
@@ -167,6 +172,49 @@ describe('POST /api/checkout/sessions', () => {
         const res = await request(ctx.app).get('/healthz');
         expect(res.headers['x-content-type-options']).toBe('nosniff');
         expect(res.headers['x-powered-by']).toBeUndefined();
+    });
+});
+
+describe('GET /api/checkout/sessions/:id', () => {
+    const status = (app: ReturnType<typeof setup>['app'], id: string) =>
+        request(app).get(`/api/checkout/sessions/${id}`).set('Origin', SITE);
+
+    it('returns only the payment status, uncached, to the site origin', async () => {
+        const { app, payments } = setup();
+        const res = await status(app, 'cs_test_123').expect(200, { status: 'complete', paid: true });
+        expect(res.headers['cache-control']).toBe('no-store');
+        expect(res.headers['access-control-allow-origin']).toBe(SITE);
+        expect(payments.getCheckoutSession).toHaveBeenCalledWith('cs_test_123');
+    });
+
+    it('404s for a session the provider does not know', async () => {
+        const { app } = setup({ getCheckoutSession: vi.fn(async () => null) });
+        await status(app, 'cs_test_gone').expect(404, { error: 'Checkout session not found' });
+    });
+
+    it('rejects a malformed id without calling the provider', async () => {
+        const { app, payments } = setup();
+        await status(app, 'pi_123').expect(400);
+        await status(app, 'cs_test_1%2F..%2Frefunds').expect(400);
+        expect(payments.getCheckoutSession).not.toHaveBeenCalled();
+    });
+
+    it('rate-limits lookups per client', async () => {
+        const { app } = setup({}, undefined, undefined, { limit: 1, windowMs: 60_000 });
+        await status(app, 'cs_test_123').expect(200);
+        await status(app, 'cs_test_123').expect(429);
+    });
+});
+
+describe('fake payments', () => {
+    it('completes a checkout without a network call', async () => {
+        const fake = createFakePayments();
+        const { app } = setup(fake);
+        const created = await checkout(app).send({ items: [{ id: 'xys-drone-tee', quantity: 1 }] }).expect(201);
+        expect(created.body.url).toBe(`${SITE}/store/confirmation?session_id=${created.body.id}`);
+
+        await request(app).get(`/api/checkout/sessions/${created.body.id}`).expect(200, { status: 'complete', paid: true });
+        await request(app).get('/api/checkout/sessions/cs_fake_unknown').expect(404);
     });
 });
 

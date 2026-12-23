@@ -9,13 +9,23 @@ export interface CheckoutLineItem {
 
 export interface CreateCheckoutSessionInput {
     lineItems: CheckoutLineItem[];
-    returnUrl: string;
+    /** Where Stripe sends the customer after paying; `?session_id=...` is appended. */
+    successUrl: string;
+    /** Where Stripe's back link goes. */
+    cancelUrl: string;
     idempotencyKey?: string;
 }
 
 export interface CheckoutSession {
     id: string;
-    clientSecret: string;
+    /** Stripe-hosted payment page to send the customer to. */
+    url: string;
+}
+
+export interface CheckoutStatus {
+    status: 'open' | 'complete' | 'expired';
+    /** False while a delayed payment method (such as a bank debit) is still processing. */
+    paid: boolean;
 }
 
 export interface WebhookEvent {
@@ -30,6 +40,8 @@ export interface WebhookEvent {
  */
 export interface PaymentsPort {
     createCheckoutSession(input: CreateCheckoutSessionInput): Promise<CheckoutSession>;
+    /** Null when the provider has no session with this id. */
+    getCheckoutSession(id: string): Promise<CheckoutStatus | null>;
     /** Throws if the payload was not signed by Stripe with the endpoint's secret. */
     verifyWebhook(payload: Buffer, signature: string): WebhookEvent;
     readonly webhooksEnabled: boolean;
@@ -42,19 +54,21 @@ export class PaymentProviderError extends Error {
 export function createStripePayments(options: {
     secretKey: string;
     webhookSecret: string | undefined;
+    /** Tests pass a client pointed at a local stub. */
+    stripe?: Stripe;
 }): PaymentsPort {
     // The SDK pins the API version it was built for; retries reuse an idempotency key.
-    const stripe = new Stripe(options.secretKey, { maxNetworkRetries: 2, timeout: 10_000 });
+    const stripe = options.stripe ?? new Stripe(options.secretKey, { maxNetworkRetries: 2, timeout: 10_000 });
 
     return {
         webhooksEnabled: Boolean(options.webhookSecret),
 
-        async createCheckoutSession({ lineItems, returnUrl, idempotencyKey }) {
+        async createCheckoutSession({ lineItems, successUrl, cancelUrl, idempotencyKey }) {
             const session = await stripe.checkout.sessions.create(
                 {
-                    ui_mode: 'embedded_page',
                     mode: 'payment',
-                    return_url: `${returnUrl}?session_id={CHECKOUT_SESSION_ID}`,
+                    success_url: `${successUrl}?session_id={CHECKOUT_SESSION_ID}`,
+                    cancel_url: cancelUrl,
                     line_items: lineItems.map((item) => ({
                         quantity: item.quantity,
                         price_data: {
@@ -66,10 +80,27 @@ export function createStripePayments(options: {
                 },
                 idempotencyKey ? { idempotencyKey } : undefined
             );
-            if (!session.client_secret) {
-                throw new PaymentProviderError('Stripe returned a session without a client secret');
+            if (!session.url) {
+                throw new PaymentProviderError('Stripe returned a session without a URL');
             }
-            return { id: session.id, clientSecret: session.client_secret };
+            return { id: session.id, url: session.url };
+        },
+
+        async getCheckoutSession(id) {
+            try {
+                const session = await stripe.checkout.sessions.retrieve(id);
+                const { status, payment_status } = session;
+                // Anything unrecognised counts as still open and unpaid, never as a sale.
+                return {
+                    status: (['complete', 'expired'] as const).find((known) => known === status) ?? 'open',
+                    paid: payment_status === 'paid' || payment_status === 'no_payment_required',
+                };
+            } catch (err) {
+                if (err instanceof Stripe.errors.StripeInvalidRequestError && err.code === 'resource_missing') {
+                    return null;
+                }
+                throw err;
+            }
         },
 
         verifyWebhook(payload, signature) {

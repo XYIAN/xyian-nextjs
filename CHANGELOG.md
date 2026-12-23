@@ -5,6 +5,18 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Changed
+
+-   **Checkout API (`server/` 2.1.0)** uses Stripe's hosted payment page instead of embedded Checkout: `POST /api/checkout/sessions` returns `{ id, url }`. The site needs no third-party script, no publishable key and no wider Content-Security-Policy.
+
+### Added
+
+-   `GET /api/checkout/sessions/:id` returns `{ status, paid }`, so a confirmation page can tell a paid order from an abandoned one.
+-   `PAYMENTS_PROVIDER=fake`: an in-memory provider for demos and tests without a Stripe account. Refused in production.
+-   Tests that run the real Stripe SDK against a local stub.
+
 ## [6.4.0] - 2026-12-23
 
 ### Added

@@ -27,13 +27,16 @@ const EnvSchema = z
     .object({
         NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
         PORT: z.coerce.number().int().min(1).max(65_535).default(3001),
-        /** Secret or restricted key. Restricted (rk_) keys scoped to Checkout Sessions are preferred. */
+        /** 'fake' is an in-memory stand-in for local demos and tests; it is refused in production. */
+        PAYMENTS_PROVIDER: z.enum(['stripe', 'fake']).default('stripe'),
+        /** Required for the stripe provider. Secret or restricted key. Restricted (rk_) keys scoped to Checkout Sessions are preferred. */
         STRIPE_SECRET_KEY: z
             .string()
-            .regex(/^(sk|rk)_(test|live)_[A-Za-z0-9]+$/, 'must be a Stripe secret (sk_) or restricted (rk_) key'),
+            .regex(/^(sk|rk)_(test|live)_[A-Za-z0-9]+$/, 'must be a Stripe secret (sk_) or restricted (rk_) key')
+            .optional(),
         /** Signing secret of the webhook endpoint. Optional locally; without it the webhook route is disabled. */
         STRIPE_WEBHOOK_SECRET: z.string().startsWith('whsec_').optional(),
-        /** Public site that hosts the embedded checkout; used for return_url. */
+        /** Public site that customers return to after Checkout; used for success_url and cancel_url. */
         SITE_URL: z.url({ protocol: /^https?$/ }).default('http://localhost:3003'),
         /** Browser origins allowed to call the API. Defaults to SITE_URL's origin. */
         CORS_ORIGINS: commaSeparatedOrigins.optional(),
@@ -43,8 +46,21 @@ const EnvSchema = z
          */
         TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(5).optional(),
     })
+    .refine((env) => env.PAYMENTS_PROVIDER === 'fake' || Boolean(env.STRIPE_SECRET_KEY), {
+        path: ['STRIPE_SECRET_KEY'],
+        message: 'required unless PAYMENTS_PROVIDER=fake',
+        // Run even when other fields are invalid, so every problem is listed at once.
+        when: () => true,
+    })
     .superRefine((env, ctx) => {
-        const live = /^(sk|rk)_live_/.test(env.STRIPE_SECRET_KEY);
+        if (env.PAYMENTS_PROVIDER === 'fake' && env.NODE_ENV === 'production') {
+            ctx.addIssue({
+                code: 'custom',
+                path: ['PAYMENTS_PROVIDER'],
+                message: 'the fake provider marks orders as paid without charging; it is not allowed in production',
+            });
+        }
+        const live = /^(sk|rk)_live_/.test(env.STRIPE_SECRET_KEY ?? '');
         if (live && env.NODE_ENV !== 'production') {
             ctx.addIssue({
                 code: 'custom',
@@ -72,8 +88,9 @@ const EnvSchema = z
 export interface Config {
     env: 'development' | 'test' | 'production';
     port: number;
-    stripeSecretKey: string;
-    stripeWebhookSecret: string | undefined;
+    payments:
+        | { provider: 'stripe'; secretKey: string; webhookSecret: string | undefined }
+        | { provider: 'fake' };
     siteUrl: string;
     corsOrigins: string[];
     trustProxyHops: number;
@@ -97,8 +114,10 @@ export function loadConfig(source: NodeJS.ProcessEnv = process.env): Config {
     return {
         env: env.NODE_ENV,
         port: env.PORT,
-        stripeSecretKey: env.STRIPE_SECRET_KEY,
-        stripeWebhookSecret: env.STRIPE_WEBHOOK_SECRET,
+        payments:
+            env.PAYMENTS_PROVIDER === 'stripe' && env.STRIPE_SECRET_KEY
+                ? { provider: 'stripe', secretKey: env.STRIPE_SECRET_KEY, webhookSecret: env.STRIPE_WEBHOOK_SECRET }
+                : { provider: 'fake' },
         siteUrl: env.SITE_URL,
         corsOrigins: env.CORS_ORIGINS ?? [new URL(env.SITE_URL).origin],
         trustProxyHops: env.TRUST_PROXY_HOPS ?? 0,
