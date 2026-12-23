@@ -16,7 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 -   **Test store** at `/store`: product grid, cart saved in the browser, Stripe-hosted checkout and an order confirmation page. It exists only in builds that set `NEXT_PUBLIC_CHECKOUT_API_URL`; without it (production today) `/store` is unchanged and `/store/confirmation` is a 404.
 -   Store end-to-end tests (`npm run test:e2e:store`) and a CI job, against the real checkout server with its in-memory provider.
 -   `GET /api/checkout/sessions/:id` returns `{ status, paid }`, so a confirmation page can tell a paid order from an abandoned one.
--   `PAYMENTS_PROVIDER=fake`: an in-memory provider for demos and tests without a Stripe account. Refused in production.
+-   `PAYMENTS_PROVIDER=fake`: an in-memory provider for demos and tests without a Stripe account. Refused in production and for any site that is not localhost.
 -   Tests that run the real Stripe SDK against a local stub.
 
 ## [6.4.0] - 2026-12-23

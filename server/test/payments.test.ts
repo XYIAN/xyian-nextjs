@@ -61,6 +61,7 @@ describe('Stripe adapter', () => {
         [{ status: 'complete', payment_status: 'paid' }, { status: 'complete', paid: true }],
         [{ status: 'complete', payment_status: 'unpaid' }, { status: 'complete', paid: false }],
         [{ status: 'open', payment_status: 'unpaid' }, { status: 'open', paid: false }],
+        [{ status: 'expired', payment_status: 'unpaid' }, { status: 'expired', paid: false }],
     ])('maps %o to %o', async (stripeSession, expected) => {
         reply = { status: 200, body: { id: 'cs_test_1', object: 'checkout.session', ...stripeSession } };
         await expect(payments.getCheckoutSession('cs_test_1')).resolves.toEqual(expected);

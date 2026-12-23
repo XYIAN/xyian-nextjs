@@ -26,7 +26,7 @@ cp .env.example .env      # add a Stripe TEST key
 npm run dev               # http://localhost:3001, restarts on change
 ```
 
-No Stripe account yet? `PAYMENTS_PROVIDER=fake npm run dev` needs no key: every order is marked paid instantly, in memory. It is refused when `NODE_ENV=production`.
+No Stripe account yet? `PAYMENTS_PROVIDER=fake npm run dev` needs no key: every order is marked paid instantly, in memory. It is refused when `NODE_ENV=production` or when `SITE_URL` is not localhost.
 
 To receive webhooks locally, use the [Stripe CLI](https://docs.stripe.com/stripe-cli): `stripe listen --forward-to localhost:3001/api/webhooks/stripe`, then put the `whsec_…` it prints in `.env`.
 

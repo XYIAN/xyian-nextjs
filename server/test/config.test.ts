@@ -58,7 +58,12 @@ describe('loadConfig', () => {
         [
             'the fake provider in production',
             { ...base, PAYMENTS_PROVIDER: 'fake', NODE_ENV: 'production', STRIPE_WEBHOOK_SECRET: 'whsec_abc', TRUST_PROXY_HOPS: '1' },
-            /not allowed in production/,
+            /only allowed locally/,
+        ],
+        [
+            'the fake provider for a public site, even without NODE_ENV',
+            { PAYMENTS_PROVIDER: 'fake', SITE_URL: 'https://xyian.com' },
+            /only allowed locally/,
         ],
         ['a publishable key', { STRIPE_SECRET_KEY: 'pk_test_abc123' }, /secret \(sk_\) or restricted/],
         ['a live key outside production', { STRIPE_SECRET_KEY: 'sk_live_abc123' }, /only allowed when NODE_ENV=production/],

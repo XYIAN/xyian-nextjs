@@ -23,11 +23,13 @@ const commaSeparatedOrigins = z
     )
     .pipe(z.array(Origin).min(1));
 
+const LOOPBACK_HOSTS = ['localhost', '127.0.0.1', '[::1]'];
+
 const EnvSchema = z
     .object({
         NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
         PORT: z.coerce.number().int().min(1).max(65_535).default(3001),
-        /** 'fake' is an in-memory stand-in for local demos and tests; it is refused in production. */
+        /** 'fake' is an in-memory stand-in for local demos and tests; it is refused anywhere else. */
         PAYMENTS_PROVIDER: z.enum(['stripe', 'fake']).default('stripe'),
         /** Required for the stripe provider. Secret or restricted key. Restricted (rk_) keys scoped to Checkout Sessions are preferred. */
         STRIPE_SECRET_KEY: z
@@ -53,11 +55,13 @@ const EnvSchema = z
         when: () => true,
     })
     .superRefine((env, ctx) => {
-        if (env.PAYMENTS_PROVIDER === 'fake' && env.NODE_ENV === 'production') {
+        // SITE_URL is checked too, because a host that forgets NODE_ENV runs as 'development'.
+        const local = LOOPBACK_HOSTS.includes(new URL(env.SITE_URL).hostname);
+        if (env.PAYMENTS_PROVIDER === 'fake' && (env.NODE_ENV === 'production' || !local)) {
             ctx.addIssue({
                 code: 'custom',
                 path: ['PAYMENTS_PROVIDER'],
-                message: 'the fake provider marks orders as paid without charging; it is not allowed in production',
+                message: 'the fake provider marks orders as paid without charging; it is only allowed locally, never in production',
             });
         }
         const live = /^(sk|rk)_live_/.test(env.STRIPE_SECRET_KEY ?? '');
