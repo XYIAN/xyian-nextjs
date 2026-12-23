@@ -115,29 +115,23 @@ describe('text contrast (WCAG AA, 4.5:1)', () => {
         ['panel-text', ['panel']],
         ['panel-muted', ['panel']],
         ['panel-muted', ['bg']],
-        ['panel-text', ['panel-soft', 'panel-body']],
-        ['panel-heading', ['panel-soft', 'panel-deep']],
-        ['panel-heading', ['panel-soft', 'panel-body', 'field']],
-        ['panel-muted', ['panel-soft', 'panel-body', 'field']],
+        ['panel-text', ['panel', 'panel-body']],
+        ['panel-heading', ['panel', 'panel-deep']],
+        ['panel-heading', ['panel', 'panel-body', 'field']],
+        ['panel-muted', ['panel', 'panel-body', 'field']],
         ['text', ['chip']],
         ['tag-text', ['panel', 'tag']],
         ['on-tag-info', ['panel', 'tag-info']],
-        ['warning-text', ['bg']],
+        ['warning', ['bg']],
         ['danger-text', ['panel']],
         ['social', ['bg']],
         ['text', ['hero-from']],
+        ['text', ['hero-to']],
+        ['link-hover', ['bg']],
         ['text', ['quote-from']],
         ['text', ['bg', 'shadow']],
         ['on-avatar', ['avatar']],
     ])('%s on %j', (text, layers) => {
         expect(contrast(text, ...layers)).toBeGreaterThanOrEqual(4.5);
-    });
-
-    // Known failures, kept until the palette clean-up: fixing them changes how the site looks.
-    test.fails.each([
-        ['link-hover', 'bg'],
-        ['text', 'hero-to'],
-    ])('%s on %s', (text, background) => {
-        expect(contrast(text, background)).toBeGreaterThanOrEqual(4.5);
     });
 });

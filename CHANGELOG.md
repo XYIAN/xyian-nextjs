@@ -5,6 +5,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [6.6.0] - 2026-12-23
+
+### Changed
+
+-   **Smaller palette:** 32 colours became 16. Greys that differed by a shade now share one blue-grey scale, so cards and the About banners match the project gallery.
+
+### Fixed
+
+-   Text that was hard to read: the blue link hover on black, white text on the light end of the About banner, and the black star on dark About cards.
+
 ## [6.5.1] - 2026-12-23
 
 ### Changed

@@ -46,7 +46,7 @@
     &:focus-visible {
         transform: translateY(-8px) scale(1.02);
         box-shadow: 0 25px 50px -12px var(--color-shadow);
-        border-color: var(--color-primary-border);
+        border-color: var(--color-primary-ring);
     }
 
     &:focus-visible {
@@ -152,13 +152,13 @@
         &.p-tag-secondary {
             background: var(--color-tag);
             color: var(--color-tag-text);
-            border: 1px solid var(--color-tag-border);
+            border: 1px solid var(--color-panel-border-strong);
         }
 
         &.p-tag-info {
             background: var(--color-tag-info);
             color: var(--color-on-tag-info);
-            border: 1px solid var(--color-primary-border);
+            border: 1px solid var(--color-primary-ring);
         }
     }
 }
@@ -233,7 +233,7 @@
 // Filter Panel Styles
 .filter-panel {
     &.p-panel {
-        background: var(--color-panel-soft);
+        background: var(--color-panel);
         border: 1px solid var(--color-panel-border);
         border-radius: 12px;
         backdrop-filter: blur(10px);
@@ -267,13 +267,13 @@
                     transition: all 0.2s ease;
 
                     &:hover {
-                        background: var(--color-panel-hover);
+                        background: var(--color-chip);
                         color: var(--color-panel-heading);
                     }
 
                     &:focus {
                         outline: none;
-                        box-shadow: 0 0 0 2px var(--color-primary-ring-strong);
+                        box-shadow: 0 0 0 2px var(--color-primary-ring);
                     }
                 }
             }
@@ -293,7 +293,7 @@
 
         .p-inputtext {
             background: var(--color-field);
-            border: 1px solid var(--color-field-border);
+            border: 1px solid var(--color-panel-border);
             color: var(--color-panel-heading);
             border-radius: 8px;
             padding: 0.75rem 1rem;
@@ -323,7 +323,7 @@
 
         .p-dropdown-label {
             background: var(--color-field);
-            border: 1px solid var(--color-field-border);
+            border: 1px solid var(--color-panel-border);
             color: var(--color-panel-heading);
             border-radius: 8px;
             padding: 0.75rem 1rem;
@@ -344,7 +344,7 @@
     .p-button {
         &.p-button-outlined {
             background: transparent;
-            border: 1px solid var(--color-field-border);
+            border: 1px solid var(--color-panel-border);
             color: var(--color-panel-text);
             padding: 0.75rem 1.5rem;
             transition: all 0.2s ease;
