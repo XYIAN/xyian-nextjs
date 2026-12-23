@@ -1,7 +1,3 @@
-.custom-container {
-    width: 70%;
-}
-
 .custom-card {
     width: 70%;
     max-width: 70%; /* Default full-width for mobile */
@@ -11,12 +7,6 @@
     .p-card-title {
         margin: 0 !important;
     }
-}
-
-.custom-image {
-    width: 100%;
-    max-width: 100%;
-    object-fit: cover;
 }
 
 @media (min-width: 768px) {

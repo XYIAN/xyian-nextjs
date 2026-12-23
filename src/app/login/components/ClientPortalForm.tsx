@@ -1,9 +1,9 @@
 'use client';
 
 import { useState } from 'react';
+import { Button } from 'primereact/button';
 import { confirmDialog } from 'primereact/confirmdialog';
 import { Password } from 'primereact/password';
-import XYButton from '@/components/inputComponents/XYButton';
 
 const MIN_TOKEN_LENGTH = 4;
 
@@ -76,9 +76,10 @@ export const ClientPortalForm = () => {
                     },
                 }}
             />
-            <XYButton
+            <Button
                 type='submit'
-                xyType='whiteBlack'
+                className='p-1 gap-1'
+                style={{ backgroundColor: 'white', color: 'black' }}
                 label='Login'
                 disabled={!isValidLength}
                 tooltipOptions={{ showOnDisabled: true, position: 'bottom' }}

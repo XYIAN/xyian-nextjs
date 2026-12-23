@@ -1,5 +1,4 @@
 import React from 'react';
-import { ABOUT_US } from '@/constants';
 import { Card } from 'primereact/card';
 import { AboutUsModel } from '@/types';
 import Image from 'next/image';
@@ -12,7 +11,7 @@ interface AboutUsProps {
 }
 
 export const AboutUsDynamic: React.FC<AboutUsProps> = ({ data }) => {
-    const getComponentByIndex = (item: (typeof ABOUT_US)[0], index: number) => {
+    const getComponentByIndex = (item: AboutUsModel, index: number) => {
         const components = [
             <HeroSection key={item.id} data={item} />,
             <SplitSection
@@ -37,7 +36,7 @@ export const AboutUsDynamic: React.FC<AboutUsProps> = ({ data }) => {
 };
 
 // HeroSection for prominent display
-const HeroSection: React.FC<{ data: (typeof ABOUT_US)[0] }> = ({ data }) => {
+const HeroSection: React.FC<{ data: AboutUsModel }> = ({ data }) => {
     return (
         <div
             className='hero-section text-center py-8 px-6'
@@ -78,7 +77,7 @@ const HeroSection: React.FC<{ data: (typeof ABOUT_US)[0] }> = ({ data }) => {
 
 // SplitSection for alternating layouts
 const SplitSection: React.FC<{
-    data: (typeof ABOUT_US)[0];
+    data: AboutUsModel;
     reverse?: boolean;
 }> = ({ data, reverse }) => {
     return (
@@ -119,7 +118,7 @@ const SplitSection: React.FC<{
 };
 
 // ListCard for card-like display
-const ListCard: React.FC<{ data: (typeof ABOUT_US)[0] }> = ({ data }) => {
+const ListCard: React.FC<{ data: AboutUsModel }> = ({ data }) => {
     return (
         <div className='list-card py-3 px-3'>
             <Card
@@ -147,7 +146,7 @@ const ListCard: React.FC<{ data: (typeof ABOUT_US)[0] }> = ({ data }) => {
 };
 
 // QuoteSection for highlighting quotes or mission statements
-const QuoteSection: React.FC<{ data: (typeof ABOUT_US)[0] }> = ({ data }) => {
+const QuoteSection: React.FC<{ data: AboutUsModel }> = ({ data }) => {
     return (
         <div
             className='quote-section text-center py-8 px-6'
@@ -168,7 +167,7 @@ const QuoteSection: React.FC<{ data: (typeof ABOUT_US)[0] }> = ({ data }) => {
 };
 
 // ImageTextOverlay for modern overlay styles
-const ImageTextOverlay: React.FC<{ data: (typeof ABOUT_US)[0] }> = ({
+const ImageTextOverlay: React.FC<{ data: AboutUsModel }> = ({
     data,
 }) => {
     return (

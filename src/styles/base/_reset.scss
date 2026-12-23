@@ -224,20 +224,3 @@ template {
     outline: 2px solid var(--color-green-accent);
     outline-offset: 2px;
 }
-
-// Skip link for accessibility
-.skip-link {
-    position: absolute;
-    top: -40px;
-    left: 6px;
-    background: var(--color-green-accent);
-    color: var(--color-black);
-    padding: 8px;
-    text-decoration: none;
-    border-radius: var(--radius-sm);
-    z-index: var(--z-modal);
-
-    &:focus {
-        top: 6px;
-    }
-}
