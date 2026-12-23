@@ -1,15 +1,16 @@
 import { BackToHome } from '@/components/links/BackToHome';
 import { MainLinks } from '@/components/links/MainLinks';
 import React from 'react';
+import { SITE } from '@/constants/site';
 
 const AboutFooter = () => {
     return (
-        <div className='text-center p-1' style={{ marginBottom: '50vh' }}>
+        <div className='about-footer text-center p-1'>
             <h2>Interested to find out more?</h2>
             <h4>
                 {' '}
                 <a
-                    href='mailto:support@xyian.com'
+                    href={`mailto:${SITE.email}`}
                     className='underline cursor-pointer font-bold'
                 >
                     Email XYIAN

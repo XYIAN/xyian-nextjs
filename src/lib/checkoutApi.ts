@@ -1,3 +1,4 @@
+import type { CheckoutSession, CheckoutStatus } from './catalog';
 import { cartItems, type Cart } from './cart';
 import { CHECKOUT_API_URL } from './store';
 
@@ -10,7 +11,7 @@ const isTrustedCheckoutUrl = (value: string): boolean => {
 };
 
 /** Starts a checkout. Send the customer to `url`; `id` identifies the order when they come back. */
-export const createCheckout = async (cart: Cart): Promise<{ id: string; url: string }> => {
+export const createCheckout = async (cart: Cart): Promise<CheckoutSession> => {
     const response = await fetch(SESSIONS_URL, {
         method: 'POST',
         headers: {
@@ -20,7 +21,7 @@ export const createCheckout = async (cart: Cart): Promise<{ id: string; url: str
         body: JSON.stringify({ items: cartItems(cart) }),
     });
     if (!response.ok) throw new Error(`Checkout failed with status ${response.status}`);
-    const { id, url } = (await response.json()) as { id: string; url: string };
+    const { id, url } = (await response.json()) as CheckoutSession;
     // The store says nothing is charged (TestModeNotice), so it must refuse a live-mode checkout.
     // Remove both together at launch.
     if (id.startsWith('cs_live_')) throw new Error('Live checkout in a test store');
@@ -34,7 +35,7 @@ export const getOrderState = async (sessionId: string): Promise<OrderState> => {
     const response = await fetch(`${SESSIONS_URL}/${encodeURIComponent(sessionId)}`);
     if (response.status === 400 || response.status === 404) return 'unknown';
     if (!response.ok) throw new Error(`Order lookup failed with status ${response.status}`);
-    const { status, paid } = (await response.json()) as { status: string; paid: boolean };
+    const { status, paid } = (await response.json()) as CheckoutStatus;
     if (status !== 'complete') return 'unpaid';
     return paid ? 'paid' : 'processing';
 };

@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { pageMetadata } from '@/lib/metadata';
+import { SITE } from '@/constants/site';
 import {
     PRIVACY_POLICY_SECTIONS,
     TERMS_OF_USE_SECTIONS,
@@ -15,8 +16,8 @@ export const metadata: Metadata = pageMetadata({
 const Email = () => (
     <>
         &nbsp;
-        <a href='mailto:support@xyian.com' className='underline text-blue-400'>
-            support@xyian.com
+        <a href={`mailto:${SITE.email}`} className='underline text-blue-400'>
+            {SITE.email}
         </a>
     </>
 );
@@ -39,9 +40,9 @@ const SectionContent = ({ items }: { items: string[] }) => {
     const flush = (key: number) => {
         if (!bullets.length) return;
         elements.push(
-            <ul key={`ul-${key}`}>
+            <ul key={`ul-${key}`} className='privacy-list'>
                 {bullets.map((b, j) => (
-                    <li key={j} style={{ padding: '.2rem 0 0 0' }}>
+                    <li key={j}>
                         <RenderText text={b} />
                     </li>
                 ))}

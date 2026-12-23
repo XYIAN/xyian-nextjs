@@ -1,0 +1,75 @@
+// About page sections, spaced so that about one is on screen at a time.
+
+.about-hero,
+.about-split,
+.about-card,
+.about-quote,
+.about-photo {
+    margin-bottom: 35vh;
+}
+
+.about-hero {
+    border-radius: 12px;
+    background: linear-gradient(135deg, var(--color-hero-from), var(--color-hero-to));
+    box-shadow: 0 4px 12px var(--color-shadow-soft);
+
+    &__image {
+        max-width: 180px;
+        border-radius: 50%;
+    }
+
+    &__link,
+    &__link:hover {
+        border-color: var(--color-text);
+        color: var(--color-text);
+    }
+}
+
+.about-split {
+    border-radius: 12px;
+    background-color: var(--color-bg);
+    box-shadow: 0 4px 12px var(--color-shadow-faint);
+
+    &__image {
+        border-radius: 12px;
+        object-fit: cover;
+        box-shadow: 0 4px 12px var(--color-shadow-faint);
+    }
+}
+
+.about-card {
+    box-shadow: 0 4px 12px var(--color-shadow-faint);
+
+    &__icon {
+        color: var(--color-text);
+        text-shadow: 0 2px 6px var(--color-shadow-soft);
+    }
+}
+
+.about-quote {
+    padding: 20px;
+    border-radius: 12px;
+    background: linear-gradient(135deg, var(--color-quote-from), var(--color-bg));
+    font-style: italic;
+}
+
+.about-photo {
+    height: 24rem;
+    border-radius: 12px;
+    background-position: center;
+    background-size: cover;
+    overflow: hidden;
+
+    &__overlay {
+        background-color: var(--color-shadow);
+        backdrop-filter: blur(5px);
+    }
+}
+
+.about-founder {
+    max-width: 48rem;
+}
+
+.about-footer {
+    margin-bottom: 50vh;
+}

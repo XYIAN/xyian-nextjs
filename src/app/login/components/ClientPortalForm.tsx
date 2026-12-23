@@ -1,9 +1,10 @@
 'use client';
 
 import { useState } from 'react';
+import { Button } from 'primereact/button';
 import { confirmDialog } from 'primereact/confirmdialog';
 import { Password } from 'primereact/password';
-import XYButton from '@/components/inputComponents/XYButton';
+import { SITE } from '@/constants/site';
 
 const MIN_TOKEN_LENGTH = 4;
 
@@ -24,10 +25,10 @@ export const ClientPortalForm = () => {
                     The token you entered is not associated with any client
                     portals. Please try again or contact{' '}
                     <a
-                        href='mailto:support@xyian.com'
+                        href={`mailto:${SITE.email}`}
                         className='underline cursor-pointer'
                     >
-                        support@xyian.com
+                        {SITE.email}
                     </a>
                 </p>
             ),
@@ -40,7 +41,7 @@ export const ClientPortalForm = () => {
     return (
         <form
             onSubmit={handleSubmit}
-            className='flex justify-content-center align-items-center gap-2'
+            className='login-form flex justify-content-center align-items-center gap-2'
         >
             <label htmlFor='xys-token' className='sr-only'>
                 XYS client token
@@ -52,33 +53,10 @@ export const ClientPortalForm = () => {
                 feedback={false}
                 value={token}
                 onChange={(e) => setToken(e.target.value)}
-                pt={{
-                    root: {
-                        style: {
-                            display: 'flex',
-                            justifyContent: 'center',
-                            alignItems: 'center',
-                        },
-                    },
-                    input: {
-                        style: {
-                            height: '2rem',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            padding: '.4rem',
-                        },
-                    },
-                    showIcon: {
-                        style: { alignSelf: 'center', fontSize: '1.2rem' },
-                    },
-                    hideIcon: {
-                        style: { alignSelf: 'center', fontSize: '1.2rem' },
-                    },
-                }}
             />
-            <XYButton
+            <Button
                 type='submit'
-                xyType='whiteBlack'
+                className='btn-light p-1 gap-1'
                 label='Login'
                 disabled={!isValidLength}
                 tooltipOptions={{ showOnDisabled: true, position: 'bottom' }}

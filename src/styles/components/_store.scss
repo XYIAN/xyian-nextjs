@@ -1,9 +1,5 @@
 // Store: product grid, cart and order confirmation.
 
-$-panel-bg: rgba(31, 41, 55, 0.9);
-$-panel-border: rgba(156, 163, 175, 0.4);
-$-text-muted: #d1d5db;
-
 .store-page {
     max-width: 1200px;
     margin: 0 auto;
@@ -13,9 +9,9 @@ $-text-muted: #d1d5db;
 .store-notice {
     margin: 0 0 2rem;
     padding: 0.75rem 1rem;
-    border: 1px solid #fbbf24;
+    border: 1px solid var(--color-warning);
     border-radius: 8px;
-    color: #fde68a;
+    color: var(--color-warning);
 }
 
 .store {
@@ -48,8 +44,8 @@ $-text-muted: #d1d5db;
     flex-direction: column;
     gap: 0.5rem;
     padding: 1rem;
-    background: $-panel-bg;
-    border: 1px solid $-panel-border;
+    background: var(--color-panel);
+    border: 1px solid var(--color-panel-border-strong);
     border-radius: 12px;
 
     img {
@@ -64,7 +60,7 @@ $-text-muted: #d1d5db;
 
     &__description {
         flex: 1;
-        color: $-text-muted;
+        color: var(--color-panel-text);
         font-size: 0.875rem;
     }
 
@@ -75,8 +71,8 @@ $-text-muted: #d1d5db;
 
 .store-cart {
     padding: 1.25rem;
-    background: $-panel-bg;
-    border: 1px solid $-panel-border;
+    background: var(--color-panel);
+    border: 1px solid var(--color-panel-border-strong);
     border-radius: 12px;
 
     @media (min-width: 992px) {
@@ -91,7 +87,7 @@ $-text-muted: #d1d5db;
 
     &__summary {
         margin-bottom: 1rem;
-        color: $-text-muted;
+        color: var(--color-panel-text);
     }
 
     &__items {
@@ -105,7 +101,7 @@ $-text-muted: #d1d5db;
             align-items: center;
             gap: 0.25rem 1rem;
             padding: 0.75rem 0;
-            border-top: 1px solid $-panel-border;
+            border-top: 1px solid var(--color-panel-border-strong);
         }
     }
 
@@ -118,6 +114,6 @@ $-text-muted: #d1d5db;
 
     &__error {
         margin-top: 1rem;
-        color: #fca5a5;
+        color: var(--color-danger-text);
     }
 }

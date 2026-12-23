@@ -1,0 +1,27 @@
+// Every raw colour on the site, and nothing else. Only themes/_index.scss reads this file:
+// components use the named roles defined there, never a colour directly.
+
+$black: #000000;
+$white: #ffffff;
+
+// Greys
+$slate-50: #f9fafb;
+$slate-300: #d1d5db;
+$slate-400: #9ca3af;
+$slate-600: #4b5563;
+$slate-800: #1f2937;
+$slate-900: #111827;
+
+// Accents
+$mint: #00ff88;
+$blue: #3b82f6;
+
+// Status
+$emerald: #10b981;
+$amber: #fbbf24;
+$red-light: #fca5a5;
+
+// Other companies' brand colours
+$linkedin: #3b5998;
+$twitter: #1da1f2;
+$instagram: #dd4b39;

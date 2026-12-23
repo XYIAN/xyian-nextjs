@@ -7,7 +7,7 @@ import { PRODUCTS } from '@/constants/products';
 import { cartCount, cartTotal, formatPrice } from '@/lib/cart';
 import { createCheckout } from '@/lib/checkoutApi';
 import { useCart } from '@/lib/useCart';
-import { MAX_QUANTITY_PER_ITEM, type ProductId } from '../../../../server/src/catalog';
+import { MAX_QUANTITY_PER_ITEM, type ProductId } from '@/lib/catalog';
 
 const Storefront = () => {
     const { cart, setItem, setPendingOrder } = useCart();

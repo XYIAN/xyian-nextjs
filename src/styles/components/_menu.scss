@@ -1,0 +1,15 @@
+// Slide-out menu and the button that opens it.
+
+.menu-button {
+    position: fixed;
+    top: 2rem;
+    right: 2rem;
+    z-index: 999;
+    padding: 5px;
+    background-color: var(--color-control);
+}
+
+.menu-close {
+    z-index: 999;
+    color: var(--color-text);
+}

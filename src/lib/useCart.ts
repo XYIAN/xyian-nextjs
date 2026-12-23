@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useSyncExternalStore } from 'react';
-import type { ProductId } from '../../server/src/catalog';
+import type { ProductId } from './catalog';
 import { EMPTY_CART, parseCart, setQuantity, type Cart } from './cart';
 
 const STORAGE_KEY = 'xys-cart';

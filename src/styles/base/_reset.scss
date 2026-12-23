@@ -20,8 +20,8 @@ html {
 body {
     margin: 0;
     font-family: var(--font-primary);
-    color: var(--color-white);
-    background-color: var(--color-black);
+    color: var(--color-text);
+    background-color: var(--color-bg);
     max-width: 100vw;
     overflow-x: hidden;
     // Performance optimization
@@ -56,7 +56,7 @@ a {
     color: inherit;
     // Accessibility improvement
     &:focus-visible {
-        outline: 2px solid var(--color-green-accent);
+        outline: 2px solid var(--color-accent);
         outline-offset: 2px;
     }
 }
@@ -81,7 +81,7 @@ textarea {
     margin: 0;
     // Accessibility improvement
     &:focus-visible {
-        outline: 2px solid var(--color-green-accent);
+        outline: 2px solid var(--color-accent);
         outline-offset: 2px;
     }
 }
@@ -185,14 +185,14 @@ template {
 
 // Performance-optimized scrollbar styles
 ::-webkit-scrollbar-track {
-    -webkit-box-shadow: inset 0 0 6px rgba(0, 0, 0, 0.3);
-    background-color: var(--color-light-grey);
+    -webkit-box-shadow: inset 0 0 6px var(--color-shadow-scrollbar);
+    background-color: var(--color-scrollbar-track);
     border-radius: var(--radius-lg);
 }
 
 ::-webkit-scrollbar {
     width: 10px;
-    background-color: var(--color-light-grey);
+    background-color: var(--color-scrollbar-track);
 }
 
 ::-webkit-scrollbar-thumb {
@@ -201,9 +201,9 @@ template {
         linear,
         left bottom,
         left top,
-        color-stop(0.44, #3d4c41),
-        color-stop(0.72, #d4d3d3),
-        color-stop(0.86, #3d4c41)
+        color-stop(0.44, var(--color-scrollbar-thumb)),
+        color-stop(0.72, var(--color-scrollbar-thumb-shine)),
+        color-stop(0.86, var(--color-scrollbar-thumb))
     );
 }
 
@@ -221,23 +221,6 @@ template {
 
 // Focus management for accessibility
 :focus-visible {
-    outline: 2px solid var(--color-green-accent);
+    outline: 2px solid var(--color-accent);
     outline-offset: 2px;
-}
-
-// Skip link for accessibility
-.skip-link {
-    position: absolute;
-    top: -40px;
-    left: 6px;
-    background: var(--color-green-accent);
-    color: var(--color-black);
-    padding: 8px;
-    text-decoration: none;
-    border-radius: var(--radius-sm);
-    z-index: var(--z-modal);
-
-    &:focus {
-        top: 6px;
-    }
 }

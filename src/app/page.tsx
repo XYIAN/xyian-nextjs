@@ -3,6 +3,7 @@ import Image from 'next/image';
 import { pageMetadata } from '@/lib/metadata';
 import { MainLinks } from '@/components/links/MainLinks';
 import { LoginLink } from '@/components/links/LoginLink';
+import { SITE } from '@/constants/site';
 
 export const metadata: Metadata = pageMetadata({ path: '/' });
 
@@ -12,11 +13,7 @@ export default function Home() {
     return (
         <main>
             <div
-                className='flex flex-column justify-content-center text-center align-items-center gap-3 mainBody'
-                style={{
-                    padding: '0rem 2rem',
-                    marginTop: '15vh',
-                }}
+                className='home-intro flex flex-column justify-content-center text-center align-items-center gap-3 px-5'
             >
                 <Image
                     src='/svg-logos/XYIAN_Primary.svg'
@@ -37,7 +34,7 @@ export default function Home() {
                 <LoginLink />
             </p>
             <h6 className='text-center justify-content-center p-0 m-0 underline'>
-                <a href='mailto:support@xyian.com' target='_blank' rel='noopener noreferrer'>
+                <a href={`mailto:${SITE.email}`} target='_blank' rel='noopener noreferrer'>
                     New Customers
                 </a>
             </h6>

@@ -1,22 +1,10 @@
-// @import 'https://fonts.googleapis.com/css?family=Playfair+Display:400,700i,900i';
 @use 'sass:math';
-
-$green: #7ceaa4;
-$purple: #3b3d54;
 
 .mainContainer-bck {
     box-sizing: border-box;
 }
 
 .wrapper-bck {
-    //   font-family: 'Playfair Display', serif;
-    //   color: rgba(172,170,190, 1);
-    //   text-rendering: optimizeLegibility;
-    //   font-smooth: always;
-    //   -webkit-font-smoothing: antialiased;
-    //   -moz-osx-font-smoothing: grayscale;
-    //   background-color: $purple;
-    //   font-size: 14px;
     overflow: hidden;
 }
 
@@ -24,26 +12,7 @@ $purple: #3b3d54;
     perspective-origin: 50% 50%;
 }
 
-.page {
-    margin: 3%;
-    max-width: 600px;
-    margin-left: auto;
-    margin-right: auto;
-    padding: 30px;
-    border-radius: 3px;
-    text-align: center;
-    font-size: 1.4vw;
-    h2 {
-        font-weight: bold;
-        font-size: 6.5vw;
-        font-weight: 900;
-        font-style: italic;
-        color: #dad8ec;
-    }
-}
-
 .svg {
-    stroke: $green;
     position: absolute;
     bottom: -100vh;
     transform-style: preserve-3d;
@@ -58,7 +27,6 @@ $total: 10;
         animation: raise#{$i} 6 + math.random(15) + s linear infinite;
         animation-delay: math.random(5) - 6 + s;
         transform: scale(0.1 * $i - 0.7) rotate(math.random(360) + deg);
-        //z-index: $i - 7;
         z-index: 0;
         filter: blur($i - 6 + px);
 

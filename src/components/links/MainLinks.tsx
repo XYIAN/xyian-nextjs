@@ -5,13 +5,11 @@ import {
     faXTwitter,
 } from '@fortawesome/free-brands-svg-icons';
 
-export interface MainLinksProps {
-    className?: string;
-}
-export const MainLinks = ({ className }: MainLinksProps) => {
+
+export const MainLinks = () => {
     return (
         <div
-            className={`mainLinks flex flex-column p-4 justify-content-center text-center align-items-center footer ${className ?? ''}`}
+            className='mainLinks flex flex-column p-4 justify-content-center text-center align-items-center footer'
         >
             <div className='z-50'>
                 <ul className='links justify-content-center'>

@@ -42,32 +42,6 @@ export default function RootLayout({
                     value={{
                         ripple: true,
                         inputStyle: 'filled',
-                        pt: {
-                            button: {
-                                root: {
-                                    style: {
-                                        borderRadius: 'var(--radius-md)',
-                                        fontWeight: 'var(--font-medium)',
-                                    },
-                                },
-                            },
-                            card: {
-                                root: {
-                                    style: {
-                                        backgroundColor: 'var(--color-dark-grey)',
-                                        border: '1px solid var(--color-grey)',
-                                        borderRadius: 'var(--radius-lg)',
-                                    },
-                                },
-                            },
-                            skeleton: {
-                                root: {
-                                    style: {
-                                        backgroundColor: 'var(--color-grey)',
-                                    },
-                                },
-                            },
-                        },
                     }}
                 >
                     <AppChrome />
