@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { pageMetadata } from '@/lib/metadata';
 import { ClientPortalForm } from './components/ClientPortalForm';
+import { SITE } from '@/constants/site';
 
 export const metadata: Metadata = pageMetadata({
     title: 'Client Portal',
@@ -19,7 +20,7 @@ export default function Login() {
                 <p>
                     Not an existing client?&nbsp;
                     <a
-                        href='mailto:support@xyian.com'
+                        href={`mailto:${SITE.email}`}
                         className='cursor-pointer underline gen-link'
                     >
                         Email Support@Xyian.com

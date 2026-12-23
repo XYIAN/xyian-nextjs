@@ -1,6 +1,7 @@
 import { BackToHome } from '@/components/links/BackToHome';
 import { MainLinks } from '@/components/links/MainLinks';
 import React from 'react';
+import { SITE } from '@/constants/site';
 
 const AboutFooter = () => {
     return (
@@ -9,7 +10,7 @@ const AboutFooter = () => {
             <h4>
                 {' '}
                 <a
-                    href='mailto:support@xyian.com'
+                    href={`mailto:${SITE.email}`}
                     className='underline cursor-pointer font-bold'
                 >
                     Email XYIAN

@@ -5,13 +5,14 @@ import { rateLimit } from 'express-rate-limit';
 import helmet from 'helmet';
 import { pinoHttp } from 'pino-http';
 import { z } from 'zod';
-import { CATALOG, MAX_LINE_ITEMS, MAX_QUANTITY_PER_ITEM, PRODUCT_IDS } from './catalog.ts';
+import { CATALOG, MAX_LINE_ITEMS, MAX_QUANTITY_PER_ITEM, PRODUCT_IDS, type CheckoutItem } from './catalog.ts';
 import type { Config } from './config.ts';
+import type { CheckoutSession, CheckoutStatus } from './contract.ts';
 import type { Logger } from './logger.ts';
 import { PaymentProviderError, type PaymentsPort } from './payments.ts';
 
 /** POST /api/checkout/sessions body. `.strict()` rejects unknown keys such as a client-sent price. */
-const CheckoutRequest = z
+const CheckoutRequest: z.ZodType<{ items: CheckoutItem[] }> = z
     .object({
         items: z
             .array(
@@ -168,7 +169,7 @@ export function createApp({
             ...(idempotencyKey && { idempotencyKey }),
         });
 
-        res.status(201).json({ id: session.id, url: session.url });
+        res.status(201).json({ id: session.id, url: session.url } satisfies CheckoutSession);
     });
 
     // Lets the confirmation page say whether payment went through. The unguessable session id is the
@@ -182,7 +183,10 @@ export function createApp({
     browserApi.get('/checkout/sessions/:id', limitStatus, async (req, res) => {
         const session = await payments.getCheckoutSession(CheckoutSessionId.parse(req.params.id));
         if (!session) throw new HttpError(404, 'Checkout session not found');
-        res.set('Cache-Control', 'no-store').json({ status: session.status, paid: session.paid });
+        res.set('Cache-Control', 'no-store').json({
+            status: session.status,
+            paid: session.paid,
+        } satisfies CheckoutStatus);
     });
 
     app.use('/api', browserApi);

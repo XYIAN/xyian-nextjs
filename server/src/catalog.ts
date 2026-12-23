@@ -19,6 +19,12 @@ export const CATALOG = {
 
 export type ProductId = keyof typeof CATALOG;
 
+/** One line of an order, as the site sends it. */
+export interface CheckoutItem {
+    id: ProductId;
+    quantity: number;
+}
+
 export const PRODUCT_IDS = Object.keys(CATALOG) as [ProductId, ...ProductId[]];
 
 export const MAX_QUANTITY_PER_ITEM = 10;

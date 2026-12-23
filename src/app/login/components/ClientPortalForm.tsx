@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Button } from 'primereact/button';
 import { confirmDialog } from 'primereact/confirmdialog';
 import { Password } from 'primereact/password';
+import { SITE } from '@/constants/site';
 
 const MIN_TOKEN_LENGTH = 4;
 
@@ -24,10 +25,10 @@ export const ClientPortalForm = () => {
                     The token you entered is not associated with any client
                     portals. Please try again or contact{' '}
                     <a
-                        href='mailto:support@xyian.com'
+                        href={`mailto:${SITE.email}`}
                         className='underline cursor-pointer'
                     >
-                        support@xyian.com
+                        {SITE.email}
                     </a>
                 </p>
             ),

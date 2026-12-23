@@ -1,4 +1,4 @@
-import { CATALOG, MAX_QUANTITY_PER_ITEM, type ProductId } from '../../server/src/catalog';
+import { CATALOG, MAX_QUANTITY_PER_ITEM, type CheckoutItem, type ProductId } from './catalog';
 
 /** Product id to quantity. Products that are not in the cart have no key. */
 export type Cart = Partial<Record<ProductId, number>>;
@@ -7,7 +7,7 @@ export const EMPTY_CART: Cart = {};
 
 const isProductId = (id: string): id is ProductId => Object.hasOwn(CATALOG, id);
 
-export const cartItems = (cart: Cart): { id: ProductId; quantity: number }[] =>
+export const cartItems = (cart: Cart): CheckoutItem[] =>
     Object.entries(cart).flatMap(([id, quantity]) =>
         isProductId(id) && quantity ? [{ id, quantity }] : []
     );

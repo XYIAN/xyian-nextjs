@@ -1,4 +1,5 @@
 import Stripe from 'stripe';
+import type { CheckoutSession, CheckoutStatus } from './contract.ts';
 
 export interface CheckoutLineItem {
     name: string;
@@ -14,18 +15,6 @@ export interface CreateCheckoutSessionInput {
     /** Where Stripe's back link goes. */
     cancelUrl: string;
     idempotencyKey?: string;
-}
-
-export interface CheckoutSession {
-    id: string;
-    /** Stripe-hosted payment page to send the customer to. */
-    url: string;
-}
-
-export interface CheckoutStatus {
-    status: 'open' | 'complete' | 'expired';
-    /** False while a delayed payment method (such as a bank debit) is still processing. */
-    paid: boolean;
 }
 
 export interface WebhookEvent {
