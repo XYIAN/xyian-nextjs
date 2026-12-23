@@ -1,7 +1,7 @@
 # Architecture
 
-How this repo is laid out, and the rules that keep it simple to change. Most rules are checked by a
-test or a lint rule, named beside them.
+How this repo is laid out, and the rules that keep it simple to change. Rules a machine
+can check have a test or a lint rule, named beside them; the rest are for review.
 
 ## The shape
 
@@ -27,7 +27,8 @@ route lives beside that route.
 4. **An abstraction must earn its place.** It removes duplication or coupling that exists today. No
    wrappers for one caller, and no options nobody passes.
 5. **Base owns size, the theme owns colour, components own layout.** Raw colours appear only in
-   `styles/themes/_palette.scss`. *Checked by `styles/theme.test.ts`.*
+   `styles/themes/_palette.scss`, plus the browser's `themeColor` in `layout.tsx`, which can't read a
+   CSS variable. *Checked by `styles/theme.test.ts`.*
 6. **Styles live in stylesheets.** An inline style is only for a value known at runtime. *Same test.*
 7. **One door between packages.** Only `lib/catalog.ts` imports from `server/`, so the site and the API
    share one price list and one set of response types. *Checked by ESLint.*

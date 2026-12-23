@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
--   **One theme file.** Raw colours live only in `src/styles/themes/_palette.scss`; everything else uses named roles. Static inline styles became classes. No visual change.
+-   **One theme file.** Stylesheets take every colour from `src/styles/themes/_palette.scss` through named roles. Static inline styles became classes. No visual change.
 -   About page entries name their own layout, so reordering the copy no longer changes the design.
 -   Only `src/lib/catalog.ts` imports from `server/`, and the API's response types are shared.
 
