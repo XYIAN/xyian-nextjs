@@ -1,0 +1,21 @@
+// Client portal sign-in form.
+
+.login-form {
+    .p-password {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+    }
+
+    .p-password-input {
+        height: 2rem;
+        padding: 0.4rem;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .p-icon {
+        align-self: center;
+        font-size: 1.2rem;
+    }
+}

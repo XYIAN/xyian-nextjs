@@ -17,20 +17,7 @@ export const HamburgerMenu = () => {
                 aria-label='Open menu'
                 aria-expanded={visible}
                 onClick={() => setVisible(true)}
-                style={{
-                    position: 'fixed',
-                    top: '2rem',
-                    right: '2rem',
-                    padding: '5px',
-                    zIndex: 999,
-                }}
-                pt={{
-                    root: {
-                        style: {
-                            backgroundColor: 'white',
-                        },
-                    },
-                }}
+                className='menu-button'
             />
             <Sidebar
                 visible={visible}
@@ -40,8 +27,7 @@ export const HamburgerMenu = () => {
                 closeIcon={
                     <i
                         aria-hidden='true'
-                        className='fa-solid fa-xmark fa-lg cursor-pointer hover:shadow-4'
-                        style={{ color: 'white', zIndex: 999 }}
+                        className='menu-close fa-solid fa-xmark fa-lg cursor-pointer hover:shadow-4'
                     />
                 }
             >

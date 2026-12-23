@@ -40,7 +40,7 @@ export const ClientPortalForm = () => {
     return (
         <form
             onSubmit={handleSubmit}
-            className='flex justify-content-center align-items-center gap-2'
+            className='login-form flex justify-content-center align-items-center gap-2'
         >
             <label htmlFor='xys-token' className='sr-only'>
                 XYS client token
@@ -52,34 +52,10 @@ export const ClientPortalForm = () => {
                 feedback={false}
                 value={token}
                 onChange={(e) => setToken(e.target.value)}
-                pt={{
-                    root: {
-                        style: {
-                            display: 'flex',
-                            justifyContent: 'center',
-                            alignItems: 'center',
-                        },
-                    },
-                    input: {
-                        style: {
-                            height: '2rem',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            padding: '.4rem',
-                        },
-                    },
-                    showIcon: {
-                        style: { alignSelf: 'center', fontSize: '1.2rem' },
-                    },
-                    hideIcon: {
-                        style: { alignSelf: 'center', fontSize: '1.2rem' },
-                    },
-                }}
             />
             <Button
                 type='submit'
-                className='p-1 gap-1'
-                style={{ backgroundColor: 'white', color: 'black' }}
+                className='btn-light p-1 gap-1'
                 label='Login'
                 disabled={!isValidLength}
                 tooltipOptions={{ showOnDisabled: true, position: 'bottom' }}

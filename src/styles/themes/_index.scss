@@ -34,6 +34,13 @@
     --color-panel-text: #{p.$slate-300};
     --color-panel-muted: #{p.$slate-400};
 
+    // Page sections
+    --color-hero-from: #{p.$grey-700};
+    --color-hero-to: #{p.$grey-500};
+    --color-quote-from: #{p.$grey-950};
+    --color-avatar: #{p.$grey-150};
+    --color-on-avatar: #{p.$grey-600};
+
     // Form fields inside panels
     --color-field: #{rgba(p.$slate-900, 0.8)};
     --color-field-border: #{rgba(p.$slate-600, 0.5)};
@@ -68,6 +75,8 @@
 
     // Shadows and scrollbar
     --color-shadow: #{rgba(p.$black, 0.5)};
+    --color-shadow-soft: #{rgba(p.$black, 0.1)};
+    --color-shadow-faint: #{rgba(p.$black, 0.05)};
     --color-shadow-scrollbar: #{rgba(p.$black, 0.3)};
     --color-scrollbar-track: #{p.$grey-100};
     --color-scrollbar-thumb: #{p.$grey-green};

@@ -1,0 +1,40 @@
+// Team page: round member photo, with the initial as a fallback.
+
+.avatar {
+    --avatar-size: 200px;
+
+    position: relative;
+    width: var(--avatar-size);
+    height: var(--avatar-size);
+
+    // Above the loading placeholder.
+    .p-image {
+        position: relative;
+    }
+
+    // PrimeReact adds the circle shape with JavaScript; this one is there from the first paint.
+    .p-skeleton {
+        border-radius: 50%;
+    }
+
+    &__image,
+    &__fallback {
+        width: var(--avatar-size);
+        height: var(--avatar-size);
+        border-radius: 50%;
+    }
+
+    &__image {
+        object-fit: cover;
+        object-position: top;
+    }
+
+    &__fallback {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background-color: var(--color-avatar);
+        color: var(--color-on-avatar);
+        font-size: 3rem;
+    }
+}

@@ -4,8 +4,6 @@ import { AboutUsModel } from '@/types';
 import Image from 'next/image';
 import Link from 'next/link';
 
-//style consts
-const BOTTOM_MARGIN: string = '0 0 35vh 0 !important';
 interface AboutUsProps {
     data: AboutUsModel[];
 }
@@ -29,7 +27,7 @@ export const AboutUsDynamic: React.FC<AboutUsProps> = ({ data }) => {
     };
 
     return (
-        <div className='about-us-dynamic'>
+        <div>
             {data.map((item, index) => getComponentByIndex(item, index))}
         </div>
     );
@@ -39,23 +37,14 @@ export const AboutUsDynamic: React.FC<AboutUsProps> = ({ data }) => {
 const HeroSection: React.FC<{ data: AboutUsModel }> = ({ data }) => {
     return (
         <div
-            className='hero-section text-center py-8 px-6'
-            style={{
-                background:
-                    'linear-gradient(135deg,rgb(63, 65, 69),rgb(134, 134, 134))',
-                color: '#fff',
-                borderRadius: '12px',
-                boxShadow: '0px 4px 12px rgba(0, 0, 0, 0.1)',
-                margin: BOTTOM_MARGIN,
-            }}
+            className='about-hero text-center py-8 px-6'
         >
             <Image
                 width={150}
                 height={150}
                 src={data.imageSrc}
                 alt=''
-                className='mb-4'
-                style={{ maxWidth: '180px', borderRadius: '50%' }}
+                className='about-hero__image mb-4'
             />
             {data.title.length > 1 && (
                 <h1 className='text-4xl font-bold mb-4'>{data.title}</h1>
@@ -64,8 +53,7 @@ const HeroSection: React.FC<{ data: AboutUsModel }> = ({ data }) => {
             {data.id === 1 && (
                 <Link
                     href='/team'
-                    className='p-button p-button-rounded p-button-outlined mt-5 inline-flex gap-2 no-underline'
-                    style={{ color: '#fff', borderColor: '#fff' }}
+                    className='about-hero__link p-button p-button-rounded p-button-outlined mt-5 inline-flex gap-2 no-underline'
                 >
                     See Our Team
                     <i className='pi pi-arrow-right' aria-hidden='true' />
@@ -82,16 +70,9 @@ const SplitSection: React.FC<{
 }> = ({ data, reverse }) => {
     return (
         <div
-            className={`split-section flex align-items-center py-6 px-4 md:flex-row flex-column gap-2 md:gap-6 ${
+            className={`about-split flex align-items-center py-6 px-4 md:flex-row flex-column gap-2 md:gap-6 ${
                 reverse ? 'md:flex-row-reverse' : ''
             }`}
-            style={{
-                backgroundColor: 'black',
-                color: 'white',
-                borderRadius: '12px',
-                boxShadow: '0px 4px 12px rgba(0, 0, 0, 0.05)',
-                margin: BOTTOM_MARGIN,
-            }}
         >
             <div className='flex-1'>
                 <Image
@@ -99,13 +80,7 @@ const SplitSection: React.FC<{
                     height={350}
                     src={data.imageSrc}
                     alt=''
-                    className='w-full'
-                    style={{
-                        borderRadius: '12px',
-                        //maxHeight: '300px',
-                        objectFit: 'cover',
-                        boxShadow: '0px 4px 12px rgba(0, 0, 0, 0.05)',
-                    }}
+                    className='about-split__image w-full'
                 />
             </div>
             <div className='flex-1'>
@@ -120,26 +95,13 @@ const SplitSection: React.FC<{
 // ListCard for card-like display
 const ListCard: React.FC<{ data: AboutUsModel }> = ({ data }) => {
     return (
-        <div className='list-card py-3 px-3'>
-            <Card
-                className='text-center'
-                style={{
-                    borderRadius: '12px',
-                    boxShadow: '0px 4px 12px rgba(0, 0, 0, 0.05)',
-                    background: 'rgba(255,255,255, .75)',
-                    color: 'black',
-                    margin: BOTTOM_MARGIN,
-                }}
-            >
+        <div className='py-3 px-3'>
+            <Card className='about-card text-center'>
                 <i
                     aria-hidden='true'
-                    className='pi pi-star text-4xl mb-4'
-                    style={{
-                        color: 'black',
-                        textShadow: '0px 2px 6px rgba(0, 0, 0, 0.1)',
-                    }}
-                ></i>
-                <p className='text-lg leading-relaxed '>{data.text}</p>
+                    className='about-card__icon pi pi-star text-4xl mb-4'
+                />
+                <p className='text-lg leading-relaxed'>{data.text}</p>
             </Card>
         </div>
     );
@@ -149,19 +111,10 @@ const ListCard: React.FC<{ data: AboutUsModel }> = ({ data }) => {
 const QuoteSection: React.FC<{ data: AboutUsModel }> = ({ data }) => {
     return (
         <div
-            className='quote-section text-center py-8 px-6'
-            style={{
-                fontStyle: 'italic',
-                background:
-                    'linear-gradient(135deg,rgb(10, 10, 10),rgb(0, 0, 0))',
-                borderRadius: '12px',
-                margin: BOTTOM_MARGIN,
-                padding: '20px',
-                color: 'white',
-            }}
+            className='about-quote text-center py-8 px-6'
         >
             <h2>{data.title}</h2>
-            <p className='text-2xl leading-relaxed '>{data.text}</p>
+            <p className='text-2xl leading-relaxed'>{data.text}</p>
         </div>
     );
 };
@@ -172,23 +125,11 @@ const ImageTextOverlay: React.FC<{ data: AboutUsModel }> = ({
 }) => {
     return (
         <div
-            className='image-text-overlay relative w-full'
-            style={{
-                backgroundImage: `url(${data.imageSrc})`,
-                backgroundSize: 'cover',
-                backgroundPosition: 'center',
-                borderRadius: '12px',
-                overflow: 'hidden',
-                height: '24rem',
-                margin: BOTTOM_MARGIN,
-            }}
+            className='about-photo relative w-full'
+            style={{ backgroundImage: `url(${data.imageSrc})` }}
         >
             <div
-                className='absolute top-0 left-0 w-full h-full flex align-items-center justify-content-center text-white text-center px-6'
-                style={{
-                    backdropFilter: 'blur(5px)',
-                    backgroundColor: 'rgba(0, 0, 0, 0.5)',
-                }}
+                className='about-photo__overlay absolute top-0 left-0 w-full h-full flex align-items-center justify-content-center text-white text-center px-6'
             >
                 <p className='text-lg leading-relaxed'>{data.text}</p>
             </div>

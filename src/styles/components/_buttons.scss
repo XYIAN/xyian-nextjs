@@ -1,3 +1,10 @@
+// White button on the dark page, for buttons and for links styled as buttons.
+.btn-light,
+.btn-light:hover {
+    background-color: var(--color-control);
+    color: var(--color-on-control);
+}
+
 .transparentWhite {
     color: var(--color-on-control) !important;
     background-color: var(--color-control-soft) !important;

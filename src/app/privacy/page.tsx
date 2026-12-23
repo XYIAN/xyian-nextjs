@@ -39,9 +39,9 @@ const SectionContent = ({ items }: { items: string[] }) => {
     const flush = (key: number) => {
         if (!bullets.length) return;
         elements.push(
-            <ul key={`ul-${key}`}>
+            <ul key={`ul-${key}`} className='privacy-list'>
                 {bullets.map((b, j) => (
-                    <li key={j} style={{ padding: '.2rem 0 0 0' }}>
+                    <li key={j}>
                         <RenderText text={b} />
                     </li>
                 ))}
