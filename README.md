@@ -36,12 +36,14 @@ src/
 │   └── not-found.tsx
 ├── components/               # Shared UI. 'use client' only where there is state.
 ├── constants/                # Content: projects, team, about copy, policies, site config
-├── lib/projects.ts           # Pure project logic (slugs, lookup, filtering), unit-tested
-├── styles/                   # SCSS: base, components, layouts, pages
+├── lib/                      # Logic without JSX: projects, cart, checkout client; unit-tested
+├── styles/                   # SCSS: base (sizes), themes (colour), components, layouts
 └── types/
 e2e/                          # Playwright smoke + accessibility tests
 server/                       # Separate package: Stripe Checkout API (Express 5, TypeScript)
 ```
+
+The rules behind this layout are in [docs/architecture.md](docs/architecture.md), and the theme is explained in [src/styles/README.md](src/styles/README.md).
 
 - **Static by default.** Every route is prerendered at build time, including one page per project via `generateStaticParams` (`dynamicParams = false`, so unknown slugs 404). There is no runtime data fetching, and content lives in typed constants.
 - **Server/Client split.** Pages are Server Components. Interactivity is pushed to small client leaves: the slide-out menu, gallery filters, team cards (image loading state) and the portal form.

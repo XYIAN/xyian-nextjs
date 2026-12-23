@@ -5,6 +5,26 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [6.5.1] - 2026-12-23
+
+### Changed
+
+-   **One theme file.** Raw colours live only in `src/styles/themes/_palette.scss`; everything else uses named roles. Static inline styles became classes. No visual change.
+-   About page entries name their own layout, so reordering the copy no longer changes the design.
+-   Only `src/lib/catalog.ts` imports from `server/`, and the API's response types are shared.
+
+### Removed
+
+-   Dead code: unused SCSS mixins, partials, design tokens, index files, components and props.
+
+### Fixed
+
+-   Spacing between About sections was lost when arriving from another page on the site.
+
+### Added
+
+-   Tests for the theme rules and text contrast, an ESLint rule for imports from `server/`, `docs/architecture.md` and `src/styles/README.md`.
+
 ## [6.5.0] - 2026-12-23
 
 ### Changed
