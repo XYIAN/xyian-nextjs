@@ -2,7 +2,7 @@
 
 A small Express 5 + TypeScript API that creates [Stripe Checkout](https://docs.stripe.com/payments/checkout) sessions (Stripe-hosted page) for the xyian.com store and receives Stripe webhooks.
 
-> **Status:** not deployed and not yet called by the site. The store page is still "coming soon". It is built to production standards so it can be wired in when the store opens. [`LEARNING.md`](LEARNING.md) walks through why each piece is the way it is.
+> **Status:** not deployed. The site calls it only in builds with the test store switched on (see the root README). [`LEARNING.md`](LEARNING.md) walks through why each piece is the way it is.
 
 ## API
 

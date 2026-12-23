@@ -1,3 +1,4 @@
+import { STORE_ENABLED } from '@/lib/store';
 import { MenuItem } from '@/types';
 
 export const MENU_LINKS: MenuItem[] = [
@@ -15,6 +16,7 @@ export const MENU_LINKS: MenuItem[] = [
         label: 'Project Gallery',
         route: 'projectGallery',
     },
+    ...(STORE_ENABLED ? [{ label: 'Store', route: 'store' }] : []),
     {
         label: 'Privacy & Terms',
         route: 'privacy',

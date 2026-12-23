@@ -1,6 +1,6 @@
 {
     "name": "xyian-nextjs",
-    "version": "6.4.0",
+    "version": "6.5.0",
     "private": true,
     "engines": {
         "node": ">=24.11.0"
@@ -14,7 +14,8 @@
         "test": "vitest run",
         "test:watch": "vitest",
         "test:coverage": "vitest run --coverage",
-        "test:e2e": "playwright test"
+        "test:e2e": "playwright test",
+        "test:e2e:store": "NEXT_PUBLIC_CHECKOUT_API_URL=http://localhost:3102 next build && playwright test -c playwright.store.config.ts"
     },
     "dependencies": {
         "@fortawesome/fontawesome-free": "^7.3.1",
