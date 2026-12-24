@@ -123,3 +123,29 @@ for (const width of [390, 1280]) {
         }
     });
 }
+
+for (const width of [390, 768, 1280]) {
+    test(`the menu still works after arriving at the gallery (${width}px)`, async ({ page }) => {
+        await page.setViewportSize({ width, height: 844 });
+        const menu = page.getByRole('navigation', { name: 'Main' });
+        const openMenu = page.getByRole('button', { name: 'Open menu' });
+
+        await page.goto('/about');
+        await openMenu.click();
+        await menu.getByRole('link', { name: 'Project Gallery' }).click();
+        await expect(page).toHaveURL('/projectGallery');
+        await expect(menu).toBeHidden();
+
+        await openMenu.click();
+        await expect(menu).toBeVisible();
+        await page.getByRole('button', { name: /close/i }).click();
+        await expect(menu).toBeHidden();
+
+        // The button stays in reach once the page has scrolled.
+        await page.evaluate(() => window.scrollTo(0, 900));
+        await expect(openMenu).toBeInViewport();
+        await openMenu.click();
+        await menu.getByRole('link', { name: 'Our Team' }).click();
+        await expect(page).toHaveURL('/team');
+    });
+}
