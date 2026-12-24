@@ -43,7 +43,7 @@ e2e/                          # Playwright smoke + accessibility tests
 server/                       # Separate package: Stripe Checkout API (Express 5, TypeScript)
 ```
 
-The rules behind this layout are in [docs/architecture.md](docs/architecture.md), and the theme is explained in [src/styles/README.md](src/styles/README.md).
+The rules behind this layout are in [docs/architecture.md](docs/architecture.md), and the theme is explained in [src/styles/README.md](src/styles/README.md). The last PrimeReact 10 version is [saved as a tag](docs/primereact-10-archive.md).
 
 - **Static by default.** Every route is prerendered at build time, including one page per project via `generateStaticParams` (`dynamicParams = false`, so unknown slugs 404). There is no runtime data fetching, and content lives in typed constants.
 - **Server/Client split.** Pages are Server Components. Interactivity is pushed to small client leaves: the slide-out menu, gallery filters, team cards (image loading state) and the portal form.
