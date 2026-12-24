@@ -8,6 +8,7 @@ import {
     CATEGORY_LABEL,
     STATUS_LABEL,
     getProjectBySlug,
+    projectDate,
     projectHref,
     projectSlug,
 } from '@/lib/projects';
@@ -70,7 +71,7 @@ export default async function ProjectPage({ params }: ProjectPageProps) {
                         <h1 className='m-0 mb-2'>{project.title}</h1>
                         <p className='m-0 project-detail__meta'>
                             {CATEGORY_LABEL[project.category]} ·{' '}
-                            {STATUS_LABEL[project.status]} · {project.year}
+                            {STATUS_LABEL[project.status]} · {projectDate(project)}
                         </p>
                     </div>
                 </header>

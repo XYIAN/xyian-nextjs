@@ -1,7 +1,7 @@
 'use client';
 
 import { getImageProps } from 'next/image';
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { Image } from 'primereact/image';
 import { Skeleton } from 'primereact/skeleton';
 import { Card } from 'primereact/card';
@@ -21,12 +21,18 @@ export const PersonDisplay = ({ memberDetails }: PersonDisplayProps) => {
     const { name, imageSrc, position, bio } = memberDetails;
     const [imageState, setImageState] = useState<ImageState>('loading');
 
+    // It can also have failed by then, and that event is never repeated.
+    const checkFailedEarly = useCallback((avatar: HTMLDivElement | null) => {
+        const img = avatar?.querySelector('img');
+        if (img?.complete && img.naturalWidth === 0) setImageState('error');
+    }, []);
+
     // The image is always mounted and visible, layered over the skeleton. The page is
     // static HTML, so a cached image can finish loading before React hydrates and
     // attaches onLoad; nothing may depend on that event to make the image visible.
     const header = (
         <div className='flex justify-content-center'>
-            <div className='avatar'>
+            <div className='avatar' ref={checkFailedEarly}>
                 {imageState === 'loading' && (
                     <Skeleton
                         size='100%'

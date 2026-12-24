@@ -67,7 +67,7 @@ npm run dev        # http://localhost:3003
 | `npm run lint` | ESLint (Next.js core-web-vitals + TypeScript rules) |
 | `npm run typecheck` | `tsc --noEmit` |
 | `npm test` / `npm run test:coverage` | Vitest unit tests (with coverage) |
-| `npm run test:e2e:store` | Builds with the store and the showcase prototype switched on, then runs their Playwright tests against the checkout server |
+| `npm run test:e2e:store` | Builds with the store and the showcase prototype switched on, then runs their Playwright tests in all three engines against the checkout server |
 | `npm run test:e2e` | Playwright in Chromium, desktop and mobile, against the production build (run `npm run build` first) |
 | `npm run test:e2e:browsers` | The same tests in Firefox and WebKit, Safari's engine (needs `npx playwright install firefox webkit`) |
 

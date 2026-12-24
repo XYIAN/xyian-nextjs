@@ -23,7 +23,7 @@ for (const width of [320, 390, 768, 1280]) {
             /Looks Delivered\s*Bookings, Payments · Completed/
         );
         await expect(page.locator('.idea-sketch__block')).toHaveText(['Bookings', 'Payments']);
-        await expect(page.locator('.idea-sketch__block i')).toHaveCount(2);
+        await expect(page.locator('.idea-sketch__block i').last()).toBeVisible();
         await expect(page.getByRole('link', { name: 'Email us this idea' })).toHaveAttribute(
             'href',
             /^mailto:support@xyian\.com\?.*Bookings.*Payments/
@@ -40,10 +40,15 @@ for (const width of [320, 390, 768, 1280]) {
     });
 }
 
-test('it works from the keyboard', async ({ page }) => {
+// Safari on a Mac skips checkboxes, buttons and links with Tab unless the visitor changes a setting.
+// Option+Tab reaches them by default.
+const nextControl = (browser: string) =>
+    browser === 'webkit' && process.platform === 'darwin' ? 'Alt+Tab' : 'Tab';
+
+test('it works from the keyboard', async ({ page, browserName }) => {
     await page.getByRole('checkbox', { name: /Bookings/ }).focus();
     await page.keyboard.press('Space');
-    await page.keyboard.press('Tab');
+    await page.keyboard.press(nextControl(browserName));
     await page.keyboard.press('Space');
     await expect(page.getByRole('status')).toContainText('Bookings, Payments.');
     const payments = page.getByRole('checkbox', { name: /Payments/ });
@@ -88,3 +93,84 @@ for (const width of [320, 390, 1280]) {
         expect(beside || below).toBe(true);
     });
 }
+
+for (const width of [320, 390]) {
+    test(`on a phone, every pick is seen to land (${width}px)`, async ({ page }) => {
+        await page.setViewportSize({ width, height: 700 });
+        const pieces = await page.getByRole('checkbox').all();
+        for (const [index, piece] of pieces.entries()) {
+            await piece.focus();
+            // The pinned sketch must not cover the piece in use.
+            const [tile, sketch] = await Promise.all([
+                page.locator('.idea-piece').nth(index).boundingBox(),
+                page.locator('.idea-sketch').boundingBox(),
+            ]);
+            expect(tile!.y + tile!.height).toBeLessThanOrEqual(sketch!.y);
+
+            const before = await page.evaluate(() => window.scrollY);
+            await page.keyboard.press('Space');
+            await expect(page.locator('.idea-sketch__block').nth(index)).toBeInViewport({ ratio: 1 });
+            expect(await page.evaluate(() => window.scrollY)).toBe(before);
+        }
+    });
+}
+
+test('a link brings back the same idea', async ({ page, browser }) => {
+    await page.getByRole('checkbox', { name: /^AI help/ }).check();
+    await page.getByRole('checkbox', { name: /^Bookings/ }).check();
+    await expect(page).toHaveURL('/showcase?with=ai,bookings');
+
+    // Clipboard access differs by browser, so watch what the page hands over.
+    await page.evaluate(() => {
+        navigator.clipboard.writeText = async (text) => void document.body.setAttribute('data-copied', text);
+    });
+    await page.getByRole('button', { name: 'Copy link' }).click();
+    await expect(page.getByText('Link copied.')).toBeVisible();
+    await expect(page.locator('body')).toHaveAttribute('data-copied', page.url());
+
+    const friend = await browser.newPage();
+    await friend.goto(page.url());
+    await expect(friend.getByRole('status')).toContainText('AI help, Bookings.');
+    await friend.close();
+
+    // The message goes when the idea changes, and doesn't come back with it.
+    await page.getByRole('checkbox', { name: /^Blog/ }).check();
+    await expect(page.getByText('Link copied.')).toBeHidden();
+    await page.getByRole('checkbox', { name: /^Blog/ }).uncheck();
+    await expect(page).toHaveURL('/showcase?with=ai,bookings');
+    await expect(page.getByText('Link copied.')).toBeHidden();
+    await page.getByRole('button', { name: 'Start over' }).click();
+    await expect(page).toHaveURL('/showcase');
+});
+
+test('a link with unknown pieces still opens, and Back leaves the page', async ({ page }) => {
+    await page.goto('/privacy');
+    await page.goto('/showcase?with=nope,blog');
+    await expect(page.getByRole('status')).toContainText('Blog.');
+    await page.getByRole('checkbox', { name: /^Bookings/ }).check();
+    await expect(page).toHaveURL('/showcase?with=blog,bookings');
+    await page.goBack();
+    await expect(page).toHaveURL('/privacy');
+});
+
+for (const [reason, hasClipboard] of [
+    ['the browser refuses', true],
+    ['there is no clipboard, as on plain http', false],
+] as const) {
+    test(`it says so when the link cannot be copied: ${reason}`, async ({ page }) => {
+        await page.getByRole('checkbox', { name: /^Blog/ }).check();
+        await page.evaluate((exists) => {
+            const value = exists ? { writeText: () => Promise.reject(new Error('blocked')) } : undefined;
+            Object.defineProperty(navigator, 'clipboard', { value, configurable: true });
+        }, hasClipboard);
+        await page.getByRole('button', { name: 'Copy link' }).click();
+        await expect(page.getByText('Could not copy. The link is in your address bar.')).toBeVisible();
+    });
+}
+
+test('nothing can be picked before the page is ready to keep it', async ({ browser, baseURL }) => {
+    const page = await browser.newPage({ baseURL, javaScriptEnabled: false });
+    await page.goto('/showcase');
+    await expect(page.locator('[inert] .idea')).toHaveCount(1);
+    await page.close();
+});

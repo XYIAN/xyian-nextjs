@@ -26,6 +26,21 @@ export const matchProjects = (
         .filter(({ shared }) => shared.length > 0)
         .sort((a, b) => b.shared.length - a.shared.length);
 
+const PARAM = 'with';
+
+/** The address of an idea, such as "/showcase?with=bookings,payments". */
+export const ideaHref = (pieces: readonly IdeaPiece[]): string =>
+    pieces.length ? `/showcase?${PARAM}=${pieces.map(({ id }) => id).join(',')}` : '/showcase';
+
+/** The pieces an address names, in its order. Unknown and repeated ones are ignored. */
+export const piecesFromParams = (
+    params: Pick<URLSearchParams, 'get'>,
+    pieces: readonly IdeaPiece[]
+): IdeaPiece[] =>
+    [...new Set((params.get(PARAM) ?? '').split(','))].flatMap(
+        (id) => pieces.find((piece) => piece.id === id) ?? []
+    );
+
 /** A mailto link that starts the conversation with what the visitor picked. */
 export const ideaEmail = (pieces: readonly IdeaPiece[]): string => {
     const body = [

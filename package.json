@@ -1,6 +1,6 @@
 {
     "name": "xyian-nextjs",
-    "version": "6.6.2",
+    "version": "6.6.3",
     "private": true,
     "engines": {
         "node": ">=24.11.0"
@@ -16,7 +16,7 @@
         "test:coverage": "vitest run --coverage",
         "test:e2e": "playwright test --project=desktop --project=mobile",
         "test:e2e:browsers": "playwright test --project=firefox --project=webkit --project=webkit-iphone",
-        "test:e2e:store": "NEXT_PUBLIC_SHOWCASE=on NEXT_PUBLIC_CHECKOUT_API_URL=http://localhost:3102 next build && playwright test -c playwright.store.config.ts --project=desktop --project=mobile"
+        "test:e2e:store": "NEXT_PUBLIC_SHOWCASE=on NEXT_PUBLIC_CHECKOUT_API_URL=http://localhost:3102 next build && playwright test -c playwright.store.config.ts"
     },
     "dependencies": {
         "@fortawesome/fontawesome-free": "^7.3.1",

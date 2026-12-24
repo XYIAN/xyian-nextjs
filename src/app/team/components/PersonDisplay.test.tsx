@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { PersonDisplay } from './PersonDisplay';
 
 const member = {
@@ -29,5 +29,14 @@ describe('PersonDisplay', () => {
         fireEvent.error(screen.getByAltText('Headshot of Ada Lovelace'));
 
         expect(screen.getByRole('img', { name: 'Ada Lovelace' })).toHaveTextContent('A');
+    });
+
+    it('falls back when the image failed before React was ready to hear about it', () => {
+        vi.spyOn(HTMLImageElement.prototype, 'complete', 'get').mockReturnValue(true);
+        vi.spyOn(HTMLImageElement.prototype, 'naturalWidth', 'get').mockReturnValue(0);
+        render(<PersonDisplay memberDetails={member} />);
+
+        expect(screen.getByRole('img', { name: 'Ada Lovelace' })).toHaveTextContent('A');
+        vi.restoreAllMocks();
     });
 });

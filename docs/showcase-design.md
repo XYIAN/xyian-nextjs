@@ -53,7 +53,9 @@ A is the better game. If the gallery grows to a dozen or more real projects, it 
   and a test fails if a feature doesn't exist.
 - **Logic** is plain functions in `src/lib/ideas.ts`: match projects, write the email, pick a surprise.
 - **Honesty:** each project shows its status, so "Coming Soon" is never passed off as finished work.
-- **Privacy:** nothing is stored or sent. The email opens in the visitor's own mail app.
+- **Sharing:** the page address holds the picked pieces, so a copied link opens the same idea.
+- **Privacy:** nothing is stored, and the address holds only piece names. The email opens in the visitor's
+  own mail app.
 
 ## The prototype
 
@@ -63,8 +65,13 @@ Off on xyian.com, where `/showcase` is a 404 and nothing links to it. To try it:
 NEXT_PUBLIC_SHOWCASE=on npm run dev   # http://localhost:3003/showcase
 ```
 
+**Keyboard in Safari:** by default, Tab in Safari skips checkboxes, buttons and links on every site, and
+Option+Tab reaches them. The tests use that shortcut in WebKit.
+
+**On phones** the sketch shrinks to icons and stays pinned to the bottom of the screen while you pick, so
+every piece is seen to land. On very short screens, such as a phone on its side, it isn't pinned.
+
 **Left for later:**
 
-- On phones the sketch sits below the pieces, so you don't see them land ([#96](https://github.com/XYIAN/xyian-nextjs/issues/96)).
 - The matching projects are today's gallery, examples included ([#95](https://github.com/XYIAN/xyian-nextjs/issues/95)).
 - It isn't in the menu or the sitemap ([#97](https://github.com/XYIAN/xyian-nextjs/issues/97)).

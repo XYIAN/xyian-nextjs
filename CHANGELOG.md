@@ -5,6 +5,19 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [6.6.3] - 2026-12-23
+
+### Changed
+
+-   Showcase prototype (still off in production): the sketch stays in view on phones, and an idea can be shared as a link. Its tests, and the store's, now run in Firefox and WebKit too.
+-   Project pages say when a project is older than XYIAN, which was founded in 2024.
+-   Checkout server: the Stripe payment page offers cards, with Apple Pay first on devices that have it, not every method the Stripe dashboard has on.
+
+### Fixed
+
+-   Team photos fall back to an initial even when they fail before the page is ready.
+-   The checkout server refuses a `SITE_URL` without https in production.
+
 ## [6.6.2] - 2026-12-23
 
 ### Fixed
