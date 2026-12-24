@@ -139,6 +139,10 @@ describe('text contrast (WCAG AA, 4.5:1)', () => {
         ['panel-text', ['panel']],
         ['panel-muted', ['panel']],
         ['panel-muted', ['bg']],
+        // A project card, where the pointer's light is brightest.
+        ['panel-heading', ['panel', 'light']],
+        ['panel-text', ['panel', 'light']],
+        ['panel-muted', ['panel', 'light']],
         ['panel-text', ['panel', 'panel-body']],
         ['panel-heading', ['panel', 'panel-deep']],
         ['panel-heading', ['panel', 'panel-body', 'field']],

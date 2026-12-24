@@ -1,0 +1,34 @@
+// A soft light on the element under the pointer. pointerLight.ts moves it; without that, or with
+// motion off, it rests at the top centre. Decoration only.
+//
+// Set --fx-light to a faint colour, and check text on top of it for contrast.
+@mixin pointer-light($size: 20rem) {
+    --fx-light-x: 50%;
+    --fx-light-y: 0%;
+
+    position: relative;
+    // Keeps the light above this element's background and below its content.
+    isolation: isolate;
+
+    &::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        z-index: -1;
+        opacity: 0;
+        pointer-events: none;
+        background: radial-gradient(
+            circle #{$size} at var(--fx-light-x) var(--fx-light-y),
+            var(--fx-light),
+            transparent
+        );
+        transition: opacity 0.3s ease;
+    }
+
+    // Touch screens have no pointer to follow.
+    @media (hover: hover) {
+        &:hover::before {
+            opacity: 1;
+        }
+    }
+}

@@ -1,4 +1,6 @@
 @use '../../effects/motion';
+@use '../../effects/pointer-light';
+@use '../../effects/press';
 
 // Project gallery: list page, cards, and project detail page.
 
@@ -39,10 +41,16 @@
     border-radius: 12px;
     overflow: hidden;
     backdrop-filter: blur(10px);
-    transition:
-        transform 0.3s cubic-bezier(0.4, 0, 0.2, 1),
-        box-shadow 0.3s cubic-bezier(0.4, 0, 0.2, 1),
-        border-color 0.3s ease;
+    --fx-light: var(--color-light);
+    @include pointer-light.pointer-light;
+    @include press.press(
+        (
+            transform 0.3s cubic-bezier(0.4, 0, 0.2, 1),
+            box-shadow 0.3s cubic-bezier(0.4, 0, 0.2, 1),
+            border-color 0.3s ease
+        ),
+        0.985
+    );
 
     &:hover,
     &:focus-visible {

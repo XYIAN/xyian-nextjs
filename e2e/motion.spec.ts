@@ -92,3 +92,49 @@ test('the menu background moves without layout work, comes to rest within 5 seco
     expect(await logos.evaluateAll((images) => images.flatMap((image) => image.getAnimations()).length)).toBe(0);
     await expect.poll(places).toEqual(atRest);
 });
+
+test('one project card at a time is lit, where the pointer is', async ({ page, isMobile }) => {
+    test.skip(isMobile, 'A touch screen has no pointer to follow.');
+    await page.goto('/projectGallery');
+    const cards = page.locator('.project-card');
+    const light = (index: number) =>
+        cards.nth(index).evaluate((card) => {
+            const { opacity } = getComputedStyle(card, '::before');
+            const x = getComputedStyle(card).getPropertyValue('--fx-light-x');
+            return { opacity: Number(opacity), x };
+        });
+    await expect.poll(() => light(0)).toEqual({ opacity: 0, x: '50%' });
+
+    await cards.nth(0).hover({ position: { x: 40, y: 60 } });
+    await expect.poll(async () => (await light(0)).opacity).toBe(1);
+    const left = parseFloat((await light(0)).x);
+    await cards.nth(0).hover({ position: { x: 200, y: 60 } });
+    await expect.poll(async () => parseFloat((await light(0)).x) - left).toBeGreaterThan(100);
+
+    await cards.nth(1).hover();
+    await expect.poll(async () => [(await light(0)).opacity, (await light(1)).opacity]).toEqual([0, 1]);
+
+    // With motion off the light rests in the middle instead of following.
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.reload();
+    await cards.nth(0).hover({ position: { x: 40, y: 60 } });
+    await expect.poll(() => light(0)).toEqual({ opacity: 1, x: '50%' });
+});
+
+test('buttons give under a press, unless motion is off', async ({ page }) => {
+    const scaleWhilePressed = async () => {
+        await page.goto('/');
+        const button = page.getByRole('button', { name: 'Open menu' });
+        await button.hover();
+        await page.mouse.down();
+        await page.waitForTimeout(200);
+        const scale = await button.evaluate((element) => getComputedStyle(element).scale);
+        // Let go elsewhere, so the menu stays shut.
+        await page.mouse.move(1, 1);
+        await page.mouse.up();
+        return scale;
+    };
+    expect(await scaleWhilePressed()).toBe('0.96');
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    expect(await scaleWhilePressed()).toBe('none');
+});

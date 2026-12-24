@@ -1,6 +1,12 @@
 // Site-wide PrimeReact overrides. The PrimeReact theme sits in a cascade layer, so any rule
 // here wins without !important. One-off styling belongs in the stylesheet of the part that needs it.
 
+@use '../../effects/press';
+
+.p-button {
+    @include press.press((background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s));
+}
+
 // `button.`: links that only look like buttons keep the PrimeReact shape.
 button.p-button {
     border-radius: var(--radius-md);

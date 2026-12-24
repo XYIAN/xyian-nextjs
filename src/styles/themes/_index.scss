@@ -49,6 +49,9 @@
     --color-tag-info: #{rgba(p.$blue, 0.8)};
     --color-on-tag-info: #{p.$white};
 
+    // Light that follows the pointer over a card
+    --color-light: #{rgba(p.$blue, 0.22)};
+
     // Interaction inside panels
     --color-primary: #{p.$blue};
     --color-primary-ring: #{rgba(p.$blue, 0.5)};

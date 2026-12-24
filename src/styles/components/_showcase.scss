@@ -1,4 +1,5 @@
 @use '../../effects/motion';
+@use '../../effects/press';
 
 // "Build your idea": pieces to pick, and the sketch that grows from them.
 
@@ -271,6 +272,8 @@
 }
 
 .idea-send {
+    @include press.press;
+
     display: flex;
     align-items: center;
     justify-content: center;

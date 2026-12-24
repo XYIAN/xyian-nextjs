@@ -1,0 +1,17 @@
+// Gives a little under a press and springs back. It uses `scale`, so it leaves an element's own
+// `transform` alone. `$others`: the transitions the element already has, which a new list would replace.
+@use 'motion';
+
+@mixin press($others: null, $depth: 0.96) {
+    transition: $others, scale 0.35s linear(0, 0.5 25%, 1.08 50%, 0.98 72%, 1);
+
+    // Quick on the way down: the answer to a press should be felt at once.
+    &:active:not(:disabled) {
+        scale: $depth;
+        transition: $others, scale 0.08s ease-out;
+
+        @include motion.still {
+            scale: none;
+        }
+    }
+}
