@@ -18,7 +18,7 @@ It is a small site, built and maintained the way I'd run a production front end:
 | UI | [PrimeReact 10](https://primereact.org) components, PrimeFlex utilities, SCSS (`src/styles`), Font Awesome / PrimeIcons |
 | Tests | Vitest + Testing Library (unit), Playwright + axe-core (end-to-end, accessibility) |
 | CI | GitHub Actions: audit → lint → typecheck → unit + coverage → build → Playwright; checkout server typecheck + tests |
-| Hosting | Netlify (Next.js runtime), deploy preview per pull request, production on merge to `main` |
+| Hosting | Netlify (Next.js runtime), production on merge to `main` |
 | Runtime | Node.js 26 LTS (`.nvmrc`); supports ≥ 24.11 |
 
 ## Architecture
@@ -72,7 +72,11 @@ npm run dev        # http://localhost:3003
 
 ## Quality gates
 
-Every pull request runs [`ci.yml`](.github/workflows/ci.yml): `npm audit` (production deps, high and above), lint, typecheck, unit tests with coverage, a production build, then Playwright on desktop and mobile viewports against that build. The Playwright run checks status codes, titles, console and CSP errors, axe accessibility, navigation, 404s, security headers and the sitemap. Actions are pinned to commit SHAs and the workflow token is read-only. Netlify posts a deploy preview for each PR. CodeQL scans run on GitHub's default setup.
+Every pull request runs [`ci.yml`](.github/workflows/ci.yml): `npm audit` (production deps, high and above), lint, typecheck, unit tests with coverage, a production build, then Playwright on desktop and mobile viewports against that build. The Playwright run checks status codes, titles, console and CSP errors, axe accessibility, navigation, 404s, security headers and the sitemap. Actions are pinned to commit SHAs and the workflow token is read-only. Netlify deploy previews are off, so changes are checked against a local production build. CodeQL scans run on GitHub's default setup.
+
+## How work moves
+
+Issues describe a result, each one gets a branch and a pull request, and the pull request shows the proof. [`CONTRIBUTING.md`](CONTRIBUTING.md) has the details.
 
 ## Dependency policy
 
@@ -82,6 +86,8 @@ Dependabot opens grouped weekly updates. A few majors are held on purpose:
 | --- | --- | --- |
 | `primereact` | 10.9.x | v11+ ships under the commercial PrimeUI licence; 10.x is the last MIT line. |
 | `primeicons` | 7.x | v8+ is no longer MIT either. |
+| `primeflex` | 3.x | v4's colour classes need variables that no PrimeReact 10 theme defines. |
+| `sass` | 1.x | Next.js 16 accepts Sass 1 only. |
 | `typescript` | 6.0.x | `typescript-eslint` (via `eslint-config-next`) supports `< 6.1`. |
 | `eslint` | 9.x | `eslint-plugin-react`, `jsx-a11y` and `import` (via `eslint-config-next`) don't support ESLint 10 yet. |
 

@@ -106,3 +106,46 @@ test('sitemap lists project pages', async ({ request }) => {
     const body = await (await request.get('/sitemap.xml')).text();
     expect(body).toContain('https://xyian.com/projectGallery/xyian-fitness');
 });
+
+for (const width of [390, 1280]) {
+    test(`About images hold their place before they load (${width}px)`, async ({ page }) => {
+        await page.setViewportSize({ width, height: 900 });
+        // Never answer, so every image stays unloaded.
+        await page.route(/\/_next\/image/, () => {});
+        await page.goto('/about', { waitUntil: 'domcontentloaded' });
+
+        const images = page.locator('.about-split img');
+        await expect(images).toHaveCount(2);
+        for (const image of await images.all()) {
+            const box = await image.boundingBox();
+            expect(box?.width).toBeGreaterThan(200);
+            expect(box?.height).toBeCloseTo(box?.width ?? 0, 0);
+        }
+    });
+}
+
+for (const width of [390, 768, 1280]) {
+    test(`the menu still works after arriving at the gallery (${width}px)`, async ({ page }) => {
+        await page.setViewportSize({ width, height: 844 });
+        const menu = page.getByRole('navigation', { name: 'Main' });
+        const openMenu = page.getByRole('button', { name: 'Open menu' });
+
+        await page.goto('/about');
+        await openMenu.click();
+        await menu.getByRole('link', { name: 'Project Gallery' }).click();
+        await expect(page).toHaveURL('/projectGallery');
+        await expect(menu).toBeHidden();
+
+        await openMenu.click();
+        await expect(menu).toBeVisible();
+        await page.getByRole('button', { name: /close/i }).click();
+        await expect(menu).toBeHidden();
+
+        // The button stays in reach once the page has scrolled.
+        await page.evaluate(() => window.scrollTo(0, 900));
+        await expect(openMenu).toBeInViewport();
+        await openMenu.click();
+        await menu.getByRole('link', { name: 'Our Team' }).click();
+        await expect(page).toHaveURL('/team');
+    });
+}
