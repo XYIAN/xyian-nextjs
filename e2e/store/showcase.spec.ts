@@ -19,7 +19,11 @@ for (const width of [320, 390, 768, 1280]) {
         await page.getByRole('checkbox', { name: /^Bookings/ }).check();
         await page.getByRole('checkbox', { name: /^Payments/ }).check();
         await expect(status).toContainText('Bookings, Payments. 2 projects like it.');
-        await expect(page.locator('.idea-matches a').first()).toHaveText('Looks Delivered');
+        await expect(page.locator('.idea-matches li').first()).toHaveText(
+            /Looks Delivered\s*Bookings, Payments · Completed/
+        );
+        await expect(page.locator('.idea-sketch__block')).toHaveText(['Bookings', 'Payments']);
+        await expect(page.locator('.idea-sketch__block i')).toHaveCount(2);
         await expect(page.getByRole('link', { name: 'Email us this idea' })).toHaveAttribute(
             'href',
             /^mailto:support@xyian\.com\?.*Bookings.*Payments/
@@ -42,7 +46,14 @@ test('it works from the keyboard', async ({ page }) => {
     await page.keyboard.press('Tab');
     await page.keyboard.press('Space');
     await expect(page.getByRole('status')).toContainText('Bookings, Payments.');
-    await expect(page.getByRole('checkbox', { name: /Payments/ })).toBeFocused();
+    const payments = page.getByRole('checkbox', { name: /Payments/ });
+    await expect(payments).toBeFocused();
+
+    // A picked tile shows a tick, and the focused one an outline.
+    const tile = page.locator('.idea-piece').filter({ has: payments });
+    expect(
+        await tile.evaluate((el) => [getComputedStyle(el, '::after').content, getComputedStyle(el).outlineStyle])
+    ).toEqual([expect.stringContaining('✓'), 'solid']);
 });
 
 test('a surprise picks three pieces', async ({ page }) => {
@@ -61,3 +72,19 @@ test('pieces drop into place, unless the visitor asked for less motion', async (
     await page.emulateMedia({ reducedMotion: 'reduce' });
     expect(await animation()).toBe('none');
 });
+
+for (const width of [320, 390, 1280]) {
+    test(`nothing overflows or overlaps with text at 200% (${width}px)`, async ({ page }) => {
+        await page.setViewportSize({ width, height: 900 });
+        await page.addStyleTag({ content: 'html { font-size: 200% !important; }' });
+        for (const piece of await page.getByRole('checkbox').all()) await piece.check();
+
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+        const [pieces, result] = await Promise.all(
+            ['.idea-pieces', '.idea-result'].map((part) => page.locator(part).boundingBox())
+        );
+        const beside = pieces!.x + pieces!.width <= result!.x;
+        const below = pieces!.y + pieces!.height <= result!.y;
+        expect(beside || below).toBe(true);
+    });
+}

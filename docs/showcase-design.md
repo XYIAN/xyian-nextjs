@@ -57,7 +57,7 @@ A is the better game. If the gallery grows to a dozen or more real projects, it 
 
 ## The prototype
 
-Off on xyian.com, where `/showcase` is a 404. To try it:
+Off on xyian.com, where `/showcase` is a 404 and nothing links to it. To try it:
 
 ```bash
 NEXT_PUBLIC_SHOWCASE=on npm run dev   # http://localhost:3003/showcase
