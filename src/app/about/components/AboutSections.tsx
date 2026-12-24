@@ -72,7 +72,8 @@ const Quote = ({ title, text }: QuoteSection) => (
 );
 
 const Photo = ({ text, imageSrc }: PhotoSection) => (
-    <div className='about-photo relative w-full' style={{ backgroundImage: `url(${imageSrc})` }}>
+    <div className='about-photo relative w-full'>
+        <Image fill sizes='100vw' src={imageSrc} alt='' className='about-photo__image' />
         <div className='about-photo__overlay absolute top-0 left-0 w-full h-full flex align-items-center justify-content-center text-white text-center px-6'>
             <p className='text-lg leading-relaxed'>{text}</p>
         </div>
