@@ -30,7 +30,10 @@
     padding: 0;
     border: 0;
 
+    // Floated, because WebKit adds a plain legend's height to the fieldset twice.
     legend {
+        float: left;
+        width: 100%;
         margin-bottom: 1rem;
         padding: 0;
         font-size: var(--text-xl);
@@ -38,6 +41,7 @@
     }
 
     &__grid {
+        clear: both;
         display: grid;
         gap: 0.75rem;
         grid-template-columns: repeat(auto-fill, minmax(min(100%, 9rem), 1fr));
