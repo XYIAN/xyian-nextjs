@@ -21,18 +21,27 @@ Tracked in [#72](https://github.com/XYIAN/xyian-nextjs/issues/72). "Decision" me
 | ☐ | Stripe's payment messages (webhooks) arrive and are proven in test mode | Build | [#74](https://github.com/XYIAN/xyian-nextjs/issues/74) |
 | ☐ | Every paid order is stored once and someone ships it | Build | [#92](https://github.com/XYIAN/xyian-nextjs/issues/92) |
 | ☐ | The payment page shows the right business name and only tested payment methods | Stripe settings | [#75](https://github.com/XYIAN/xyian-nextjs/issues/75) |
+| ☐ | The site accepts live payments: remove the live-mode guard in `src/lib/checkoutApi.ts` and the "Test store" notice together | Build | [#93](https://github.com/XYIAN/xyian-nextjs/issues/93) |
 | ☐ | Privacy page says what an order stores and who handles payment | Build | [#91](https://github.com/XYIAN/xyian-nextjs/issues/91) |
 
 ## Launch day
 
 Tracked in [#93](https://github.com/XYIAN/xyian-nextjs/issues/93).
 
-1. The owner activates the live Stripe account and puts the live keys in the host's secret settings. They never go in this repo.
-2. Deploy the checkout server with those keys and check `/healthz`.
+1. The owner activates the live Stripe account, adds a live webhook endpoint for the checkout server, and puts both secrets in the host's settings. They never go in this repo.
+2. Deploy the checkout server with every setting below. `/healthz` only shows that it is running, not that these are right, so check each one.
 3. Set `NEXT_PUBLIC_CHECKOUT_API_URL` on the site and deploy it.
 4. Place one real order, check that it arrives, then refund it.
 
 **To switch the store off:** remove `NEXT_PUBLIC_CHECKOUT_API_URL` and redeploy the site. `/store` goes back to its placeholder.
+
+| Server setting | Value on launch day |
+|---|---|
+| `NODE_ENV` | `production`; a live key is refused without it |
+| `STRIPE_SECRET_KEY` | The live key |
+| `STRIPE_WEBHOOK_SECRET` | From the live webhook endpoint |
+| `SITE_URL` | `https://xyian.com`. **If it is missing, the server still starts,** but sends customers back to localhost and blocks requests from the site |
+| `TRUST_PROXY_HOPS` | The number of proxies in front of the server on that host |
 
 ## Suggested order
 

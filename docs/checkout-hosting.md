@@ -9,15 +9,15 @@ Stripe, needs one small code change, and can't affect the website.
 
 ## What the server needs
 
-[`server/`](../server) is a small Express app that Node 26 runs without a build. We expect a few orders a month. It needs:
+[`server/`](../server) is a small Express app that Node 26 runs without a build. It will see little traffic at first. It needs:
 
 - **One long-running copy.** Its rate limits are counted in memory, so they reset on sleep and don't add up across copies.
 - **The untouched request body** on the webhook route, to check Stripe's signature.
-- **A quick answer to Stripe.** After payment, Stripe waits up to [10 seconds](https://docs.stripe.com/checkout/fulfillment) for the webhook before it sends the customer back. Failed deliveries are retried for up to [three days](https://docs.stripe.com/webhooks).
+- **A quick answer to Stripe.** After payment, Stripe waits up to [10 seconds](https://docs.stripe.com/checkout/fulfillment) for the webhook before it sends the customer back. Failed deliveries are retried for up to [three days](https://docs.stripe.com/webhooks) in live mode, and only a few times over a few hours in a sandbox.
 
 ## Comparison
 
-| | Railway Hobby | Netlify Server | Render Starter | Google Cloud Run |
+| | Railway Hobby | Netlify Server | Render, smallest paid plan | Google Cloud Run |
 |---|---|---|---|---|
 | Monthly cost | [$5](https://docs.railway.com/reference/pricing/plans), includes $5 of usage | Uses the [plan's credits](https://docs.netlify.com/build/server/); likely no extra at this traffic | [$7](https://render.com/pricing) | About $0 inside the [free tier](https://cloud.google.com/run/pricing); needs a billing account |
 | When idle | Stays on | [Stops after 5 minutes](https://docs.netlify.com/build/server/limits/) | Stays on | Stops |
@@ -36,8 +36,8 @@ Fly.io and Cloudflare Workers were not researched.
 
 ## To check when we deploy
 
-- Whether "always on" is available for the chosen Railway plan
-- How many proxies sit in front of the server (`TRUST_PROXY_HOPS`), so rate limits count real visitors
+- That the chosen plan really stays awake (Railway and Render)
+- How many proxies sit in front of the server (`TRUST_PROXY_HOPS`), so rate limits count real visitors. Production needs this setting even if the code reads `X-Real-IP`
 - One test-mode order and one webhook against the hosted server
 
 ## Needed on any host
