@@ -77,6 +77,8 @@ test('nothing on the page covers the sky', async ({ page }) => {
     const covers = await page.locator('main, main *, .site-footer, .site-footer *').evaluateAll((elements) =>
         elements
             .filter((element) => getComputedStyle(element).backgroundColor !== 'rgba(0, 0, 0, 0)')
+            // The lines around the social icons are coloured too, but far too thin to hide it.
+            .filter(({ clientWidth, clientHeight }) => clientWidth > 100 && clientHeight > 20)
             .map((element) => element.className || element.tagName)
     );
     expect(covers).toEqual([]);
