@@ -23,7 +23,7 @@ for (const width of [320, 390, 768, 1280]) {
             /Looks Delivered\s*Bookings, Payments · Completed/
         );
         await expect(page.locator('.idea-sketch__block')).toHaveText(['Bookings', 'Payments']);
-        await expect(page.locator('.idea-sketch__block i')).toHaveCount(2);
+        await expect(page.locator('.idea-sketch__block i').last()).toBeVisible();
         await expect(page.getByRole('link', { name: 'Email us this idea' })).toHaveAttribute(
             'href',
             /^mailto:support@xyian\.com\?.*Bookings.*Payments/
@@ -91,5 +91,26 @@ for (const width of [320, 390, 1280]) {
         const beside = pieces!.x + pieces!.width <= result!.x;
         const below = pieces!.y + pieces!.height <= result!.y;
         expect(beside || below).toBe(true);
+    });
+}
+
+for (const width of [320, 390]) {
+    test(`on a phone, every pick is seen to land (${width}px)`, async ({ page }) => {
+        await page.setViewportSize({ width, height: 700 });
+        const pieces = await page.getByRole('checkbox').all();
+        for (const [index, piece] of pieces.entries()) {
+            await piece.focus();
+            // The pinned sketch must not cover the piece in use.
+            const [tile, sketch] = await Promise.all([
+                piece.boundingBox(),
+                page.locator('.idea-sketch').boundingBox(),
+            ]);
+            expect(tile!.y + tile!.height).toBeLessThanOrEqual(sketch!.y);
+
+            const before = await page.evaluate(() => window.scrollY);
+            await page.keyboard.press('Space');
+            await expect(page.locator('.idea-sketch__block').nth(index)).toBeInViewport({ ratio: 1 });
+            expect(await page.evaluate(() => window.scrollY)).toBe(before);
+        }
     });
 }

@@ -66,8 +66,10 @@ NEXT_PUBLIC_SHOWCASE=on npm run dev   # http://localhost:3003/showcase
 **Keyboard in Safari:** by default, Tab in Safari skips checkboxes, buttons and links on every site, and
 Option+Tab reaches them. The tests use that shortcut in WebKit.
 
+**On phones** the sketch shrinks to icons and stays pinned to the bottom of the screen while you pick, so
+every piece is seen to land. On very short screens, such as a phone on its side, it isn't pinned.
+
 **Left for later:**
 
-- On phones the sketch sits below the pieces, so you don't see them land ([#96](https://github.com/XYIAN/xyian-nextjs/issues/96)).
 - The matching projects are today's gallery, examples included ([#95](https://github.com/XYIAN/xyian-nextjs/issues/95)).
 - It isn't in the menu or the sitemap ([#97](https://github.com/XYIAN/xyian-nextjs/issues/97)).
