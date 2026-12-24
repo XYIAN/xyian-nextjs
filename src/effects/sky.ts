@@ -62,15 +62,17 @@ export const startSky = (canvas: HTMLCanvasElement, { kind, avoid }: SkyOptions)
     if (!context) return () => {};
 
     const { fps, areaPerSpeck, most, create } = KINDS[kind];
-    let specks: Speck[] = [];
+    const specks: Speck[] = [];
     let kept: DOMRect[] = [];
     let width = 0;
     let height = 0;
     let frame = 0;
     let previous = 0;
     let clock = 0;
+    let looked = 0;
 
     const findKept = () => {
+        looked = performance.now();
         const { left, top } = canvas.getBoundingClientRect();
         kept = [...document.querySelectorAll(avoid)]
             .flatMap((element) => {
@@ -92,11 +94,14 @@ export const startSky = (canvas: HTMLCanvasElement, { kind, avoid }: SkyOptions)
             canvas.width = Math.round(width * scale);
             canvas.height = Math.round(height * scale);
             context.setTransform(scale, 0, 0, scale, 0, 0);
+            // Keep the sky that is there, and only fit it to the new size: a phone does this on every scroll.
             const count = Math.min(most, Math.round((width * height) / areaPerSpeck));
-            specks = Array.from({ length: count }, () => ({ x: between(0, width), y: between(0, height), ...create() }));
+            specks.length = Math.min(specks.length, count);
+            while (specks.length < count) specks.push({ x: between(0, width), y: between(0, height), ...create() });
         }
         context.fillStyle = getComputedStyle(canvas).color;
         findKept();
+        if (frame) draw(0);
     };
 
     /** 0 on text or a picture, 1 when well clear of it. */
@@ -133,6 +138,8 @@ export const startSky = (canvas: HTMLCanvasElement, { kind, avoid }: SkyOptions)
         const passed = now - previous;
         if (passed < 1000 / fps - 1) return;
         previous = now;
+        // Text can move without anything saying so, for example when a visitor widens its spacing.
+        if (now - looked > 1000) findKept();
         // After a pause, carry on from here instead of jumping ahead.
         draw(Math.min(passed, 200) / 1000);
     };
@@ -152,8 +159,6 @@ export const startSky = (canvas: HTMLCanvasElement, { kind, avoid }: SkyOptions)
     motion.observe(document.documentElement, { attributeFilter: ['data-motion'] });
     document.addEventListener('visibilitychange', update);
     window.addEventListener('scroll', findKept, { passive: true });
-    // Text moves when its font arrives.
-    document.fonts?.ready.then(findKept);
     measure();
     update();
 

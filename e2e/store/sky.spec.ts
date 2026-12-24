@@ -20,7 +20,8 @@ const look = (page: Page) =>
             const { data } = context.getImageData(x * scale, y * scale, w * scale, h * scale);
             return data.filter((value, i) => i % 4 === 3 && value > 0).length;
         };
-        const lines = [...document.querySelectorAll('main :is(h3, h6, p, a), .site-footer button')].flatMap((element) => {
+        const lines = [...document.querySelectorAll('main :is(h3, h6, p, a, img), .site-footer button')].flatMap((element) => {
+            if (element instanceof HTMLImageElement) return [element.getBoundingClientRect()];
             const range = document.createRange();
             range.selectNodeContents(element);
             return [...range.getClientRects()];
@@ -63,4 +64,30 @@ test('it stops drawing in a hidden tab', async ({ page }) => {
     const { print } = await look(page);
     await page.waitForTimeout(500);
     expect((await look(page)).print).toBe(print);
+});
+
+test('it keeps clear of text that moves on its own', async ({ page }) => {
+    // Wider spacing, as a visitor's own style may ask for. The page keeps its size.
+    await page.addStyleTag({ content: 'h3 { letter-spacing: 0.3em; word-spacing: 1em; white-space: nowrap; }' });
+    await page.waitForTimeout(1300);
+    for (let i = 0; i < 5; i++) {
+        expect((await look(page)).behindText).toBe(0);
+        await page.waitForTimeout(200);
+    }
+});
+
+test('a small change of size, as when a phone hides its address bar, keeps the same sky', async ({ page }) => {
+    await expect.poll(async () => (await look(page)).all).toBeGreaterThan(50);
+    /** Where the strip along the top is lit. */
+    const strip = () =>
+        page.locator('canvas').evaluate((canvas: HTMLCanvasElement) => {
+            const { data } = canvas.getContext('2d')!.getImageData(0, 0, canvas.width, 120);
+            return [...data].flatMap((value, i) => (i % 4 === 3 && value > 60 ? [(i - 3) / 4] : []));
+        });
+    const { width, height } = page.viewportSize()!;
+    await expect.poll(async () => (await strip()).length).toBeGreaterThan(0);
+    const before = new Set(await strip());
+    await page.setViewportSize({ width, height: height + 56 });
+    const after = await strip();
+    expect(after.filter((pixel) => before.has(pixel)).length).toBeGreaterThan(before.size / 3);
 });
