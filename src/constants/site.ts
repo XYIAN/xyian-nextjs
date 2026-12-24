@@ -3,5 +3,6 @@ export const SITE = {
     name: 'Xyian Engineering',
     url: 'https://xyian.com',
     email: 'support@xyian.com',
+    foundedYear: 2024,
     description: 'Software solutions, made simple. Choose Xyian!',
 } as const;
