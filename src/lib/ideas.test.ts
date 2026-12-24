@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { IDEA_PIECES } from '@/constants/ideaPieces';
 import { PROJECT_LIST } from '@/constants/projectList';
-import { ideaEmail, matchProjects, pickPieces } from './ideas';
+import { ideaEmail, ideaHref, matchProjects, pickPieces, piecesFromParams } from './ideas';
 
 const pieces = (...ids: string[]) => IDEA_PIECES.filter(({ id }) => ids.includes(id));
 const titles = (...ids: string[]) =>
@@ -46,5 +46,21 @@ describe('pickPieces', () => {
             'gallery',
         ]);
         expect(new Set(pickPieces(IDEA_PIECES, 99, () => 0.999)).size).toBe(IDEA_PIECES.length);
+    });
+});
+
+describe('idea addresses', () => {
+    const read = (href: string) =>
+        piecesFromParams(new URL(href, 'https://xyian.com').searchParams, IDEA_PIECES).map(({ id }) => id);
+
+    it('brings back the same pieces in the same order', () => {
+        const picked = [...pieces('ai'), ...pieces('bookings')];
+        expect(ideaHref(picked)).toBe('/showcase?with=ai,bookings');
+        expect(read(ideaHref(picked))).toEqual(['ai', 'bookings']);
+        expect(read(ideaHref([]))).toEqual([]);
+    });
+
+    it('ignores pieces it does not know, and repeats', () => {
+        expect(read('/showcase?with=blog,nope,blog,<script>,')).toEqual(['blog']);
     });
 });

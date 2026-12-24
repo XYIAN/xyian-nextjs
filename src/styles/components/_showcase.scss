@@ -192,6 +192,16 @@
     }
 }
 
+.idea-copy {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    margin-top: 0.5rem;
+    font-size: var(--text-sm);
+    color: var(--color-panel-text);
+}
+
 // One column: small, and pinned to the bottom of the screen, so each piece is seen to land.
 // Not on short screens, where it would cover too much.
 @media (max-width: 61.99em) and (min-height: 35em) {

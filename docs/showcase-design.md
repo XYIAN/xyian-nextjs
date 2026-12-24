@@ -53,7 +53,9 @@ A is the better game. If the gallery grows to a dozen or more real projects, it 
   and a test fails if a feature doesn't exist.
 - **Logic** is plain functions in `src/lib/ideas.ts`: match projects, write the email, pick a surprise.
 - **Honesty:** each project shows its status, so "Coming Soon" is never passed off as finished work.
-- **Privacy:** nothing is stored or sent. The email opens in the visitor's own mail app.
+- **Sharing:** the page address holds the picked pieces, so a copied link opens the same idea.
+- **Privacy:** nothing is stored, and the address holds only piece names. The email opens in the visitor's
+  own mail app.
 
 ## The prototype
 

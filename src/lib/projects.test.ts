@@ -1,11 +1,25 @@
 import { describe, expect, it } from 'vitest';
+import { FOUNDER_STORY } from '@/constants/about';
 import { PROJECT_LIST } from '@/constants/projectList';
+import { SITE } from '@/constants/site';
 import {
     filterProjects,
     getProjectBySlug,
+    projectDate,
     projectHref,
     projectSlug,
 } from './projects';
+
+describe('projectDate', () => {
+    it('says when a project is older than the company', () => {
+        expect(projectDate({ year: 2023 })).toBe('2023, before XYIAN was founded');
+        expect(projectDate({ year: 2024 })).toBe('2024');
+    });
+
+    it('uses the year the founder story tells', () => {
+        expect(FOUNDER_STORY).toContain(`founded XYIAN Software in ${SITE.foundedYear}`);
+    });
+});
 
 describe('projectSlug', () => {
     it.each([

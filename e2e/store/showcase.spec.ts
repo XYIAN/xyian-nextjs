@@ -114,3 +114,46 @@ for (const width of [320, 390]) {
         }
     });
 }
+
+test('a link brings back the same idea', async ({ page, browser }) => {
+    await page.getByRole('checkbox', { name: /^AI help/ }).check();
+    await page.getByRole('checkbox', { name: /^Bookings/ }).check();
+    await expect(page).toHaveURL('/showcase?with=ai,bookings');
+
+    // Clipboard access differs by browser, so watch what the page hands over.
+    await page.evaluate(() => {
+        navigator.clipboard.writeText = async (text) => void document.body.setAttribute('data-copied', text);
+    });
+    await page.getByRole('button', { name: 'Copy link' }).click();
+    await expect(page.getByText('Link copied.')).toBeVisible();
+    await expect(page.locator('body')).toHaveAttribute('data-copied', page.url());
+
+    const friend = await browser.newPage();
+    await friend.goto(page.url());
+    await expect(friend.getByRole('status')).toContainText('AI help, Bookings.');
+    await friend.close();
+
+    await page.getByRole('checkbox', { name: /^AI help/ }).uncheck();
+    await expect(page.getByText('Link copied.')).toBeHidden();
+    await page.getByRole('button', { name: 'Start over' }).click();
+    await expect(page).toHaveURL('/showcase');
+});
+
+test('a link with unknown pieces still opens, and Back leaves the page', async ({ page }) => {
+    await page.goto('/privacy');
+    await page.goto('/showcase?with=nope,blog');
+    await expect(page.getByRole('status')).toContainText('Blog.');
+    await page.getByRole('checkbox', { name: /^Bookings/ }).check();
+    await expect(page).toHaveURL('/showcase?with=blog,bookings');
+    await page.goBack();
+    await expect(page).toHaveURL('/privacy');
+});
+
+test('it says so when the link cannot be copied', async ({ page }) => {
+    await page.getByRole('checkbox', { name: /^Blog/ }).check();
+    await page.evaluate(() => {
+        navigator.clipboard.writeText = () => Promise.reject(new Error('blocked'));
+    });
+    await page.getByRole('button', { name: 'Copy link' }).click();
+    await expect(page.getByText('Could not copy. The link is in your address bar.')).toBeVisible();
+});

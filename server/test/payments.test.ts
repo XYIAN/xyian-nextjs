@@ -48,6 +48,8 @@ describe('Stripe adapter', () => {
         expect(requests[0]).toMatchObject({ method: 'POST', url: '/v1/checkout/sessions' });
         expect(Object.fromEntries(requests[0]!.body)).toEqual({
             mode: 'payment',
+            'allowed_payment_method_types[0]': 'card',
+            'wallet_options[link][display]': 'never',
             success_url: 'https://xyian.com/store/confirmation?session_id={CHECKOUT_SESSION_ID}',
             cancel_url: 'https://xyian.com/store',
             'line_items[0][quantity]': '2',

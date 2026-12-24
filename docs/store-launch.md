@@ -20,9 +20,12 @@ Tracked in [#72](https://github.com/XYIAN/xyian-nextjs/issues/72). "Decision" me
 | ☐ | A host for the checkout server | Decision, then build | [#73](https://github.com/XYIAN/xyian-nextjs/issues/73), [comparison](checkout-hosting.md) |
 | ☐ | Stripe's payment messages (webhooks) arrive and are proven in test mode | Build | [#74](https://github.com/XYIAN/xyian-nextjs/issues/74) |
 | ☐ | Every paid order is stored once and someone ships it | Build | [#92](https://github.com/XYIAN/xyian-nextjs/issues/92) |
-| ☐ | The payment page shows the right business name and only tested payment methods | Stripe settings | [#75](https://github.com/XYIAN/xyian-nextjs/issues/75) |
+| ☐ | The live Stripe account shows the name "XYIAN Software" and has Apple Pay on. The test account does | Stripe settings | [#93](https://github.com/XYIAN/xyian-nextjs/issues/93) |
+| ☐ | Apple Pay has paid a real order on an iPhone. Stripe's test cards can't be added to Apple Pay | Check | [#93](https://github.com/XYIAN/xyian-nextjs/issues/93) |
 | ☐ | The site accepts live payments: remove the live-mode guard in `src/lib/checkoutApi.ts` and the "Test store" notice together | Build | [#93](https://github.com/XYIAN/xyian-nextjs/issues/93) |
 | ☐ | Privacy page says what an order stores and who handles payment | Build | [#91](https://github.com/XYIAN/xyian-nextjs/issues/91) |
+
+**Apple Pay and the domain:** nothing to register while customers pay on Stripe's own page, as they do now. If the payment form ever moves onto xyian.com, [register the domain with Stripe](https://docs.stripe.com/payments/payment-methods/pmd-registration) first.
 
 ## Launch day
 

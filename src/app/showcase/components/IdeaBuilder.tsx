@@ -1,11 +1,12 @@
 'use client';
 
 import Link from 'next/link';
-import { useState, type FocusEvent } from 'react';
+import { useSearchParams } from 'next/navigation';
+import { Suspense, useState, type FocusEvent } from 'react';
 import { Button } from 'primereact/button';
 import { IDEA_PIECES, type IdeaPiece } from '@/constants/ideaPieces';
 import { PROJECT_LIST } from '@/constants/projectList';
-import { ideaEmail, matchProjects, pickPieces } from '@/lib/ideas';
+import { ideaEmail, ideaHref, matchProjects, pickPieces, piecesFromParams } from '@/lib/ideas';
 import { STATUS_LABEL, projectHref } from '@/lib/projects';
 
 const SURPRISE_SIZE = 3;
@@ -19,14 +20,41 @@ const revealOnKeyboardFocus = ({ currentTarget }: FocusEvent<HTMLInputElement>) 
     if (currentTarget.matches(':focus-visible')) currentTarget.scrollIntoView({ block: 'nearest' });
 };
 
+const CopyLink = ({ href }: { href: string }) => {
+    // Remembers which idea the message is about, so it goes away when the idea changes.
+    const [result, setResult] = useState<{ href: string; message: string }>();
+
+    const copy = async () => {
+        const address = new URL(href, window.location.origin).toString();
+        const message = await navigator.clipboard.writeText(address).then(
+            () => 'Link copied.',
+            () => 'Could not copy. The link is in your address bar.'
+        );
+        setResult({ href, message });
+    };
+
+    return (
+        <div className='idea-copy'>
+            <Button type='button' label='Copy link' icon='pi pi-link' text onClick={copy} />
+            <span aria-live='polite'>{result?.href === href && result.message}</span>
+        </div>
+    );
+};
+
 /** Pick pieces on one side; the sketch, matching projects and an email grow on the other. */
-const IdeaBuilder = () => {
-    // In the order picked, so a new piece always lands at the end of the sketch.
-    const [picked, setPicked] = useState<IdeaPiece[]>([]);
+const IdeaBoard = ({ start }: { start: readonly IdeaPiece[] }) => {
+    const [picked, setPieces] = useState(start);
     const matches = matchProjects(PROJECT_LIST, picked);
 
+    // The address follows, so a link or a reload brings the idea back. Replaced, not pushed: Back leaves the page.
+    const setPicked = (pieces: readonly IdeaPiece[]) => {
+        setPieces(pieces);
+        window.history.replaceState(null, '', ideaHref(pieces));
+    };
+
+    // A new piece goes last, so it always lands at the end of the sketch.
     const toggle = (piece: IdeaPiece) =>
-        setPicked((now) => (now.includes(piece) ? now.filter((p) => p !== piece) : [...now, piece]));
+        setPicked(picked.includes(piece) ? picked.filter((p) => p !== piece) : [...picked, piece]);
 
     return (
         <div className='idea'>
@@ -98,6 +126,7 @@ const IdeaBuilder = () => {
                                 <i className='pi pi-envelope' aria-hidden='true' />
                                 Email us this idea
                             </a>
+                            <CopyLink href={ideaHref(picked)} />
                         </>
                     )}
                 </section>
@@ -105,5 +134,14 @@ const IdeaBuilder = () => {
         </div>
     );
 };
+
+const IdeaFromAddress = () => <IdeaBoard start={piecesFromParams(useSearchParams(), IDEA_PIECES)} />;
+
+// The page is built ahead of time, before any address is known, so it starts with an empty board.
+const IdeaBuilder = () => (
+    <Suspense fallback={<IdeaBoard start={[]} />}>
+        <IdeaFromAddress />
+    </Suspense>
+);
 
 export default IdeaBuilder;
