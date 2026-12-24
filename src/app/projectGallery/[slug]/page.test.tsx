@@ -39,10 +39,13 @@ describe('project detail page', () => {
         const project = getProjectBySlug('company-site')!;
         const { url } = project;
         project.url = undefined;
-        render(await ProjectPage(params('company-site')));
-        expect(screen.getByRole('heading', { level: 1, name: 'Company Site' })).toBeInTheDocument();
-        expect(screen.queryByRole('link', { name: /Visit site/ })).not.toBeInTheDocument();
-        project.url = url;
+        try {
+            render(await ProjectPage(params('company-site')));
+            expect(screen.getByRole('heading', { level: 1, name: 'Company Site' })).toBeInTheDocument();
+            expect(screen.queryByRole('link', { name: /Visit site/ })).not.toBeInTheDocument();
+        } finally {
+            project.url = url;
+        }
     });
 
     it('sets per-project metadata', async () => {
