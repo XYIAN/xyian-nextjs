@@ -97,10 +97,7 @@ describe('style rules', () => {
                     ([match]) => match
                 )
             );
-        expect(inline).toEqual([
-            expect.stringContaining('backgroundImage: `url(${'),
-            expect.stringContaining('animationDelay: `${'),
-        ]);
+        expect(inline).toEqual([expect.stringContaining('animationDelay: `${')]);
     });
 
     it('keeps raw colours out of components, except the browser theme colour', () => {
