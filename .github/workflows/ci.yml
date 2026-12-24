@@ -86,6 +86,33 @@ jobs:
           path: playwright-report
           retention-days: 7
 
+  browsers:
+    name: E2E in Firefox and WebKit
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Download build
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: next-build
+          path: .next
+      - run: npx playwright install --with-deps firefox webkit
+      - run: npm run test:e2e:browsers
+      - name: Upload Playwright report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: playwright-report-browsers
+          path: playwright-report
+          retention-days: 7
+
   store-e2e:
     name: Store E2E (test provider)
     runs-on: ubuntu-latest

@@ -23,8 +23,11 @@ const trackErrors = (page: Page) => {
 };
 
 // Third-party analytics can fail in CI sandboxes; that is not a site defect.
+// Firefox also reports the cookies GitHub tries to set with its photos (#88).
 const isThirdPartyNoise = (message: string) =>
-    /googletagmanager|google-analytics|net::ERR_/.test(message);
+    /googletagmanager|google-analytics|net::ERR_|Cookie .* has been rejected.*https:\/\/github\.com/.test(
+        message
+    );
 
 test.beforeEach(async ({ page }) => {
     // Keep tests hermetic: never call out to analytics.

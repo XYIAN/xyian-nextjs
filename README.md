@@ -68,11 +68,12 @@ npm run dev        # http://localhost:3003
 | `npm run typecheck` | `tsc --noEmit` |
 | `npm test` / `npm run test:coverage` | Vitest unit tests (with coverage) |
 | `npm run test:e2e:store` | Builds with the store switched on, then runs its Playwright tests against the checkout server |
-| `npm run test:e2e` | Playwright against the production build (run `npm run build` first) |
+| `npm run test:e2e` | Playwright in Chromium, desktop and mobile, against the production build (run `npm run build` first) |
+| `npm run test:e2e:browsers` | The same tests in Firefox and WebKit, Safari's engine (needs `npx playwright install firefox webkit`) |
 
 ## Quality gates
 
-Every pull request runs [`ci.yml`](.github/workflows/ci.yml): `npm audit` (production deps, high and above), lint, typecheck, unit tests with coverage, a production build, then Playwright on desktop and mobile viewports against that build. The Playwright run checks status codes, titles, console and CSP errors, axe accessibility, navigation, 404s, security headers and the sitemap. Actions are pinned to commit SHAs and the workflow token is read-only. Netlify deploy previews are off, so changes are checked against a local production build. CodeQL scans run on GitHub's default setup.
+Every pull request runs [`ci.yml`](.github/workflows/ci.yml): `npm audit` (production deps, high and above), lint, typecheck, unit tests with coverage, a production build, then Playwright against that build in Chromium (desktop and mobile), Firefox and WebKit. The Playwright run checks status codes, titles, console and CSP errors, axe accessibility, navigation, 404s, security headers and the sitemap. Actions are pinned to commit SHAs and the workflow token is read-only. Netlify deploy previews are off, so changes are checked against a local production build. CodeQL scans run on GitHub's default setup.
 
 ## How work moves
 
