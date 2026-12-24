@@ -1,13 +1,27 @@
 import { expect, test, type Page } from '@playwright/test';
 
-// Lives here because, like the store, the sky only exists in the build these tests use.
 test.use({ contextOptions: { reducedMotion: 'no-preference' } });
+
+/** The rows of the canvas with something bright in them. */
+const litRows = (page: Page) =>
+    page.locator('canvas').evaluate((canvas: HTMLCanvasElement) => {
+        const { data, width } = canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height);
+        const rows = new Set<number>();
+        data.forEach((value, i) => i % 4 === 3 && value > 100 && rows.add(Math.floor(i / 4 / width)));
+        return [...rows];
+    });
+
+/** Opens the home page as if it were noon on this day. */
+const openOn = async (page: Page, day: string) => {
+    await page.clock.setFixedTime(new Date(`${day}T12:00`));
+    await page.goto('/');
+};
 
 test.beforeEach(async ({ page }) => {
     await page.route(/googletagmanager\.com|google-analytics\.com/, (route) =>
         route.fulfill({ status: 204, body: '' })
     );
-    await page.goto('/');
+    await openOn(page, '2027-07-01');
 });
 
 /** Pixels drawn on the whole canvas, those behind text, and a print of the picture. */
@@ -33,17 +47,30 @@ const look = (page: Page) =>
         };
     });
 
-test('stars drift behind the home page, never behind its text', async ({ page }) => {
-    await expect.poll(async () => (await look(page)).all).toBeGreaterThan(50);
-    const prints = new Set<string>();
-    for (let i = 0; i < 5; i++) {
-        const { behindText, print } = await look(page);
-        expect(behindText).toBe(0);
-        prints.add(print);
-        await page.waitForTimeout(300);
-    }
-    expect(prints.size).toBeGreaterThan(1);
-});
+for (const [kind, day] of [
+    ['stars', '2027-07-01'],
+    ['snow', '2026-12-24'],
+] as const) {
+    test(`${kind} move behind the home page, never behind its text`, async ({ page }) => {
+        await openOn(page, day);
+        await expect.poll(async () => (await look(page)).all).toBeGreaterThan(50);
+        const before = await litRows(page);
+        const prints = new Set<string>();
+        for (let i = 0; i < 5; i++) {
+            const { behindText, print } = await look(page);
+            expect(behindText).toBe(0);
+            prints.add(print);
+            await page.waitForTimeout(300);
+        }
+        expect(prints.size).toBeGreaterThan(1);
+
+        // Stars drift sideways and stay in their rows. Snow falls through them.
+        const after = new Set(await litRows(page));
+        const stayed = before.filter((row) => after.has(row)).length / before.length;
+        if (kind === 'stars') expect(stayed).toBeGreaterThan(0.8);
+        else expect(stayed).toBeLessThan(0.8);
+    });
+}
 
 test('the sky is empty while motion is off, and comes back', async ({ page }) => {
     await expect.poll(async () => (await look(page)).all).toBeGreaterThan(50);

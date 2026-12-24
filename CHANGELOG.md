@@ -12,7 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 -   "Stop all motion", a button at the foot of every page. The first visit follows the system setting, and a choice is remembered.
 -   A project's picture grows from its gallery card into its page.
 -   Buttons and project cards give under a press, and a soft light follows the pointer over a card.
--   Prototype, off in production: slow stars or snow behind the home page.
+-   Slow stars behind the home page, and snow from 1 December to 6 January. It is never drawn behind text, and stops with "Stop all motion".
 
 ### Changed
 

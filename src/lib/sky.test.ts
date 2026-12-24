@@ -8,11 +8,6 @@ describe('skyKind', () => {
         ['2027-01-06', 'snow'],
         ['2027-01-07', 'stars'],
     ])('follows the season on %s: %s', (day, kind) => {
-        expect(skyKind('season', new Date(`${day}T12:00`))).toBe(kind);
-    });
-
-    it('can be fixed to one kind', () => {
-        expect(skyKind('snow', new Date('2026-07-01T12:00'))).toBe('snow');
-        expect(skyKind('stars', new Date('2026-12-24T12:00'))).toBe('stars');
+        expect(skyKind(new Date(`${day}T12:00`))).toBe(kind);
     });
 });

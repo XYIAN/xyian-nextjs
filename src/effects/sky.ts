@@ -107,7 +107,7 @@ export const startSky = (canvas: HTMLCanvasElement, { kind, avoid }: SkyOptions)
     /** 0 on text or a picture, 1 when well clear of it. */
     const clearance = (x: number, y: number, size: number) =>
         kept.reduce((least, r) => {
-            const away = Math.max(r.left - x, x - r.right, r.top - y, y - r.bottom) - size;
+            const away = Math.max(r.left - x, x - r.right, r.top - y, y - r.bottom) - size - 2; // Its soft edge reaches a little further.
             return Math.min(least, Math.max(0, away / FADE));
         }, 1);
 
