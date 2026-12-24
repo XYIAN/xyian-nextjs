@@ -3,3 +3,32 @@
     min-height: 10.5vh !important;
     background-color: var(--color-bg);
 }
+
+.site-footer {
+    padding: 2rem 1rem;
+    text-align: center;
+}
+
+.motion-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem 0.75rem;
+    background: transparent;
+    border: 1px solid var(--color-panel-border-strong);
+    border-radius: var(--radius-md);
+    font: inherit;
+    font-size: var(--text-sm);
+    color: var(--color-text-soft);
+    cursor: pointer;
+
+    &:hover {
+        color: var(--color-text);
+        border-color: var(--color-text-soft);
+    }
+
+    // It needs JavaScript, which sets this attribute.
+    :root:not([data-motion]) & {
+        display: none;
+    }
+}

@@ -1,3 +1,5 @@
+@use '../../effects/motion';
+
 // "Build your idea": pieces to pick, and the sketch that grows from them.
 
 .idea-page {
@@ -281,13 +283,15 @@
     border-radius: 8px;
 }
 
-@media (prefers-reduced-motion: reduce) {
-    .idea-sketch__block {
+.idea-sketch__block {
+    @include motion.still {
         animation: none;
     }
+}
 
-    .idea-piece,
-    .idea-piece:has(:checked) {
+.idea-piece,
+.idea-piece:has(:checked) {
+    @include motion.still {
         transition: none;
         transform: none;
     }

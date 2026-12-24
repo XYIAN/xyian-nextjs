@@ -1,0 +1,13 @@
+// Styles for when motion is off. Include it inside a selector.
+@mixin still {
+    :root[data-motion='still'] & {
+        @content;
+    }
+
+    // Without JavaScript there is no attribute, so the system setting decides.
+    @media (prefers-reduced-motion: reduce) {
+        :root:not([data-motion]) & {
+            @content;
+        }
+    }
+}
