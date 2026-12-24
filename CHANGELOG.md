@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 -   Showcase prototype (still off in production): the sketch stays in view on phones, and an idea can be shared as a link. Its tests, and the store's, now run in Firefox and WebKit too.
 -   Project pages say when a project is older than XYIAN, which was founded in 2024.
+-   Checkout server: the Stripe payment page offers cards only, not every method the Stripe dashboard has on. Apple Pay still shows until it is turned off there.
 
 ## [6.6.2] - 2026-12-23
 
