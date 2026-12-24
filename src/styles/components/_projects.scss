@@ -76,9 +76,11 @@
         justify-content: center;
         padding: 1rem;
 
+        // Square, like the one on the project's page, so the two match while one grows into the other.
         img {
-            width: 100%;
+            width: auto;
             height: 100%;
+            aspect-ratio: 1;
             object-fit: contain;
         }
     }

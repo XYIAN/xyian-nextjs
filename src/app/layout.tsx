@@ -38,8 +38,9 @@ export default function RootLayout({
     children: React.ReactNode;
 }) {
     return (
+        // data-scroll-behavior: a new page starts at its top at once, not after a smooth scroll.
         // The script below sets data-motion before React starts, so React must not mind the difference.
-        <html lang='en' suppressHydrationWarning>
+        <html lang='en' data-scroll-behavior='smooth' suppressHydrationWarning>
             <head>
                 <script dangerouslySetInnerHTML={{ __html: MOTION_SCRIPT }} />
             </head>

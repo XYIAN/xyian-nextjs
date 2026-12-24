@@ -138,3 +138,49 @@ test('buttons give under a press, unless motion is off', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     expect(await scaleWhilePressed()).toBe('none');
 });
+
+test.describe('the gallery picture', () => {
+    /** Every named part that ran a visible animation in the page change that `go` causes. */
+    const travellers = async (page: Page, go: () => Promise<void>) => {
+        await page.evaluate(() => {
+            const seen = new Set<string>();
+            Object.assign(window, { seen });
+            const watch = () => {
+                for (const { effect, playState } of document.getAnimations()) {
+                    const part = (effect as KeyframeEffect).pseudoElement;
+                    const lasts = Number(effect?.getComputedTiming().endTime);
+                    if (playState === 'running' && lasts > 50 && part?.startsWith('::view-transition-group')) seen.add(part);
+                }
+                requestAnimationFrame(watch);
+            };
+            watch();
+        });
+        await go();
+        await page.waitForTimeout(700);
+        return page.evaluate(() => [...(window as unknown as { seen: Set<string> }).seen]);
+    };
+    const open = async (page: Page) => {
+        await page.getByRole('link', { name: /XYIAN Fitness/ }).click();
+        await expect(page.getByRole('heading', { level: 1, name: 'XYIAN Fitness' })).toBeVisible();
+    };
+
+    test('grows into the project page, and shrinks back', async ({ page, isMobile }) => {
+        await page.goto('/projectGallery');
+        expect(await travellers(page, () => open(page))).toContain('::view-transition-group(project-xyian-fitness)');
+        await expect(page).toHaveURL('/projectGallery/xyian-fitness');
+
+        const back = async () => {
+            await page.getByRole('link', { name: 'All projects' }).click();
+            await expect(page).toHaveURL('/projectGallery');
+        };
+        const parts = await travellers(page, back);
+        // On a phone the card is below the fold, so there is nowhere in view to shrink to.
+        if (!isMobile) expect(parts).toContain('::view-transition-group(project-xyian-fitness)');
+    });
+
+    test('changes page at once when motion is off', async ({ page }) => {
+        await page.goto('/projectGallery');
+        await page.getByRole('button', { name: 'Stop all motion' }).click();
+        expect(await travellers(page, () => open(page))).toEqual([]);
+    });
+});
