@@ -29,7 +29,7 @@ Tracked in [#72](https://github.com/XYIAN/xyian-nextjs/issues/72). "Decision" me
 Tracked in [#93](https://github.com/XYIAN/xyian-nextjs/issues/93).
 
 1. The owner activates the live Stripe account, adds a live webhook endpoint for the checkout server, and puts both secrets in the host's settings. They never go in this repo.
-2. Deploy the checkout server with every setting below. `/healthz` only shows that it is running, not that these are right, so check each one.
+2. Deploy the checkout server with every setting below. It refuses to start if one is missing. `/healthz` shows that it is running, not that the values are right.
 3. Set `NEXT_PUBLIC_CHECKOUT_API_URL` on the site and deploy it.
 4. Place one real order, check that it arrives, then refund it.
 
@@ -40,7 +40,7 @@ Tracked in [#93](https://github.com/XYIAN/xyian-nextjs/issues/93).
 | `NODE_ENV` | `production`; a live key is refused without it |
 | `STRIPE_SECRET_KEY` | The live key |
 | `STRIPE_WEBHOOK_SECRET` | From the live webhook endpoint |
-| `SITE_URL` | `https://xyian.com`. **If it is missing, the server still starts,** but sends customers back to localhost and blocks requests from the site |
+| `SITE_URL` | `https://xyian.com` |
 | `TRUST_PROXY_HOPS` | The number of proxies in front of the server on that host |
 
 ## Suggested order
