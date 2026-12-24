@@ -15,6 +15,8 @@ const Sky = () => {
         import('@/effects/sky').then(({ startSky }) => {
             if (gone || !canvas.current) return;
             stop = startSky(canvas.current, { kind: skyKind(new Date()), avoid: KEEP_CLEAR });
+        }).catch(() => {
+            // The page is complete without its sky.
         });
         return () => {
             gone = true;

@@ -12,11 +12,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 -   "Stop all motion", a button at the foot of every page. The first visit follows the system setting, and a choice is remembered.
 -   A project's picture grows from its gallery card into its page.
 -   Buttons and project cards give under a press, and a soft light follows the pointer over a card.
--   Slow stars behind the home page, and snow from 1 December to 6 January. It is never drawn behind text, and stops with "Stop all motion".
+-   Slow stars behind the home page, and snow from 1 December to 6 January. It keeps clear of the page's text, and stops with "Stop all motion".
 
 ### Changed
 
--   The menu's logos rise once and come to rest. An open menu now costs nothing to draw once they have.
+-   The menu's logos rise once and come to rest. They then cost nothing to draw.
 -   A new page starts at its top at once, instead of scrolling there.
 
 ### Fixed

@@ -72,6 +72,16 @@ for (const [kind, day] of [
     });
 }
 
+test('nothing on the page covers the sky', async ({ page }) => {
+    // The other tests read the canvas itself, so they can't see something in front of it.
+    const covers = await page.locator('main, main *, .site-footer, .site-footer *').evaluateAll((elements) =>
+        elements
+            .filter((element) => getComputedStyle(element).backgroundColor !== 'rgba(0, 0, 0, 0)')
+            .map((element) => element.className || element.tagName)
+    );
+    expect(covers).toEqual([]);
+});
+
 test('the sky is empty while motion is off, and comes back', async ({ page }) => {
     await expect.poll(async () => (await look(page)).all).toBeGreaterThan(50);
     await page.getByRole('button', { name: 'Stop all motion' }).click();
@@ -97,6 +107,7 @@ test('it keeps clear of text that moves on its own', async ({ page }) => {
     // Wider spacing, as a visitor's own style may ask for. The page keeps its size.
     await page.addStyleTag({ content: 'h3 { letter-spacing: 0.3em; word-spacing: 1em; white-space: nowrap; }' });
     await page.waitForTimeout(1300);
+    expect((await look(page)).all).toBeGreaterThan(50);
     for (let i = 0; i < 5; i++) {
         expect((await look(page)).behindText).toBe(0);
         await page.waitForTimeout(200);
