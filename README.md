@@ -107,7 +107,7 @@ PAYMENTS_PROVIDER=fake npm run dev --prefix server              # or a Stripe te
 NEXT_PUBLIC_CHECKOUT_API_URL=http://localhost:3001 npm run dev  # http://localhost:3003/store
 ```
 
-Before it can sell anything it still needs: real products (sizes, stock, photos), shipping address collection, sales tax, returns and shipping policies, order fulfilment from the webhook, a host for `server/`, and a live Stripe account.
+What it still needs before it can sell anything is in [`docs/store-launch.md`](docs/store-launch.md), with a [hosting comparison](docs/checkout-hosting.md) for the checkout server.
 
 ## License
 

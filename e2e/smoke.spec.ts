@@ -23,11 +23,8 @@ const trackErrors = (page: Page) => {
 };
 
 // Third-party analytics can fail in CI sandboxes; that is not a site defect.
-// Firefox also reports the cookies GitHub tries to set with its photos (#88).
 const isThirdPartyNoise = (message: string) =>
-    /googletagmanager|google-analytics|net::ERR_|Cookie .* has been rejected.*https:\/\/github\.com/.test(
-        message
-    );
+    /googletagmanager|google-analytics|net::ERR_/.test(message);
 
 test.beforeEach(async ({ page }) => {
     // Keep tests hermetic: never call out to analytics.
@@ -163,4 +160,27 @@ test('no page scrolls sideways on a 320px screen', async ({ page }) => {
         );
         expect.soft(width, path).toBeLessThanOrEqual(320);
     }
+});
+
+test('pages load pictures only from this site', async ({ page }) => {
+    const pictures: string[] = [];
+    page.on('request', (request) => {
+        if (request.resourceType() === 'image' && !isThirdPartyNoise(request.url())) pictures.push(request.url());
+    });
+    for (const path of ['/team', '/about']) {
+        await page.goto(path);
+        await page.waitForLoadState('networkidle');
+    }
+    const origin = new URL(page.url()).origin;
+    expect(pictures.length).toBeGreaterThan(0);
+    expect(pictures.filter((url) => !url.startsWith(origin) && !url.startsWith('data:'))).toEqual([]);
+});
+
+test('a team photo opens larger', async ({ page }) => {
+    await page.goto('/team');
+    const photo = page.getByAltText('Headshot of Kyle Dilbeck');
+    await expect.poll(() => photo.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(200);
+    await page.getByRole('button', { name: /zoom|preview/i }).nth(1).click();
+    const large = page.locator('.p-image-preview');
+    await expect.poll(() => large.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(900);
 });

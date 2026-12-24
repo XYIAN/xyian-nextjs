@@ -61,9 +61,11 @@
 .about-photo {
     height: 24rem;
     border-radius: 12px;
-    background-position: center;
-    background-size: cover;
     overflow: hidden;
+
+    &__image {
+        object-fit: cover;
+    }
 
     &__overlay {
         background-color: var(--color-shadow);
