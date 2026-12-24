@@ -63,6 +63,10 @@ test('the store stays closed unless the build switches it on', async ({ page }) 
     expect((await page.goto('/store/confirmation'))?.status()).toBe(404);
 });
 
+test('the showcase prototype is missing unless the build switches it on', async ({ page }) => {
+    expect((await page.goto('/showcase'))?.status()).toBe(404);
+});
+
 test('unknown routes and unknown projects return 404', async ({ page }) => {
     expect((await page.goto('/does-not-exist'))?.status()).toBe(404);
     await expect(page.getByRole('heading', { name: /404 Page Not Found/ })).toBeVisible();
