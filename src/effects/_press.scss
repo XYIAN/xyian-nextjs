@@ -3,7 +3,12 @@
 @use 'motion';
 
 @mixin press($others: null, $depth: 0.96) {
-    transition: $others, scale 0.35s linear(0, 0.5 25%, 1.08 50%, 0.98 72%, 1);
+    transition: $others, scale 0.25s ease-out;
+
+    // Older browsers don't know linear(), and would drop the whole line.
+    @supports (transition-timing-function: linear(0, 1)) {
+        transition: $others, scale 0.35s linear(0, 0.5 25%, 1.08 50%, 0.98 72%, 1);
+    }
 
     // Quick on the way down: the answer to a press should be felt at once.
     &:active:not(:disabled) {

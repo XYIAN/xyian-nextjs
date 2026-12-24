@@ -220,14 +220,8 @@ template {
     }
 }
 
-:root[data-motion='still'] {
-    scroll-behavior: auto;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-    html {
-        scroll-behavior: smooth;
-    }
+:root[data-motion='full'] {
+    scroll-behavior: smooth;
 }
 
 // Focus management for accessibility

@@ -42,8 +42,11 @@ test('the first visit follows the system setting, and the visitor can overrule i
     await expect(start(page)).toBeVisible();
     await expect.poll(() => moving(page)).toBe(0);
 
+    await expect(page.locator('html')).toHaveCSS('scroll-behavior', 'auto');
+
     await start(page).click();
     await expect.poll(() => moving(page)).toBeGreaterThan(0);
+    await expect(page.locator('html')).toHaveCSS('scroll-behavior', 'smooth');
 });
 
 test('without JavaScript the system setting decides, and there is no dead button', async ({ browser, baseURL }) => {
@@ -115,8 +118,7 @@ test('one project card at a time is lit, where the pointer is', async ({ page, i
     await expect.poll(async () => [(await light(0)).opacity, (await light(1)).opacity]).toEqual([0, 1]);
 
     // With motion off the light rests in the middle instead of following.
-    await page.emulateMedia({ reducedMotion: 'reduce' });
-    await page.reload();
+    await stop(page).click();
     await cards.nth(0).hover({ position: { x: 40, y: 60 } });
     await expect.poll(() => light(0)).toEqual({ opacity: 1, x: '50%' });
 });

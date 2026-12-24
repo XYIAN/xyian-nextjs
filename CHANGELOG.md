@@ -19,6 +19,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 -   The menu's logos rise once and come to rest. An open menu now costs nothing to draw once they have.
 -   A new page starts at its top at once, instead of scrolling there.
 
+### Fixed
+
+-   The 404 page no longer scrolls sideways on 320px-wide phones.
+-   Team photo placeholders stop shimmering behind photos that loaded early.
+
 ## [6.6.3] - 2026-12-23
 
 ### Changed

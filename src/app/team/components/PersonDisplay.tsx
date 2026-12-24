@@ -21,10 +21,10 @@ export const PersonDisplay = ({ memberDetails }: PersonDisplayProps) => {
     const { name, imageSrc, position, bio } = memberDetails;
     const [imageState, setImageState] = useState<ImageState>('loading');
 
-    // It can also have failed by then, and that event is never repeated.
-    const checkFailedEarly = useCallback((avatar: HTMLDivElement | null) => {
+    // It can also have loaded or failed by then, and neither event is repeated.
+    const checkEarly = useCallback((avatar: HTMLDivElement | null) => {
         const img = avatar?.querySelector('img');
-        if (img?.complete && img.naturalWidth === 0) setImageState('error');
+        if (img?.complete) setImageState(img.naturalWidth > 0 ? 'loaded' : 'error');
     }, []);
 
     // The image is always mounted and visible, layered over the skeleton. The page is
@@ -32,7 +32,7 @@ export const PersonDisplay = ({ memberDetails }: PersonDisplayProps) => {
     // attaches onLoad; nothing may depend on that event to make the image visible.
     const header = (
         <div className='flex justify-content-center'>
-            <div className='avatar' ref={checkFailedEarly}>
+            <div className='avatar' ref={checkEarly}>
                 {imageState === 'loading' && (
                     <Skeleton
                         size='100%'

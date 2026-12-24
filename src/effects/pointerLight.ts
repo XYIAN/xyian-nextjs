@@ -15,8 +15,14 @@ export const pointerLight = (container: HTMLElement, selector: string) => {
     };
 
     const onMove = ({ target, pointerType, clientX, clientY }: PointerEvent) => {
-        if (pointerType === 'touch' || document.documentElement.dataset.motion === 'still') return;
+        if (pointerType === 'touch') return;
         const lit = (target as Element).closest<HTMLElement>(selector);
+        if (document.documentElement.dataset.motion === 'still') {
+            // Back to where it rests, in case it was following before.
+            lit?.style.removeProperty('--fx-light-x');
+            lit?.style.removeProperty('--fx-light-y');
+            return;
+        }
         last = lit && { target: lit, x: clientX, y: clientY };
         if (lit) frame ||= requestAnimationFrame(draw);
     };
