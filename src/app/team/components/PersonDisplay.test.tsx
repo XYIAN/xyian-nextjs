@@ -5,7 +5,7 @@ import { PersonDisplay } from './PersonDisplay';
 const member = {
     id: 1,
     name: 'Ada Lovelace',
-    imageSrc: 'https://example.com/ada.png',
+    imageSrc: '/ada.png',
     position: 'Software Development',
     bio: 'Writes the first program.',
 };
