@@ -1,13 +1,19 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 
 // Lives here because, like the store, /showcase only exists in the build these tests use.
+
+/** Opens the showcase and waits until it can be used. Before that, the board is inert and ignores input. */
+const openShowcase = async (page: Page, address = '/showcase') => {
+    await page.goto(address);
+    await expect(page.locator('[inert] .idea')).toHaveCount(0);
+};
 
 test.beforeEach(async ({ page }) => {
     await page.route(/googletagmanager\.com|google-analytics\.com/, (route) =>
         route.fulfill({ status: 204, body: '' })
     );
-    await page.goto('/showcase');
+    await openShowcase(page);
 });
 
 for (const width of [320, 390, 768, 1280]) {
@@ -68,7 +74,7 @@ test('a surprise picks three pieces', async ({ page }) => {
 
 test('pieces drop into place, unless the visitor asked for less motion', async ({ page }) => {
     const animation = async () => {
-        await page.goto('/showcase');
+        await openShowcase(page);
         await page.getByRole('checkbox', { name: /^Blog/ }).check();
         return page.locator('.idea-sketch__block').evaluate((el) => getComputedStyle(el).animationName);
     };
@@ -129,7 +135,7 @@ test('a link brings back the same idea', async ({ page, browser }) => {
     await expect(page.locator('body')).toHaveAttribute('data-copied', page.url());
 
     const friend = await browser.newPage();
-    await friend.goto(page.url());
+    await openShowcase(friend, page.url());
     await expect(friend.getByRole('status')).toContainText('AI help, Bookings.');
     await friend.close();
 
@@ -145,7 +151,7 @@ test('a link brings back the same idea', async ({ page, browser }) => {
 
 test('a link with unknown pieces still opens, and Back leaves the page', async ({ page }) => {
     await page.goto('/privacy');
-    await page.goto('/showcase?with=nope,blog');
+    await openShowcase(page, '/showcase?with=nope,blog');
     await expect(page.getByRole('status')).toContainText('Blog.');
     await page.getByRole('checkbox', { name: /^Bookings/ }).check();
     await expect(page).toHaveURL('/showcase?with=blog,bookings');
