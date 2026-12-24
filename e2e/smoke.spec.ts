@@ -67,6 +67,11 @@ test('the showcase prototype is missing unless the build switches it on', async 
     expect((await page.goto('/showcase'))?.status()).toBe(404);
 });
 
+test('the sky prototype is missing unless the build switches it on', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.locator('canvas')).toHaveCount(0);
+});
+
 test('unknown routes and unknown projects return 404', async ({ page }) => {
     expect((await page.goto('/does-not-exist'))?.status()).toBe(404);
     await expect(page.getByRole('heading', { name: /404 Page Not Found/ })).toBeVisible();
