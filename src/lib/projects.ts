@@ -1,4 +1,5 @@
 import { PROJECT_LIST } from '@/constants/projectList';
+import { SITE } from '@/constants/site';
 import { ProjectModel } from '@/types';
 
 /** URL slug for a project, e.g. "XYIAN Fitness" -> "xyian-fitness". */
@@ -37,6 +38,10 @@ export const CATEGORY_LABEL: Record<ProjectModel['category'], string> = {
     portfolio: 'Portfolio',
     business: 'Business',
 };
+
+/** The project's year, and whether it is older than the company. */
+export const projectDate = ({ year }: Pick<ProjectModel, 'year'>): string =>
+    year < SITE.foundedYear ? `${year}, before XYIAN was founded` : `${year}`;
 
 export interface ProjectFilters {
     search: string;
