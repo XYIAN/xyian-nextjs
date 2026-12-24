@@ -1,5 +1,6 @@
 'use client';
 
+import { getImageProps } from 'next/image';
 import { useState } from 'react';
 import { Image } from 'primereact/image';
 import { Skeleton } from 'primereact/skeleton';
@@ -11,6 +12,10 @@ interface PersonDisplayProps {
 }
 
 type ImageState = 'loading' | 'loaded' | 'error';
+
+/** The photo from our own image service: smaller, and no request to where it is stored. */
+const photo = (src: string, size: number) =>
+    getImageProps({ src, alt: '', width: size, height: size }).props.src;
 
 export const PersonDisplay = ({ memberDetails }: PersonDisplayProps) => {
     const { name, imageSrc, position, bio } = memberDetails;
@@ -30,7 +35,8 @@ export const PersonDisplay = ({ memberDetails }: PersonDisplayProps) => {
                 )}
                 {imageState !== 'error' ? (
                     <Image
-                        src={imageSrc}
+                        src={photo(imageSrc, 200)}
+                        zoomSrc={photo(imageSrc, 1024)}
                         alt={`Headshot of ${name}`}
                         preview
                         imageClassName='avatar__image'
