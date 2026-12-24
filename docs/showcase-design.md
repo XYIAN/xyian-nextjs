@@ -63,6 +63,9 @@ Off on xyian.com, where `/showcase` is a 404 and nothing links to it. To try it:
 NEXT_PUBLIC_SHOWCASE=on npm run dev   # http://localhost:3003/showcase
 ```
 
+**Keyboard in Safari:** by default, Tab in Safari skips checkboxes, buttons and links on every site, and
+Option+Tab reaches them. The tests use that shortcut in WebKit.
+
 **Left for later:**
 
 - On phones the sketch sits below the pieces, so you don't see them land ([#96](https://github.com/XYIAN/xyian-nextjs/issues/96)).

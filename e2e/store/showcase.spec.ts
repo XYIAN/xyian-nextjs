@@ -40,10 +40,15 @@ for (const width of [320, 390, 768, 1280]) {
     });
 }
 
-test('it works from the keyboard', async ({ page }) => {
+// Safari on a Mac skips checkboxes, buttons and links with Tab unless the visitor changes a setting.
+// Option+Tab reaches them by default.
+const nextControl = (browser: string) =>
+    browser === 'webkit' && process.platform === 'darwin' ? 'Alt+Tab' : 'Tab';
+
+test('it works from the keyboard', async ({ page, browserName }) => {
     await page.getByRole('checkbox', { name: /Bookings/ }).focus();
     await page.keyboard.press('Space');
-    await page.keyboard.press('Tab');
+    await page.keyboard.press(nextControl(browserName));
     await page.keyboard.press('Space');
     await expect(page.getByRole('status')).toContainText('Bookings, Payments.');
     const payments = page.getByRole('checkbox', { name: /Payments/ });
