@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
-import Image from 'next/image';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import ProjectPicture from '@/components/projects/ProjectPicture';
 import { PROJECT_LIST } from '@/constants/projectList';
 import { pageMetadata } from '@/lib/metadata';
 import {
@@ -59,14 +59,7 @@ export default async function ProjectPage({ params }: ProjectPageProps) {
             </nav>
             <article className='project-detail__body'>
                 <header className='flex flex-column md:flex-row align-items-center gap-4 mb-5'>
-                    <Image
-                        src={project.imgSrc || '/svg-logos/XYIAN_Primary.svg'}
-                        alt=''
-                        width={160}
-                        height={160}
-                        unoptimized
-                        priority
-                    />
+                    <ProjectPicture project={project} size={160} priority />
                     <div className='text-center md:text-left'>
                         <h1 className='m-0 mb-2'>{project.title}</h1>
                         <p className='m-0 project-detail__meta'>

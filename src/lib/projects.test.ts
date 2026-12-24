@@ -24,7 +24,7 @@ describe('projectDate', () => {
 describe('projectSlug', () => {
     it.each([
         ['XYIAN Software', 'xyian-software'],
-        ['  Looks   Delivered ', 'looks-delivered'],
+        ['  Company   Site ', 'company-site'],
         ['AI & ML: v2!', 'ai-ml-v2'],
     ])('slugifies %j as %j', (title, slug) => {
         expect(projectSlug(title)).toBe(slug);

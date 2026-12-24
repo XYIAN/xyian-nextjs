@@ -1,7 +1,7 @@
-import Image from 'next/image';
 import Link from 'next/link';
 import { Tag } from 'primereact/tag';
 import { ProjectModel } from '@/types/projectGalleryTypes';
+import ProjectPicture from './ProjectPicture';
 import { STATUS_LABEL, STATUS_SEVERITY, projectHref } from '@/lib/projects';
 
 interface ProjectCardProps {
@@ -22,13 +22,7 @@ const ProjectCard = ({ project }: ProjectCardProps) => {
     return (
         <Link href={projectHref(project)} className='project-card'>
             <div className='project-card__media'>
-                <Image
-                    src={project.imgSrc || '/svg-logos/XYIAN_Primary.svg'}
-                    alt=''
-                    width={256}
-                    height={256}
-                    unoptimized
-                />
+                <ProjectPicture project={project} size={256} />
                 <Tag
                     value={STATUS_LABEL[project.status]}
                     severity={STATUS_SEVERITY[project.status]}

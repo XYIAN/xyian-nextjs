@@ -5,6 +5,29 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [6.7.0] - 2026-12-23
+
+### Added
+
+-   "Stop all motion", a button at the foot of every page. The first visit follows the system setting, and a choice is remembered.
+-   A project's picture grows from its gallery card into its page.
+-   Buttons and project cards give under a press, and a soft light follows the pointer over a card.
+-   Slow stars behind the home page, and snow from 1 December to 6 January. It keeps clear of the page's text, and stops with "Stop all motion".
+
+### Changed
+
+-   The menu's logos rise once and come to rest. They then cost nothing to draw.
+-   A new page starts at its top at once, instead of scrolling there.
+
+### Removed
+
+-   Looks Delivered is no longer in the gallery.
+
+### Fixed
+
+-   The 404 page no longer scrolls sideways on 320px-wide phones.
+-   Team photo placeholders stop shimmering behind photos that loaded early.
+
 ## [6.6.3] - 2026-12-23
 
 ### Changed

@@ -156,7 +156,7 @@ for (const width of [390, 768, 1280]) {
 
 test('no page scrolls sideways on a 320px screen', async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 700 });
-    for (const { path } of PAGES) {
+    for (const path of [...PAGES.map((page) => page.path), '/does-not-exist']) {
         await page.goto(path);
         // Measured on the body too, because Chromium lets the page grow when content is wider.
         const width = await page.evaluate(() =>

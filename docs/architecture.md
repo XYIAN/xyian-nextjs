@@ -8,6 +8,7 @@ can check have a test or a lint rule, named beside them; the rest are for review
 ```
 src/app/          Routes. They pick content and pass it to components.
 src/components/   UI shared by more than one route.
+src/effects/      Motion that knows nothing about this site. See its README.
 src/lib/          Logic with no JSX: filtering, cart maths, metadata, the checkout client.
 src/constants/    Content: projects, team, copy, policies, products.
 src/styles/       Look: base (sizes), themes (colour), components (layout). See its README.

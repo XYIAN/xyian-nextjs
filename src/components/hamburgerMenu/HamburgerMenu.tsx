@@ -2,8 +2,8 @@
 import { Button } from 'primereact/button';
 import { Sidebar } from 'primereact/sidebar';
 import { useState } from 'react';
-import SVGBackground from '../backgrounds/svg/SVGBackground';
 import { HamburgerMenuList } from './HamburgerMenuList';
+import { MenuBackground } from './MenuBackground';
 
 export const HamburgerMenu = () => {
     const [visible, setVisible] = useState(false);
@@ -31,7 +31,7 @@ export const HamburgerMenu = () => {
                     />
                 }
             >
-                <SVGBackground />
+                <MenuBackground />
                 <HamburgerMenuList closeMenu={closeMenu} />
             </Sidebar>
         </>

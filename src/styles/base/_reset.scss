@@ -1,3 +1,5 @@
+@use '../../effects/motion';
+
 // Performance-optimized CSS Reset with accessibility improvements
 
 *,
@@ -9,7 +11,6 @@
 html {
     line-height: 1.15;
     -webkit-text-size-adjust: 100%;
-    scroll-behavior: smooth;
     color-scheme: dark;
     // Performance optimization
     text-rendering: optimizeLegibility;
@@ -207,16 +208,20 @@ template {
     );
 }
 
-// Performance optimizations for animations
-@media (prefers-reduced-motion: reduce) {
-    *,
-    *::before,
-    *::after {
+// Motion off: everything jumps to where it was going.
+*,
+*::before,
+*::after {
+    @include motion.still {
         animation-duration: 0.01ms !important;
         animation-iteration-count: 1 !important;
         transition-duration: 0.01ms !important;
         scroll-behavior: auto !important;
     }
+}
+
+:root[data-motion='full'] {
+    scroll-behavior: smooth;
 }
 
 // Focus management for accessibility

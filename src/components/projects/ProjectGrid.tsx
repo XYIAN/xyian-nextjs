@@ -1,12 +1,13 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { PROJECT_LIST } from '@/constants/projectList';
 import ProjectCard from './ProjectCard';
 import { Dropdown } from 'primereact/dropdown';
 import { InputText } from 'primereact/inputtext';
 import { Button } from 'primereact/button';
 import { Panel, PanelHeaderTemplateOptions } from 'primereact/panel';
+import { pointerLight } from '@/effects/pointerLight';
 import { CATEGORY_LABEL, STATUS_LABEL, filterProjects } from '@/lib/projects';
 import { ProjectModel } from '@/types';
 
@@ -27,6 +28,9 @@ const ProjectGrid = () => {
         null
     );
     const [status, setStatus] = useState<ProjectModel['status'] | null>(null);
+
+    const gallery = useRef<HTMLDivElement>(null);
+    useEffect(() => pointerLight(gallery.current!, '.project-card'), []);
 
     // Derived state: computed during render, no effect needed.
     const filteredProjects = useMemo(
@@ -50,7 +54,7 @@ const ProjectGrid = () => {
     );
 
     return (
-        <div className='project-gallery fade-in-up'>
+        <div ref={gallery} className='project-gallery fade-in-up'>
             <header className='text-center mb-6'>
                 <h1 className='text-4xl font-bold text-white mb-3'>
                     Our Projects

@@ -1,0 +1,31 @@
+// A picture that travels between pages. Give both pictures the same React <ViewTransition name>, and
+// `share='fx-travel'`. The browser draws the journey, so this only sets its pace.
+
+::view-transition {
+    // Clicks work while it runs.
+    pointer-events: none;
+}
+
+::view-transition-group(.fx-travel) {
+    animation-duration: 0.45s;
+    animation-timing-function: cubic-bezier(0.2, 0, 0, 1);
+}
+
+// These parts belong to the page as a whole, so a rule for every element does not reach them.
+:root[data-motion='still'] {
+    &::view-transition-group(*),
+    &::view-transition-old(*),
+    &::view-transition-new(*) {
+        animation: none !important;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    :root:not([data-motion='full']) {
+        &::view-transition-group(*),
+        &::view-transition-old(*),
+        &::view-transition-new(*) {
+            animation: none !important;
+        }
+    }
+}

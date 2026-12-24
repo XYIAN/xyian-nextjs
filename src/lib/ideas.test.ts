@@ -24,9 +24,9 @@ describe('matchProjects', () => {
     });
 
     it('puts the project that shows the most pieces first and says which', () => {
-        expect(titles('bookings', 'payments', 'blog')[0]).toBe('Looks Delivered');
-        const [best] = matchProjects(PROJECT_LIST, pieces('bookings', 'payments'));
-        expect(best.shared.map(({ id }) => id)).toEqual(['bookings', 'payments']);
+        expect(titles('gallery', 'payments', 'community')[0]).toBe('XYIAN Photography');
+        const [best] = matchProjects(PROJECT_LIST, pieces('payments', 'gallery'));
+        expect(best.shared.map(({ id }) => id)).toEqual(['payments', 'gallery']);
     });
 });
 

@@ -39,4 +39,14 @@ describe('PersonDisplay', () => {
         expect(screen.getByRole('img', { name: 'Ada Lovelace' })).toHaveTextContent('A');
         vi.restoreAllMocks();
     });
+
+    it('drops the skeleton when the image loaded before React was ready to hear about it', () => {
+        vi.spyOn(HTMLImageElement.prototype, 'complete', 'get').mockReturnValue(true);
+        vi.spyOn(HTMLImageElement.prototype, 'naturalWidth', 'get').mockReturnValue(640);
+        const { container } = render(<PersonDisplay memberDetails={member} />);
+
+        expect(container.querySelector('.p-skeleton')).not.toBeInTheDocument();
+        expect(screen.getByAltText('Headshot of Ada Lovelace')).toBeVisible();
+        vi.restoreAllMocks();
+    });
 });

@@ -8,7 +8,6 @@
 .transparentWhite {
     color: var(--color-on-control) !important;
     background-color: var(--color-control-soft) !important;
-    transition: background-color 0.3s ease; // Smooth transition effect
     &:hover {
         background-color: var(--color-control) !important;
     }

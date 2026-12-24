@@ -1,5 +1,7 @@
 // Slide-out menu and the button that opens it.
 
+@use '../../effects/settle';
+
 .menu-button {
     position: fixed;
     top: 2rem;
@@ -12,4 +14,37 @@
 .menu-close {
     z-index: 999;
     color: var(--color-text);
+}
+
+// The logos behind the menu links, far to near.
+.menu-logos {
+    @include settle.settle-scene;
+
+    img {
+        @include settle.settle-item;
+    }
+
+    //    x     y    size   turn    delay time
+    $logos: (
+        (78%, 12%, 15rem, 24deg, 0s, 3.6s),
+        (12%, 62%, 18rem, -38deg, 0.2s, 3.8s),
+        (88%, 88%, 16rem, 160deg, 0.4s, 3.6s),
+        (22%, 16%, 7rem, -14deg, 0.3s, 3s),
+        (72%, 72%, 9rem, 32deg, 0.5s, 3.2s),
+        (30%, 90%, 6rem, -70deg, 0.7s, 3s),
+        (92%, 58%, 4rem, 110deg, 0.9s, 2.8s)
+    );
+
+    @each $x, $y, $size, $turn, $delay, $time in $logos {
+        $i: index($logos, ($x, $y, $size, $turn, $delay, $time));
+
+        img:nth-child(#{$i}) {
+            --fx-x: #{$x};
+            --fx-y: #{$y};
+            --fx-size: #{$size};
+            --fx-turn: #{$turn};
+            --fx-delay: #{$delay};
+            --fx-time: #{$time};
+        }
+    }
 }

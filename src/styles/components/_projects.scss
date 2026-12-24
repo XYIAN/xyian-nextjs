@@ -1,3 +1,7 @@
+@use '../../effects/motion';
+@use '../../effects/pointer-light';
+@use '../../effects/press';
+
 // Project gallery: list page, cards, and project detail page.
 
 .project-gallery__intro {
@@ -37,16 +41,26 @@
     border-radius: 12px;
     overflow: hidden;
     backdrop-filter: blur(10px);
-    transition:
-        transform 0.3s cubic-bezier(0.4, 0, 0.2, 1),
-        box-shadow 0.3s cubic-bezier(0.4, 0, 0.2, 1),
-        border-color 0.3s ease;
+    --fx-light: var(--color-light);
+    @include pointer-light.pointer-light;
+    @include press.press(
+        (
+            transform 0.3s cubic-bezier(0.4, 0, 0.2, 1),
+            box-shadow 0.3s cubic-bezier(0.4, 0, 0.2, 1),
+            border-color 0.3s ease
+        ),
+        0.985
+    );
 
     &:hover,
     &:focus-visible {
         transform: translateY(-8px) scale(1.02);
         box-shadow: 0 25px 50px -12px var(--color-shadow);
         border-color: var(--color-primary-ring);
+
+        @include motion.still {
+            transform: none;
+        }
     }
 
     &:focus-visible {
@@ -62,9 +76,11 @@
         justify-content: center;
         padding: 1rem;
 
+        // Square, like the one on the project's page, so the two match while one grows into the other.
         img {
-            width: 100%;
+            width: auto;
             height: 100%;
+            aspect-ratio: 1;
             object-fit: contain;
         }
     }
@@ -202,6 +218,10 @@
 // Entrance animation (replaces the old JS "isVisible" timer)
 .fade-in-up {
     animation: fade-in-up 0.6s ease-out both;
+
+    @include motion.still {
+        animation: none;
+    }
 }
 
 @keyframes fade-in-up {
@@ -212,21 +232,6 @@
     to {
         opacity: 1;
         transform: none;
-    }
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .fade-in-up {
-        animation: none;
-    }
-
-    .project-card {
-        transition: none;
-
-        &:hover,
-        &:focus-visible {
-            transform: none;
-        }
     }
 }
 

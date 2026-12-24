@@ -3,6 +3,7 @@ import Image from 'next/image';
 import { pageMetadata } from '@/lib/metadata';
 import { MainLinks } from '@/components/links/MainLinks';
 import { LoginLink } from '@/components/links/LoginLink';
+import Sky from '@/components/Sky';
 import { SITE } from '@/constants/site';
 
 export const metadata: Metadata = pageMetadata({ path: '/' });
@@ -12,6 +13,7 @@ const BOTTOM_PADDING = 'pb-4';
 export default function Home() {
     return (
         <main>
+            <Sky />
             <div
                 className='home-intro flex flex-column justify-content-center text-center align-items-center gap-3 px-5'
             >

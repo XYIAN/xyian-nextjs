@@ -9,7 +9,9 @@ import 'primereact/resources/primereact.min.css';
 import '@fortawesome/fontawesome-free/css/all.min.css';
 import 'primereact/resources/themes/md-dark-indigo/theme.css';
 import { AppChrome } from '@/components/AppChrome';
+import { SiteFooter } from '@/components/SiteFooter';
 import { SITE } from '@/constants/site';
+import { MOTION_SCRIPT } from '@/effects/motion';
 
 const inter = Inter({ subsets: ['latin'] });
 
@@ -36,7 +38,12 @@ export default function RootLayout({
     children: React.ReactNode;
 }) {
     return (
-        <html lang='en'>
+        // data-scroll-behavior: a new page starts at its top at once, not after a smooth scroll.
+        // The script below sets data-motion before React starts, so React must not mind the difference.
+        <html lang='en' data-scroll-behavior='smooth' suppressHydrationWarning>
+            <head>
+                <script dangerouslySetInnerHTML={{ __html: MOTION_SCRIPT }} />
+            </head>
             <body className={inter.className}>
                 <PrimeReactProvider
                     value={{
@@ -46,6 +53,7 @@ export default function RootLayout({
                 >
                     <AppChrome />
                     {children}
+                    <SiteFooter />
                 </PrimeReactProvider>
                 {/* Google Analytics 4 */}
                 <Script

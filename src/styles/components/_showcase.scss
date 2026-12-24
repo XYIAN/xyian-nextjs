@@ -1,3 +1,6 @@
+@use '../../effects/motion';
+@use '../../effects/press';
+
 // "Build your idea": pieces to pick, and the sketch that grows from them.
 
 .idea-page {
@@ -269,6 +272,8 @@
 }
 
 .idea-send {
+    @include press.press;
+
     display: flex;
     align-items: center;
     justify-content: center;
@@ -281,13 +286,15 @@
     border-radius: 8px;
 }
 
-@media (prefers-reduced-motion: reduce) {
-    .idea-sketch__block {
+.idea-sketch__block {
+    @include motion.still {
         animation: none;
     }
+}
 
-    .idea-piece,
-    .idea-piece:has(:checked) {
+.idea-piece,
+.idea-piece:has(:checked) {
+    @include motion.still {
         transition: none;
         transform: none;
     }

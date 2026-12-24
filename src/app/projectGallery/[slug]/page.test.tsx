@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
+import { getProjectBySlug } from '@/lib/projects';
 import ProjectPage, { generateMetadata, generateStaticParams } from './page';
 
 vi.mock('next/navigation', () => ({
@@ -35,9 +36,16 @@ describe('project detail page', () => {
         );
         unmount();
 
-        render(await ProjectPage(params('looks-delivered')));
-        expect(screen.getByRole('heading', { level: 1, name: 'Looks Delivered' })).toBeInTheDocument();
-        expect(screen.queryByRole('link', { name: /Visit site/ })).not.toBeInTheDocument();
+        const project = getProjectBySlug('company-site')!;
+        const { url } = project;
+        project.url = undefined;
+        try {
+            render(await ProjectPage(params('company-site')));
+            expect(screen.getByRole('heading', { level: 1, name: 'Company Site' })).toBeInTheDocument();
+            expect(screen.queryByRole('link', { name: /Visit site/ })).not.toBeInTheDocument();
+        } finally {
+            project.url = url;
+        }
     });
 
     it('sets per-project metadata', async () => {
@@ -52,6 +60,7 @@ describe('project detail page', () => {
     });
 
     it('404s for an unknown project', async () => {
+        await expect(ProjectPage(params('looks-delivered'))).rejects.toThrow('NEXT_NOT_FOUND');
         await expect(ProjectPage(params('nope'))).rejects.toThrow('NEXT_NOT_FOUND');
         await expect(generateMetadata(params('nope'))).resolves.toEqual({});
     });

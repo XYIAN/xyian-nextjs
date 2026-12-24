@@ -106,22 +106,26 @@ const IdeaBoard = ({ start }: { start: readonly IdeaPiece[] }) => {
                     <p role='status'>
                         {picked.length === 0
                             ? 'Nothing here yet. Pick a piece to start.'
-                            : `${names(picked)}. ${matches.length} ${matches.length === 1 ? 'project' : 'projects'} like it.`}
+                            : `${names(picked)}. ${matches.length || 'No'} ${matches.length === 1 ? 'project' : 'projects'} like it${matches.length ? '' : ' yet'}.`}
                     </p>
 
                     {picked.length > 0 && (
                         <>
-                            <h3>Projects like it</h3>
-                            <ul className='idea-matches'>
-                                {matches.map(({ project, shared }) => (
-                                    <li key={project.id}>
-                                        <Link href={projectHref(project)}>{project.title}</Link>
-                                        <span>
-                                            {names(shared)} · {STATUS_LABEL[project.status]}
-                                        </span>
-                                    </li>
-                                ))}
-                            </ul>
+                            {matches.length > 0 && (
+                                <>
+                                    <h3>Projects like it</h3>
+                                    <ul className='idea-matches'>
+                                        {matches.map(({ project, shared }) => (
+                                            <li key={project.id}>
+                                                <Link href={projectHref(project)}>{project.title}</Link>
+                                                <span>
+                                                    {names(shared)} · {STATUS_LABEL[project.status]}
+                                                </span>
+                                            </li>
+                                        ))}
+                                    </ul>
+                                </>
+                            )}
                             <a className='idea-send' href={ideaEmail(picked)}>
                                 <i className='pi pi-envelope' aria-hidden='true' />
                                 Email us this idea
