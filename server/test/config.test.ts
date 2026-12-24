@@ -80,7 +80,12 @@ describe('loadConfig', () => {
         ],
         [
             'a localhost SITE_URL in production',
-            { ...base, NODE_ENV: 'production', STRIPE_WEBHOOK_SECRET: 'whsec_abc', TRUST_PROXY_HOPS: '1', SITE_URL: 'http://localhost:3003' },
+            { ...base, NODE_ENV: 'production', STRIPE_WEBHOOK_SECRET: 'whsec_abc', TRUST_PROXY_HOPS: '1', SITE_URL: 'https://localhost:3003' },
+            /SITE_URL/,
+        ],
+        [
+            'a SITE_URL without https in production',
+            { ...base, NODE_ENV: 'production', STRIPE_WEBHOOK_SECRET: 'whsec_abc', TRUST_PROXY_HOPS: '1', SITE_URL: 'http://192.168.1.5' },
             /SITE_URL/,
         ],
         ['a CORS origin with a path', { ...base, CORS_ORIGINS: 'https://xyian.com/store' }, /bare origin/],

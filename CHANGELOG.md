@@ -13,6 +13,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 -   Project pages say when a project is older than XYIAN, which was founded in 2024.
 -   Checkout server: the Stripe payment page offers cards, with Apple Pay first on devices that have it, not every method the Stripe dashboard has on.
 
+### Fixed
+
+-   Team photos fall back to an initial even when they fail before the page is ready.
+-   The checkout server refuses a `SITE_URL` without https in production.
+
 ## [6.6.2] - 2026-12-23
 
 ### Fixed

@@ -21,22 +21,22 @@ const revealOnKeyboardFocus = ({ currentTarget }: FocusEvent<HTMLInputElement>) 
 };
 
 const CopyLink = ({ href }: { href: string }) => {
-    // Remembers which idea the message is about, so it goes away when the idea changes.
-    const [result, setResult] = useState<{ href: string; message: string }>();
+    const [message, setMessage] = useState('');
 
     const copy = async () => {
-        const address = new URL(href, window.location.origin).toString();
-        const message = await navigator.clipboard.writeText(address).then(
-            () => 'Link copied.',
-            () => 'Could not copy. The link is in your address bar.'
-        );
-        setResult({ href, message });
+        try {
+            // Throws at once on plain http, where the browser has no clipboard.
+            await navigator.clipboard.writeText(new URL(href, window.location.origin).toString());
+            setMessage('Link copied.');
+        } catch {
+            setMessage('Could not copy. The link is in your address bar.');
+        }
     };
 
     return (
         <div className='idea-copy'>
             <Button type='button' label='Copy link' icon='pi pi-link' text onClick={copy} />
-            <span aria-live='polite'>{result?.href === href && result.message}</span>
+            <span aria-live='polite'>{message}</span>
         </div>
     );
 };
@@ -126,7 +126,8 @@ const IdeaBoard = ({ start }: { start: readonly IdeaPiece[] }) => {
                                 <i className='pi pi-envelope' aria-hidden='true' />
                                 Email us this idea
                             </a>
-                            <CopyLink href={ideaHref(picked)} />
+                            {/* A new idea starts without the last one's message. */}
+                            <CopyLink key={ideaHref(picked)} href={ideaHref(picked)} />
                         </>
                     )}
                 </section>
@@ -137,9 +138,16 @@ const IdeaBoard = ({ start }: { start: readonly IdeaPiece[] }) => {
 
 const IdeaFromAddress = () => <IdeaBoard start={piecesFromParams(useSearchParams(), IDEA_PIECES)} />;
 
-// The page is built ahead of time, before any address is known, so it starts with an empty board.
+// The page is built ahead of time, before any address is known. Until the real board is ready, an empty one
+// holds its place; it is inert, because picks and focus there would be lost.
 const IdeaBuilder = () => (
-    <Suspense fallback={<IdeaBoard start={[]} />}>
+    <Suspense
+        fallback={
+            <div inert>
+                <IdeaBoard start={[]} />
+            </div>
+        }
+    >
         <IdeaFromAddress />
     </Suspense>
 );

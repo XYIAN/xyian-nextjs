@@ -79,11 +79,11 @@ const EnvSchema = z
                 message: 'required in production: orders are fulfilled from verified webhooks',
             });
         }
-        if (env.NODE_ENV === 'production' && local) {
+        if (env.NODE_ENV === 'production' && (local || !env.SITE_URL.startsWith('https:'))) {
             ctx.addIssue({
                 code: 'custom',
                 path: ['SITE_URL'],
-                message: 'must be the public site in production: customers return there after paying',
+                message: 'must be the public https site in production: customers return there after paying',
             });
         }
         if (env.NODE_ENV === 'production' && env.TRUST_PROXY_HOPS === undefined) {
