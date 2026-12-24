@@ -149,3 +149,15 @@ for (const width of [390, 768, 1280]) {
         await expect(page).toHaveURL('/team');
     });
 }
+
+test('no page scrolls sideways on a 320px screen', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 700 });
+    for (const { path } of PAGES) {
+        await page.goto(path);
+        // Measured on the body too, because Chromium lets the page grow when content is wider.
+        const width = await page.evaluate(() =>
+            Math.max(document.documentElement.scrollWidth, document.body.scrollWidth)
+        );
+        expect.soft(width, path).toBeLessThanOrEqual(320);
+    }
+});
