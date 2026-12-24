@@ -127,26 +127,6 @@ export const PROJECT_LIST: ProjectModel[] = [
         year: 2024,
     },
     {
-        id: 2,
-        title: 'Looks Delivered',
-        description:
-            'Business Portfolio and Booking system for a mobile salon business.',
-        longDetails:
-            'A comprehensive booking and portfolio system for a mobile salon business. Features appointment scheduling, service catalog, customer management, and payment processing. Designed to streamline operations and enhance customer experience.',
-        imgSrc: '/svg-logos/XYIAN_g5.svg',
-        technologies: ['React', 'Node.js', 'Express', 'MongoDB', 'Stripe'],
-        features: [
-            'Appointment Booking',
-            'Service Catalog',
-            'Customer Portal',
-            'Payment Processing',
-            'Admin Dashboard',
-        ],
-        category: 'business',
-        status: 'completed',
-        year: 2023,
-    },
-    {
         id: 3,
         title: 'Personal Portfolio',
         description:

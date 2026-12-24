@@ -23,10 +23,12 @@ for (const width of [320, 390, 768, 1280]) {
         await expect(status).toHaveText('Nothing here yet. Pick a piece to start.');
 
         await page.getByRole('checkbox', { name: /^Bookings/ }).check();
+        await expect(status).toHaveText('Bookings. No projects like it yet.');
+        await expect(page.getByRole('heading', { name: 'Projects like it' })).toBeHidden();
         await page.getByRole('checkbox', { name: /^Payments/ }).check();
-        await expect(status).toContainText('Bookings, Payments. 2 projects like it.');
+        await expect(status).toHaveText('Bookings, Payments. 1 project like it.');
         await expect(page.locator('.idea-matches li').first()).toHaveText(
-            /Looks Delivered\s*Bookings, Payments · Completed/
+            /XYIAN Photography\s*Payments · Coming Soon/i
         );
         await expect(page.locator('.idea-sketch__block')).toHaveText(['Bookings', 'Payments']);
         await expect(page.locator('.idea-sketch__block i').last()).toBeVisible();

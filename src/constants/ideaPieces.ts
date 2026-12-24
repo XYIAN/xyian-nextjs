@@ -5,7 +5,7 @@ export interface IdeaPiece {
     hint: string;
     /** PrimeIcons class. */
     icon: string;
-    /** Features in PROJECT_LIST that show this piece. A test checks that each one exists. */
+    /** Features in PROJECT_LIST that show this piece. A test checks that each one exists. Empty when none does. */
     features: string[];
 }
 
@@ -16,14 +16,14 @@ export const IDEA_PIECES: IdeaPiece[] = [
         label: 'Bookings',
         hint: 'People pick a time',
         icon: 'pi-calendar',
-        features: ['Appointment Booking'],
+        features: [],
     },
     {
         id: 'payments',
         label: 'Payments',
         hint: 'People pay online',
         icon: 'pi-credit-card',
-        features: ['Payment Processing', 'E-commerce', 'Print Sales'],
+        features: ['E-commerce', 'Print Sales'],
     },
     {
         id: 'gallery',
@@ -37,7 +37,7 @@ export const IDEA_PIECES: IdeaPiece[] = [
         label: 'Customer accounts',
         hint: 'Each person sees their own things',
         icon: 'pi-user',
-        features: ['Customer Portal', 'Client Galleries'],
+        features: ['Client Galleries'],
     },
     {
         id: 'blog',
