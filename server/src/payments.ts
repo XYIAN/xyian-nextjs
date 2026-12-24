@@ -56,9 +56,10 @@ export function createStripePayments(options: {
             const session = await stripe.checkout.sessions.create(
                 {
                     mode: 'payment',
-                    // The only method we have tested. Without this, the page offers all that the Stripe dashboard has on.
+                    // Cards, with Apple Pay shown first on devices that have it. Without this, the page offers every
+                    // method the Stripe dashboard has on.
                     allowed_payment_method_types: ['card'],
-                    // Link comes with cards unless turned off. Apple Pay does too, but only the dashboard can turn it off.
+                    // Link comes with cards unless turned off.
                     wallet_options: { link: { display: 'never' } },
                     success_url: `${successUrl}?session_id={CHECKOUT_SESSION_ID}`,
                     cancel_url: cancelUrl,
