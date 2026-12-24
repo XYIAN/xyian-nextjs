@@ -1,0 +1,35 @@
+// Pictures that float up from below, turn a little, and come to rest as a finished scene.
+// Only transform moves, so the browser draws each picture once and slides it.
+//
+// Each item sets where it ends: --fx-x, --fx-y (its centre), --fx-size, --fx-turn, and how it gets
+// there: --fx-delay, --fx-time. Keep delay + time under 5 seconds.
+@use 'motion';
+
+@mixin settle-scene {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    contain: strict;
+    pointer-events: none;
+}
+
+@mixin settle-item {
+    position: absolute;
+    left: calc(var(--fx-x) - var(--fx-size) / 2);
+    top: calc(var(--fx-y) - var(--fx-size) / 2);
+    width: var(--fx-size);
+    height: auto;
+    transform: rotate(var(--fx-turn));
+    // Fast at first, then a long, soft arrival.
+    animation: fx-settle var(--fx-time) cubic-bezier(0.16, 1, 0.3, 1) var(--fx-delay) backwards;
+
+    @include motion.still {
+        animation: none;
+    }
+}
+
+@keyframes fx-settle {
+    from {
+        transform: translateY(110vh) rotate(calc(var(--fx-turn) - 120deg));
+    }
+}
