@@ -63,6 +63,10 @@ test('the store stays closed unless the build switches it on', async ({ page }) 
     expect((await page.goto('/store/confirmation'))?.status()).toBe(404);
 });
 
+test('the showcase prototype is missing unless the build switches it on', async ({ page }) => {
+    expect((await page.goto('/showcase'))?.status()).toBe(404);
+});
+
 test('unknown routes and unknown projects return 404', async ({ page }) => {
     expect((await page.goto('/does-not-exist'))?.status()).toBe(404);
     await expect(page.getByRole('heading', { name: /404 Page Not Found/ })).toBeVisible();
@@ -149,3 +153,38 @@ for (const width of [390, 768, 1280]) {
         await expect(page).toHaveURL('/team');
     });
 }
+
+test('no page scrolls sideways on a 320px screen', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 700 });
+    for (const { path } of PAGES) {
+        await page.goto(path);
+        // Measured on the body too, because Chromium lets the page grow when content is wider.
+        const width = await page.evaluate(() =>
+            Math.max(document.documentElement.scrollWidth, document.body.scrollWidth)
+        );
+        expect.soft(width, path).toBeLessThanOrEqual(320);
+    }
+});
+
+test('pages load pictures only from this site', async ({ page }) => {
+    const pictures: string[] = [];
+    page.on('request', (request) => {
+        if (request.resourceType() === 'image' && !isThirdPartyNoise(request.url())) pictures.push(request.url());
+    });
+    for (const path of ['/team', '/about']) {
+        await page.goto(path);
+        await page.waitForLoadState('networkidle');
+    }
+    const origin = new URL(page.url()).origin;
+    expect(pictures.length).toBeGreaterThan(0);
+    expect(pictures.filter((url) => !url.startsWith(origin) && !url.startsWith('data:'))).toEqual([]);
+});
+
+test('a team photo opens larger', async ({ page }) => {
+    await page.goto('/team');
+    const photo = page.getByAltText('Headshot of Kyle Dilbeck');
+    await expect.poll(() => photo.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(200);
+    await page.getByRole('button', { name: /zoom|preview/i }).nth(1).click();
+    const large = page.locator('.p-image-preview');
+    await expect.poll(() => large.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(900);
+});

@@ -25,7 +25,8 @@
         text-align: center;
         text-decoration: none;
         color: var(--color-social);
-        margin: 0 30px;
+        // Shrinks on very narrow phones so three links fit 320px.
+        margin: 0 min(30px, 8vw);
         transition: 0.5s;
     }
     .iconLogoSizes {

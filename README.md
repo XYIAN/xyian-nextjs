@@ -67,12 +67,13 @@ npm run dev        # http://localhost:3003
 | `npm run lint` | ESLint (Next.js core-web-vitals + TypeScript rules) |
 | `npm run typecheck` | `tsc --noEmit` |
 | `npm test` / `npm run test:coverage` | Vitest unit tests (with coverage) |
-| `npm run test:e2e:store` | Builds with the store switched on, then runs its Playwright tests against the checkout server |
-| `npm run test:e2e` | Playwright against the production build (run `npm run build` first) |
+| `npm run test:e2e:store` | Builds with the store and the showcase prototype switched on, then runs their Playwright tests against the checkout server |
+| `npm run test:e2e` | Playwright in Chromium, desktop and mobile, against the production build (run `npm run build` first) |
+| `npm run test:e2e:browsers` | The same tests in Firefox and WebKit, Safari's engine (needs `npx playwright install firefox webkit`) |
 
 ## Quality gates
 
-Every pull request runs [`ci.yml`](.github/workflows/ci.yml): `npm audit` (production deps, high and above), lint, typecheck, unit tests with coverage, a production build, then Playwright on desktop and mobile viewports against that build. The Playwright run checks status codes, titles, console and CSP errors, axe accessibility, navigation, 404s, security headers and the sitemap. Actions are pinned to commit SHAs and the workflow token is read-only. Netlify deploy previews are off, so changes are checked against a local production build. CodeQL scans run on GitHub's default setup.
+Every pull request runs [`ci.yml`](.github/workflows/ci.yml): `npm audit` (production deps, high and above), lint, typecheck, unit tests with coverage, a production build, then Playwright against that build in Chromium (desktop and mobile), Firefox and WebKit. The Playwright run checks status codes, titles, console and CSP errors, axe accessibility, navigation, 404s, security headers and the sitemap. Actions are pinned to commit SHAs and the workflow token is read-only. Netlify deploy previews are off, so changes are checked against a local production build. CodeQL scans run on GitHub's default setup.
 
 ## How work moves
 
@@ -106,7 +107,7 @@ PAYMENTS_PROVIDER=fake npm run dev --prefix server              # or a Stripe te
 NEXT_PUBLIC_CHECKOUT_API_URL=http://localhost:3001 npm run dev  # http://localhost:3003/store
 ```
 
-Before it can sell anything it still needs: real products (sizes, stock, photos), shipping address collection, sales tax, returns and shipping policies, order fulfilment from the webhook, a host for `server/`, and a live Stripe account.
+What it still needs before it can sell anything is in [`docs/store-launch.md`](docs/store-launch.md), with a [hosting comparison](docs/checkout-hosting.md) for the checkout server.
 
 ## License
 
