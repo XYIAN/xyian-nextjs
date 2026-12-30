@@ -9,6 +9,22 @@ const openShowcase = async (page: Page, address = '/showcase') => {
     await expect(page.locator('[inert] .idea')).toHaveCount(0);
 };
 
+/** The first question's answers, the main part each one inks, and what the status line then says. */
+const KINDS = [
+    { answer: /^Ask about my work/, kind: 'website', part: 'enquiry', says: 'A business website. The enquiry form is inked in.' },
+    { answer: /^Pick a time/, kind: 'booking', part: 'time-picker', says: 'A booking site. The time picker is inked in.' },
+    { answer: /^Buy something/, kind: 'shop', part: 'basket', says: 'An online shop. The basket is inked in.' },
+    { answer: /^Check on their work/, kind: 'dashboard', part: 'work-queue', says: 'A web app or dashboard. The work queue is inked in.' },
+] as const;
+const [WEBSITE, BOOKING, SHOP] = KINDS;
+
+const axeViolations = async (page: Page) => {
+    const { violations } = await new AxeBuilder({ page })
+        .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'])
+        .analyze();
+    return violations.map((v) => `${v.id}: ${v.nodes.length} node(s)`);
+};
+
 test.beforeEach(async ({ page }) => {
     await page.route(/googletagmanager\.com|google-analytics\.com/, (route) =>
         route.fulfill({ status: 204, body: '' })
@@ -20,7 +36,7 @@ for (const width of [320, 390, 768, 1280]) {
     test(`an idea can be built, sent and cleared (${width}px)`, async ({ page }) => {
         await page.setViewportSize({ width, height: 900 });
         const status = page.getByRole('status');
-        await expect(status).toHaveText('Nothing here yet. Pick a piece to start.');
+        await expect(status).toHaveText('Nothing here yet. Answer the question to start.');
 
         await page.getByRole('checkbox', { name: /^Bookings/ }).check();
         await expect(status).toHaveText('Bookings. No projects like it yet.');
@@ -37,16 +53,117 @@ for (const width of [320, 390, 768, 1280]) {
             /^mailto:support@xyian\.com\?.*Bookings.*Payments/
         );
 
-        const { violations } = await new AxeBuilder({ page })
-            .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'])
-            .analyze();
-        expect(violations.map((v) => `${v.id}: ${v.nodes.length} node(s)`)).toEqual([]);
+        expect(await axeViolations(page)).toEqual([]);
         expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
 
         await page.getByRole('button', { name: 'Start over' }).click();
         await expect(status).toContainText('Nothing here yet');
     });
 }
+
+for (const width of [390, 768, 1280]) {
+    test(`each answer inks the main part of its kind (${width}px)`, async ({ page }) => {
+        await page.setViewportSize({ width, height: 900 });
+        const sketch = page.locator('.idea-sketch');
+        await expect(sketch).toHaveAttribute('data-stage', 'blueprint');
+        await expect(sketch.locator('.idea-blueprint')).toBeInViewport({ ratio: 1 });
+        await expect(sketch.locator('[data-part]')).toHaveCount(0);
+
+        for (const { answer, kind, part, says } of KINDS) {
+            await page.getByRole('radio', { name: answer }).check();
+            // One part at a time: a new answer takes the last one's place.
+            await expect(sketch.locator('[data-part]')).toHaveAttribute('data-part', part);
+            await expect(sketch.locator('[data-part]')).toBeInViewport({ ratio: 1 });
+            await expect(sketch.locator('.idea-blueprint')).toHaveCount(0);
+            await expect(page.getByRole('status')).toHaveText(says);
+            await expect(page).toHaveURL(`/showcase?kind=${kind}`);
+        }
+
+        expect(await axeViolations(page)).toEqual([]);
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+    });
+}
+
+test('an answer can be given by touch', async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, hasTouch: true, viewport: { width: 390, height: 844 } });
+    const page = await context.newPage();
+    await openShowcase(page);
+    await page.getByRole('radio', { name: BOOKING.answer }).tap();
+    await expect(page.getByRole('radio', { name: BOOKING.answer })).toBeChecked();
+    await expect(page.locator(`.idea-sketch [data-part='${BOOKING.part}']`)).toBeInViewport({ ratio: 1 });
+    await expect(page.getByRole('status')).toHaveText(BOOKING.says);
+    await context.close();
+});
+
+test('the question works from the keyboard', async ({ page }) => {
+    await page.getByRole('radio', { name: WEBSITE.answer }).focus();
+    await page.keyboard.press('Space');
+    await expect(page.getByRole('status')).toHaveText(WEBSITE.says);
+
+    // Arrow keys move through the answers, and the mockup follows.
+    await page.keyboard.press('ArrowDown');
+    const next = page.getByRole('radio', { name: BOOKING.answer });
+    await expect(next).toBeFocused();
+    await expect(next).toBeChecked();
+    await expect(page.getByRole('status')).toHaveText(BOOKING.says);
+    await expect(page.locator('.idea-sketch [data-part]')).toHaveAttribute('data-part', BOOKING.part);
+
+    // The chosen answer shows a tick, and the focused one an outline.
+    const tile = page.locator('.idea-choice').filter({ has: next });
+    expect(
+        await tile.evaluate((el) => [getComputedStyle(el, '::after').content, getComputedStyle(el).outlineStyle])
+    ).toEqual([expect.stringContaining('✓'), 'solid']);
+});
+
+test('a part inks in, and is simply there when the visitor asked for less motion', async ({ page }) => {
+    const shapes = async () => {
+        await openShowcase(page);
+        await page.getByRole('radio', { name: SHOP.answer }).check();
+        return page
+            .locator('.idea-sketch [data-part] > *')
+            .evaluateAll((all) =>
+                [...new Set(all.map((el) => `${getComputedStyle(el).animationName} ${getComputedStyle(el).opacity}`))]
+            );
+    };
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    expect(await shapes()).toEqual(['none 1']);
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    expect((await shapes()).every((shape) => shape.startsWith('fx-ink '))).toBe(true);
+    // It comes to rest: nothing is left moving.
+    await expect
+        .poll(() => page.evaluate(() => document.getAnimations().filter((a) => a.playState === 'running').length))
+        .toBe(0);
+});
+
+test('a link brings back the same mockup, and an answer it does not know is ignored', async ({ page }) => {
+    await openShowcase(page, `/showcase?kind=${SHOP.kind}&with=blog`);
+    await expect(page.getByRole('radio', { name: SHOP.answer })).toBeChecked();
+    await expect(page.locator('.idea-sketch [data-part]')).toHaveAttribute('data-part', SHOP.part);
+    await expect(page.getByRole('status')).toContainText(`${SHOP.says} Blog.`);
+
+    await openShowcase(page, '/showcase?kind=nope&with=blog');
+    await expect(page.getByRole('radio', { checked: true })).toHaveCount(0);
+    await expect(page.locator('.idea-sketch')).toHaveAttribute('data-stage', 'blueprint');
+    await expect(page.getByRole('status')).toContainText('Blog.');
+    await page.getByRole('radio', { name: BOOKING.answer }).check();
+    await expect(page).toHaveURL(`/showcase?kind=${BOOKING.kind}&with=blog`);
+});
+
+test('an answer alone can be sent and shared, and Start over clears it', async ({ page }) => {
+    await expect(page.getByRole('button', { name: 'Copy link' })).toBeHidden();
+    await page.getByRole('radio', { name: BOOKING.answer }).check();
+    await expect(page.getByRole('button', { name: 'Copy link' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Email us this idea' })).toHaveAttribute(
+        'href',
+        /^mailto:support@xyian\.com\?.*a%20booking%20site/
+    );
+
+    await page.getByRole('button', { name: 'Start over' }).click();
+    await expect(page).toHaveURL('/showcase');
+    await expect(page.getByRole('radio', { checked: true })).toHaveCount(0);
+    await expect(page.locator('.idea-sketch')).toHaveAttribute('data-stage', 'blueprint');
+    await expect(page.getByRole('status')).toContainText('Nothing here yet');
+});
 
 // Safari on a Mac skips checkboxes, buttons and links with Tab unless the visitor changes a setting.
 // Option+Tab reaches them by default.
@@ -69,9 +186,11 @@ test('it works from the keyboard', async ({ page, browserName }) => {
     ).toEqual([expect.stringContaining('✓'), 'solid']);
 });
 
-test('a surprise picks three pieces', async ({ page }) => {
+test('a surprise answers the question and picks three pieces', async ({ page }) => {
     await page.getByRole('button', { name: 'Surprise me' }).click();
     await expect(page.getByRole('checkbox', { checked: true })).toHaveCount(3);
+    await expect(page.getByRole('radio', { checked: true })).toHaveCount(1);
+    await expect(page.locator('.idea-sketch [data-part]')).toHaveCount(1);
 });
 
 test('pieces drop into place, unless the visitor asked for less motion', async ({ page }) => {
