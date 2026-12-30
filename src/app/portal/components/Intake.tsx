@@ -23,14 +23,15 @@ interface IntakeProps {
 const Intake = ({ intake, open = openBrowserStore }: IntakeProps) => {
     const { questions } = intake;
     const { record, said, setSaid, save } = usePortal(open);
-    // The question a client moved to. Before that, it is the first one without an answer.
-    const [moved, setMoved] = useState<string>();
+    // The question in view: the first one without an answer when the answers arrive, and after that only
+    // where the client goes. Saving an answer must not move the page by itself.
+    const [step, setStep] = useState<string>();
     // What is typed or picked, and for which question, until it is saved.
     const [draft, setDraft] = useState<{ question: string; value: string }>();
     const panel = useRef<HTMLElement>(null);
     const refocus = useRef(false);
 
-    const step = moved ?? (record && firstOpen(questions, record.answers));
+    if (record && step === undefined) setStep(firstOpen(questions, record.answers));
 
     // After a move the new question gets the keyboard, so nobody has to look for it. Not on arrival.
     useEffect(() => {
@@ -40,7 +41,7 @@ const Intake = ({ intake, open = openBrowserStore }: IntakeProps) => {
         (within?.querySelector<HTMLElement>(':checked') ?? within?.querySelector<HTMLElement>('input, textarea, h2'))?.focus();
     }, [step]);
 
-    if (!record) {
+    if (!record || step === undefined) {
         return (
             <section className='portal-intake' data-portal='intake'>
                 <p role='status'>{said || PORTAL_WORDS.loading}</p>
@@ -54,7 +55,7 @@ const Intake = ({ intake, open = openBrowserStore }: IntakeProps) => {
     const value = question && draft?.question === question.id ? draft.value : (kept ?? '');
 
     const go = (to: string) => {
-        setMoved(to);
+        setStep(to);
         setDraft(undefined);
         refocus.current = true;
     };

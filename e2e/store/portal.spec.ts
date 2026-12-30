@@ -202,10 +202,13 @@ test('nothing leaves the page, and no answer reaches the address or the title', 
     await page.waitForLoadState('networkidle');
     const requests: string[] = [];
     page.on('request', (request) => requests.push(`${request.method()} ${request.url()}`));
+    // What the page itself asked for. A download made in the page reads its own data, and Firefox
+    // fetches the site's icon again after a move between pages: neither is the page sending anything.
+    const sent = () => requests.filter((request) => !/ blob:|\/icon\.png\?/.test(request));
     const address = page.url();
 
     await answerAll(page);
-    expect(requests).toEqual([]);
+    expect(sent()).toEqual([]);
     expect(page.url()).toBe(address);
     expect(await page.title()).not.toContain(CLIENT.name);
 
@@ -220,8 +223,7 @@ test('nothing leaves the page, and no answer reaches the address or the title', 
     await expect(decision(page, ASKED.name)).toContainText('Example Bakery and Cafe');
     await Promise.all([page.waitForEvent('download'), button(page, 'Download as JSON').click()]);
 
-    // A download made in the page reads its own data; it asks no server for anything.
-    expect(requests.filter((request) => !/ blob:/.test(request))).toEqual([]);
+    expect(sent()).toEqual([]);
     expect(page.url()).toBe(decisions);
     expect(await page.title()).not.toMatch(/Example|Bakery/);
     for (const answer of Object.values(CLIENT)) {
