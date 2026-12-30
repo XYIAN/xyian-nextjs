@@ -3,6 +3,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { compile } from 'sass';
 import { describe, expect, it, test } from 'vitest';
+import { IDEA_QUESTIONS } from '@/constants/ideaQuestions';
 
 const SRC = join(__dirname, '..');
 const PALETTE = 'styles/themes/_palette.scss';
@@ -173,3 +174,44 @@ describe('text contrast (WCAG AA, 4.5:1)', () => {
         expect(contrast(text, ...layers)).toBeGreaterThanOrEqual(4.5);
     });
 });
+
+// The mockup on /showcase is drawn in one of four colour moods. Each mood has an ink and a window colour
+// of its own, and everything written in the window must be readable on it. The moods are read from the
+// question that offers them, so a fifth cannot be added without its colours being judged here.
+const MOODS = IDEA_QUESTIONS.find(({ id }) => id === 'mood')!.choices.map(({ id }) => id);
+
+describe('the colour moods', () => {
+    it('are the four the question offers', () => {
+        expect(MOODS).toHaveLength(4);
+    });
+
+    describe.each(MOODS)('%s', (mood) => {
+        const ink = `mood-${mood}`;
+        const window = `mood-${mood}-surface`;
+
+        test.each([
+            ['text', [window]],
+            ['text-soft', [window]],
+            ['panel-muted', [window]],
+            ['text', [window, 'field']],
+            ['text-soft', [window, 'field']],
+            ['tag-text', [window, 'tag']],
+            ['on-accent', [ink]],
+        ])('text: %s on %j (4.5:1)', (text, layers) => {
+            expect(contrast(text, ...layers)).toBeGreaterThanOrEqual(4.5);
+        });
+
+        // Lines, borders and filled shapes drawn in the ink: WCAG 1.4.11 asks for 3:1 against what is beside them.
+        test('ink: lines and shapes on the window (3:1)', () => {
+            expect(contrast(ink, window)).toBeGreaterThanOrEqual(3);
+        });
+
+        test('has a window colour of its own', () => {
+            const others = MOODS.filter((other) => other !== mood).map((other) => defined.get(`--color-mood-${other}-surface`));
+            expect(defined.get(`--color-${window}`)).toBeDefined();
+            expect(others).not.toContain(defined.get(`--color-${window}`));
+            expect(defined.get(`--color-${window}`)).not.toBe(defined.get('--color-surface'));
+        });
+    });
+});
+
