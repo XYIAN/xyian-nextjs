@@ -9,25 +9,61 @@ const openShowcase = async (page: Page, address = '/showcase') => {
     await expect(page.locator('[inert] .idea')).toHaveCount(0);
 };
 
-/** The first question's answers, the main part each one inks, and what the status line then says. */
+/**
+ * The first question's answers, the main part each one inks, and what the status line then says. Then
+ * the parts of its finished mockup from the top down, how many places wait as blueprints after this
+ * one answer, and its task: the group's name, what it says before and after the first pick.
+ */
 const KINDS = [
-    { answer: /^See what I do/, kind: 'website', part: 'enquiry', says: 'A business website. The enquiry form is inked in.' },
-    { answer: /^Pick a time/, kind: 'booking', part: 'time-picker', says: 'A booking site. The time picker is inked in.' },
-    { answer: /^Shop my products/, kind: 'shop', part: 'basket', says: 'An online shop. The basket is inked in.' },
-    { answer: /^Check on their work/, kind: 'dashboard', part: 'work-queue', says: 'A web app or dashboard. The work queue is inked in.' },
+    {
+        answer: /^See what I do/, kind: 'website', part: 'enquiry', says: 'A business website. The enquiry form is inked in.',
+        parts: ['first-screen', 'cards', 'enquiry', 'prices'], waiting: 3,
+        task: 'Try it: pick a topic', idle: 'Pick a topic to see a sample message.',
+        done: 'Sample message: "Hello, I would like to ask about First visit." Nothing is sent.',
+    },
+    {
+        answer: /^Pick a time/, kind: 'booking', part: 'time-picker', says: 'A booking site. The time picker is inked in.',
+        parts: ['first-screen', 'cards', 'time-picker', 'prices'], waiting: 3,
+        task: 'Try it: pick a time', idle: 'Pick a time to see a sample ticket.',
+        done: 'Sample ticket: Mon 9:00. Nothing is booked.',
+    },
+    {
+        answer: /^Shop my products/, kind: 'shop', part: 'basket', says: 'An online shop. The basket is inked in.',
+        parts: ['first-screen', 'basket', 'prices'], waiting: 2,
+        task: 'Try it: add to the basket', idle: 'The basket is empty.',
+        done: '1 item in the basket. Sample total: $40.',
+    },
+    {
+        answer: /^Check on their work/, kind: 'dashboard', part: 'work-queue', says: 'A web app or dashboard. The work queue is inked in.',
+        parts: ['first-screen', 'work-queue', 'prices'], waiting: 2,
+        task: 'Try it: tick a task', idle: '0 of 3 done.',
+        done: '1 of 3 done.',
+    },
 ] as const;
 const [WEBSITE, BOOKING, SHOP] = KINDS;
 
 /** One answer to each of the four questions, what it inks, and what the status line then says. */
 const FOUR = [
     { question: 'What should someone be able to do first?', answer: BOOKING.answer, param: 'kind=booking', part: 'time-picker', says: BOOKING.says },
-    { question: 'What do you work with?', answer: /^Health and movement/, param: 'subject=health', part: 'first-screen', says: 'Health and movement. The first screen is inked in.' },
+    { question: 'What do you work with?', answer: /^Health and movement/, param: 'subject=health', part: 'first-screen', says: 'Health and movement. The first screen is inked in. The card row is inked in.' },
     { question: 'What do customers ask you most?', answer: /^What does it cost/, param: 'ask=cost', part: 'prices', says: 'The price list is inked in.' },
     { question: 'How should it feel?', answer: /^Calm/, param: 'mood=calm', part: undefined, says: 'Colour mood: Calm.' },
 ] as const;
 /** The address of that idea, and the parts it draws, from the top of the frame down. */
 const FINISHED = `/showcase?${FOUR.map(({ param }) => param).join('&')}`;
-const FINISHED_PARTS = ['first-screen', 'time-picker', 'prices'];
+const FINISHED_PARTS = [...BOOKING.parts];
+/** The same idea as each kind of project. */
+const finishedAs = (kind: string) => FINISHED.replace('kind=booking', `kind=${kind}`);
+/** The task in the mockup, and the line in it that says what the last pick did. */
+const taskGroup = (page: Page, name: string) => page.getByRole('group', { name, exact: true });
+const taskResult = (page: Page, name: string) => taskGroup(page, name).locator('[aria-live="polite"]');
+/** The first thing to press in a task: a tick box in the work queue, a button in the others. */
+const firstControl = (page: Page, { kind, task }: (typeof KINDS)[number]) =>
+    taskGroup(page, task)
+        .getByRole(kind === 'dashboard' ? 'checkbox' : 'button')
+        .first();
+/** One question at a time: the groups in the panel that asks. The mockup has a group of its own, the task. */
+const asked = (page: Page) => page.locator('.idea-panel').getByRole('group');
 
 const parts = (page: Page) =>
     page.locator('.idea-sketch [data-part]').evaluateAll((all) => all.map((part) => part.getAttribute('data-part')));
@@ -100,7 +136,7 @@ for (const width of [390, 768, 1280]) {
 
         for (const [index, { question, answer, part, says }] of FOUR.entries()) {
             // One question at a time.
-            await expect(page.getByRole('group')).toHaveCount(1);
+            await expect(asked(page)).toHaveCount(1);
             await expect(page.getByRole('group', { name: question })).toBeVisible();
             await expect(swatch(page, index + 1)).toHaveAttribute('aria-current', 'step');
             await expect(button(page, 'Next')).toBeDisabled();
@@ -125,7 +161,7 @@ for (const width of [390, 768, 1280]) {
         await expect(button(page, 'Go a little deeper')).toBeVisible();
         await button(page, 'See it now').click();
         await expect(page.getByRole('heading', { name: 'Your mockup is ready' })).toBeFocused();
-        await expect(page.getByRole('group')).toHaveCount(0);
+        await expect(asked(page)).toHaveCount(0);
         await expect(page.locator('.idea-summary dd')).toHaveText([
             'Pick a time',
             'Health and movement',
@@ -142,6 +178,168 @@ for (const width of [390, 768, 1280]) {
     });
 }
 
+for (const width of [320, 390, 768, 1280]) {
+    test(`each kind of project has parts of its own, and says it is a sketch (${width}px)`, async ({ page }) => {
+        await page.setViewportSize({ width, height: 900 });
+        const lists: string[] = [];
+        for (const { kind, parts: expected, task } of KINDS) {
+            await openShowcase(page, finishedAs(kind));
+            expect(await parts(page)).toEqual(expected);
+            lists.push((await parts(page)).join(' '));
+            // Outside the frame, so it is not taken for a part of the customer's site.
+            const label = page.locator('.idea-frame').getByText('Interactive sketch', { exact: true });
+            await expect(label).toBeVisible();
+            await expect(page.locator('.idea-sketch').getByText('Interactive sketch')).toHaveCount(0);
+            // Shown whole: every part in words, with its task ready to try.
+            for (const part of expected) {
+                await expect(page.locator(`.idea-sketch [data-part='${part}'] .idea-live`)).toBeVisible();
+            }
+            await expect(taskGroup(page, task)).toBeVisible();
+            await expect(page.locator(".idea-sketch [data-part='prices']")).toContainText('Sample prices');
+            expect(await axeViolations(page)).toEqual([]);
+            expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+        }
+        expect(new Set(lists).size).toBe(KINDS.length);
+    });
+}
+
+for (const kind of KINDS) {
+    test(`the task of ${kind.kind} works with a pointer and from the keyboard, can be undone, and sends nothing`, async ({
+        page,
+    }) => {
+        await openShowcase(page, finishedAs(kind.kind));
+        // Once the page has finished loading, anything it asks for would be the task's doing.
+        await page.waitForLoadState('networkidle');
+        const sent: string[] = [];
+        page.on('request', (request) => sent.push(request.url()));
+        const result = taskResult(page, kind.task);
+        const control = firstControl(page, kind);
+        await expect(result).toHaveText(kind.idle);
+
+        // With a pointer: once to do it, once more to undo it.
+        await control.click();
+        await expect(result).toHaveText(kind.done);
+        await firstControl(page, kind).click();
+        await expect(result).toHaveText(kind.idle);
+
+        // From the keyboard, with focus that can be seen.
+        await firstControl(page, kind).focus();
+        await page.keyboard.press('Space');
+        await expect(result).toHaveText(kind.done);
+        await expect(firstControl(page, kind)).toBeFocused();
+        expect(await axeViolations(page)).toEqual([]);
+        await page.keyboard.press('Space');
+        await expect(result).toHaveText(kind.idle);
+
+        // Nothing left the page, and the idea's address is as it was.
+        await expect(page).toHaveURL(finishedAs(kind.kind));
+        expect(sent).toEqual([]);
+    });
+}
+
+test('each task works by touch, on controls large enough for a finger', async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, hasTouch: true, viewport: { width: 390, height: 844 } });
+    const page = await context.newPage();
+    for (const kind of KINDS) {
+        await openShowcase(page, finishedAs(kind.kind));
+        const controls = taskGroup(page, kind.task).getByRole(kind.kind === 'dashboard' ? 'checkbox' : 'button');
+        for (const control of await controls.all()) {
+            // A tick box is small; its label, which is what a finger lands on, is not.
+            const target = kind.kind === 'dashboard' ? control.locator('xpath=ancestor::label') : control;
+            const box = await target.boundingBox();
+            expect(Math.min(box!.width, box!.height)).toBeGreaterThanOrEqual(24);
+        }
+        await firstControl(page, kind).tap();
+        await expect(taskResult(page, kind.task)).toHaveText(kind.done);
+        await firstControl(page, kind).tap();
+        await expect(taskResult(page, kind.task)).toHaveText(kind.idle);
+    }
+    await context.close();
+});
+
+test('the first screen leads to the task, and the task keeps its pick while other answers change', async ({ page }) => {
+    await openShowcase(page, FINISHED);
+    await page.locator(".idea-sketch [data-part='first-screen']").getByRole('button').click();
+    await expect(taskGroup(page, BOOKING.task)).toBeFocused();
+
+    await firstControl(page, BOOKING).click();
+    await expect(taskResult(page, BOOKING.task)).toHaveText(BOOKING.done);
+    // Another colour mood: the same mockup, the same pick.
+    await swatch(page, 4).click();
+    await page.getByRole('radio', { name: /^Warm/ }).check();
+    await expect(taskResult(page, BOOKING.task)).toHaveText(BOOKING.done);
+    // Another kind of project: a new task, with nothing picked.
+    await swatch(page, 1).click();
+    await page.getByRole('radio', { name: SHOP.answer }).check();
+    await expect(taskResult(page, SHOP.task)).toHaveText(SHOP.idle);
+});
+
+test('the sample words follow the subject, and made-up reviews and tickets are marked', async ({ page }) => {
+    await openShowcase(page, '/showcase?kind=shop&subject=food&ask=example&mood=warm');
+    const sketch = page.locator('.idea-sketch');
+    await expect(sketch.locator("[data-part='first-screen']")).toContainText('Fresh every morning');
+    await expect(taskGroup(page, SHOP.task).getByRole('button')).toHaveText(['Add', 'Add', 'Add']);
+    await expect(taskGroup(page, SHOP.task).getByRole('button').first()).toHaveAccessibleName('Add Sourdough loaf');
+    await expect(sketch.locator("[data-part='examples']")).toContainText('Sample review');
+
+    await swatch(page, 2).click();
+    await page.getByRole('radio', { name: /^Creative work/ }).check();
+    await expect(sketch.locator("[data-part='first-screen']")).toContainText('Made by hand');
+    await expect(taskGroup(page, SHOP.task).getByRole('button').first()).toHaveAccessibleName('Add Portrait session');
+});
+
+test('on a phone the mockup is a small drawing while a question is open, and can be tried once it is shown whole', async ({
+    page,
+}) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await openShowcase(page, FINISHED);
+    await expect(taskGroup(page, BOOKING.task)).toBeVisible();
+
+    await swatch(page, 2).click();
+    const sketch = page.locator('.idea-sketch');
+    // Small and pinned: drawings only. Nothing in it takes focus or is read out.
+    await expect(sketch.locator('.idea-drawing')).toHaveCount(FINISHED_PARTS.length);
+    for (const drawing of await sketch.locator('.idea-drawing').all()) await expect(drawing).toBeVisible();
+    await expect(sketch.locator('.idea-live').filter({ visible: true })).toHaveCount(0);
+    await expect(taskGroup(page, BOOKING.task)).toHaveCount(0);
+    await expect(page.getByText('Interactive sketch')).toBeHidden();
+    expect(await axeViolations(page)).toEqual([]);
+
+    await button(page, 'See it now').click();
+    await expect(taskGroup(page, BOOKING.task)).toBeVisible();
+    await expect(sketch.locator('.idea-drawing').filter({ visible: true })).toHaveCount(0);
+});
+
+test('the owner can see the whole mockup as a blueprint or inked, and a visitor is not offered it', async ({ page }) => {
+    const view = page.getByRole('group', { name: "Owner's view" });
+    await expect(view).toHaveCount(0);
+    await openShowcase(page, FINISHED);
+    await expect(view).toHaveCount(0);
+
+    // Asked for in the address. It is no part of the idea, so the address drops it at the next answer.
+    await openShowcase(page, `${FINISHED}&stage=blueprint`);
+    const sketch = page.locator('.idea-sketch');
+    await expect(view.getByRole('button', { name: 'All blueprint' })).toHaveAttribute('aria-pressed', 'true');
+    await expect(sketch).toHaveAttribute('data-stage', 'blueprint');
+    await expect(sketch.locator('[data-part]')).toHaveCount(0);
+    await expect(sketch.locator('.idea-blueprint')).toHaveCount(FINISHED_PARTS.length);
+    await expect(taskGroup(page, BOOKING.task)).toHaveCount(0);
+    expect(await axeViolations(page)).toEqual([]);
+
+    await view.getByRole('button', { name: 'All inked' }).click();
+    await expect(sketch).toHaveAttribute('data-stage', 'finished');
+    expect(await parts(page)).toEqual(FINISHED_PARTS);
+
+    // A mockup with one answer: inked, it shows every part its kind has.
+    await openShowcase(page, '/showcase?kind=website&stage=inked');
+    expect(await parts(page)).toEqual(['first-screen', 'cards', 'enquiry']);
+    await view.getByRole('button', { name: 'As answered' }).click();
+    expect(await parts(page)).toEqual(['enquiry']);
+    await page.getByRole('radio', { name: /^Homes and gardens/ }).check();
+    await expect(page).toHaveURL('/showcase?kind=website&subject=homes');
+    await expect(view).toBeVisible();
+});
+
 test('a swatch returns to its question and keeps the other answers', async ({ page }) => {
     await openShowcase(page, FINISHED);
     await expect(page.getByRole('heading', { name: 'Your mockup is ready' })).toBeVisible();
@@ -155,7 +353,7 @@ test('a swatch returns to its question and keeps the other answers', async ({ pa
     // The same products become a shop: the other three answers stay.
     await page.getByRole('radio', { name: SHOP.answer }).check();
     await expect(page.getByRole('status')).toHaveText(SHOP.says);
-    expect(await parts(page)).toEqual(['first-screen', SHOP.part, 'prices']);
+    expect(await parts(page)).toEqual(SHOP.parts);
     await expect(page.locator('.idea-sketch')).toHaveAttribute('data-mood', 'calm');
     await expect(page).toHaveURL(FINISHED.replace('kind=booking', 'kind=shop'));
     await expect(swatch(page, 1)).toHaveAccessibleName('Question 1: Shop my products');
@@ -243,12 +441,13 @@ for (const width of [390, 768, 1280]) {
         }
         await expect(sketch.locator('[data-part]')).toHaveCount(0);
 
-        for (const { answer, kind, part, says } of KINDS) {
+        for (const { answer, kind, part, says, waiting } of KINDS) {
             await page.getByRole('radio', { name: answer }).check();
             // One part at a time: a new answer takes the last one's place.
             await expect(sketch.locator('[data-part]')).toHaveAttribute('data-part', part);
             await expect(sketch.locator('[data-part]')).toBeInViewport({ ratio: 1 });
-            await expect(sketch.locator('.idea-blueprint')).toHaveCount(2);
+            // The kind lays out the frame: the places that wait for the other answers.
+            await expect(sketch.locator('.idea-blueprint')).toHaveCount(waiting);
             await expect(page.getByRole('status')).toHaveText(says);
             await expect(page).toHaveURL(`/showcase?kind=${kind}`);
         }
@@ -293,8 +492,10 @@ test('a part inks in, and is simply there when the visitor asked for less motion
     const shapes = async () => {
         await openShowcase(page);
         await page.getByRole('radio', { name: SHOP.answer }).check();
+        // What is in view of the part: its words where there is room, its small drawing where there is not.
         return page
-            .locator('.idea-sketch [data-part] > *')
+            .locator('.idea-sketch [data-part] :is(.idea-live, .idea-drawing) > *')
+            .filter({ visible: true })
             .evaluateAll((all) =>
                 [...new Set(all.map((el) => `${getComputedStyle(el).animationName} ${getComputedStyle(el).opacity}`))]
             );
@@ -378,7 +579,8 @@ test('a surprise answers all four questions, picks three pieces and shows the re
     await expect(page.getByRole('heading', { name: 'Your mockup is ready' })).toBeFocused();
     await expect(page.locator('.idea-step[data-answered]')).toHaveCount(4);
     await expect(page.locator('.idea-sketch')).toHaveAttribute('data-stage', 'finished');
-    await expect(page.locator('.idea-sketch [data-part]')).toHaveCount(3);
+    await expect(page.locator('.idea-sketch .idea-blueprint')).toHaveCount(0);
+    expect((await parts(page)).length).toBeGreaterThanOrEqual(3);
     await expect(page.locator('.idea-sketch__block')).toHaveCount(3);
     await expect(page).toHaveURL(/\/showcase\?kind=\w+&subject=\w+&ask=\w+&mood=\w+&with=[\w-]+,[\w-]+,[\w-]+$/);
     await expect(page.getByRole('status')).toContainText('is inked in.');

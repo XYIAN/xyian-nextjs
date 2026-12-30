@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { IDEA_KINDS, IDEA_PARTS, IDEA_SLOTS, IDEA_TABS } from '@/constants/ideaParts';
+import { IDEA_KINDS, IDEA_PARTS, IDEA_SLOTS, IDEA_STAGES, IDEA_TABS } from '@/constants/ideaParts';
 import { IDEA_EXTRAS_PROMPT, IDEA_PIECES } from '@/constants/ideaPieces';
 import { IDEA_DEEPER_QUESTIONS, IDEA_QUESTIONS } from '@/constants/ideaQuestions';
 import { PROJECT_LIST } from '@/constants/projectList';
@@ -14,6 +14,8 @@ import {
     pickAnswers,
     pickPieces,
     piecesFromParams,
+    stageFromParams,
+    stageMockup,
     type IdeaAnswers,
 } from './ideas';
 
@@ -37,6 +39,8 @@ const label = (question: string, choice: string) =>
     ASKED.find(({ id }) => id === question)!.choices.find(({ id }) => id === choice)!.label;
 const mainPart = (kind: string) =>
     IDEA_PARTS.find(({ inkedBy }) => inkedBy.question === 'kind' && inkedBy.choice === kind)!;
+
+const partIds = ({ parts }: { parts: { id: string }[] }) => parts.map(({ id }) => id);
 
 /** One answer to each of the four questions. */
 const FOUR: IdeaAnswers = { kind: 'booking', subject: 'health', ask: 'cost', mood: 'calm' };
@@ -95,6 +99,39 @@ describe('the parts', () => {
         expect(new Set(mains).size).toBe(IDEA_KINDS.length);
     });
 
+    it('give no two kinds the same list of parts', () => {
+        const lists = IDEA_KINDS.map(({ id }) => partIds(buildMockup({ ...FOUR, kind: id })).join(' '));
+        expect(new Set(lists).size).toBe(IDEA_KINDS.length);
+        // Before the other questions are answered too: the kind alone sets the layout.
+        const layouts = IDEA_KINDS.map(({ parts }) => parts.join(' '));
+        expect(new Set(layouts).size).toBe(IDEA_KINDS.length);
+    });
+
+    it.each(IDEA_KINDS)('know every part that $name names, with its main part among them', ({ id, parts }) => {
+        const known = parts.map((part) => IDEA_PARTS.find((known) => known.id === part));
+        expect(known).not.toContain(undefined);
+        expect(known.filter((part) => part!.slot === 'main')).toEqual([mainPart(id)]);
+        // From the top of the frame down, one part to a place. The last place waits for question 3.
+        const slots = known.map((part) => IDEA_SLOTS.indexOf(part!.slot));
+        expect(slots).toEqual([...new Set(slots)].sort());
+        expect(known.map((part) => part!.slot)).not.toContain('detail');
+    });
+
+    it('are ten with the frame, as the plan lists them', () => {
+        expect(IDEA_PARTS.map(({ id }) => id)).toEqual([
+            'first-screen',
+            'cards',
+            'enquiry',
+            'time-picker',
+            'basket',
+            'work-queue',
+            'prices',
+            'timeline',
+            'map',
+            'examples',
+        ]);
+    });
+
     it('give every answer to "what do customers ask" one more part', () => {
         const ask = IDEA_QUESTIONS.find(({ id }) => id === 'ask')!;
         const details = ask.choices.map(({ id }) => buildMockup({ ask: id }).parts);
@@ -111,7 +148,29 @@ describe('the parts', () => {
 
 describe('buildMockup', () => {
     it('is a bare blueprint before any answer', () => {
-        expect(buildMockup({})).toEqual({ parts: [], tabs: 0, finished: false });
+        const mockup = buildMockup({});
+        expect(mockup).toMatchObject({ parts: [], tabs: 0, finished: false });
+        // Three places wait: the first screen every kind has, then two that the answers decide.
+        expect(mockup.places.map(({ slot, part, inked }) => [slot, part?.id, inked])).toEqual([
+            ['first', 'first-screen', false],
+            ['main', undefined, false],
+            ['detail', undefined, false],
+        ]);
+    });
+
+    it.each(IDEA_KINDS)('lays out the frame of $name as soon as the kind is known', (kind) => {
+        const { places } = buildMockup({ kind: kind.id });
+        expect(places.map(({ part }) => part?.id)).toEqual([...kind.parts, undefined]);
+        // Only the main part is inked: the others wait for their own answers.
+        expect(places.filter(({ inked }) => inked).map(({ part }) => part)).toEqual([mainPart(kind.id)]);
+    });
+
+    it('inks the parts whose answers are in, and names the same parts as inked', () => {
+        for (const idea of everyIdea()) {
+            const { places, parts } = buildMockup(idea);
+            expect(places.filter(({ inked }) => inked).map(({ part }) => part)).toEqual(parts);
+            expect(places.every(({ part, inked }) => part || !inked)).toBe(true);
+        }
     });
 
     it.each(IDEA_KINDS)('inks the main part of $name', (kind) => {
@@ -131,7 +190,7 @@ describe('buildMockup', () => {
         expect(built).toHaveLength(24);
         // As text, so the order of the parts counts too.
         expect(new Set(built.map((mockup) => JSON.stringify(mockup))).size).toBe(1);
-        expect(built[0].parts.map(({ id }) => id)).toEqual(['first-screen', 'time-picker', 'prices']);
+        expect(partIds(built[0])).toEqual(['first-screen', 'cards', 'time-picker', 'prices']);
         expect(built[0]).toMatchObject({ subject: 'health', mood: 'calm' });
     });
 
@@ -160,6 +219,43 @@ describe('buildMockup', () => {
     });
 });
 
+describe('stageMockup', () => {
+    const half = buildMockup({ kind: 'booking' });
+    const whole = buildMockup(FOUR);
+
+    it('leaves the mockup as the answers built it when no stage is asked for', () => {
+        expect(stageMockup(half, 'answered')).toEqual(half);
+        expect(stageMockup(whole)).toEqual(whole);
+    });
+
+    it('shows every part as a blueprint', () => {
+        for (const mockup of [half, whole]) {
+            const staged = stageMockup(mockup, 'blueprint');
+            expect(staged.parts).toEqual([]);
+            expect(staged.places.map(({ part }) => part)).toEqual(mockup.places.map(({ part }) => part));
+            expect(staged.places.some(({ inked }) => inked)).toBe(false);
+            expect(staged.finished).toBe(false);
+        }
+    });
+
+    it('shows every part inked, also those whose answers are still to come', () => {
+        const staged = stageMockup(half, 'inked');
+        expect(partIds(staged)).toEqual(['first-screen', 'cards', 'time-picker']);
+        // A place that no answer has named a part for stays a blueprint: there is nothing to ink.
+        expect(staged.places.map(({ inked }) => inked)).toEqual([true, true, true, false]);
+        expect(stageMockup(whole, 'inked')).toEqual(whole);
+    });
+
+    it('is asked for in the address, by the owner, and is no part of the idea', () => {
+        expect(IDEA_STAGES.map(({ id }) => id)).toEqual(['answered', 'blueprint', 'inked']);
+        for (const { id } of IDEA_STAGES) expect(stageFromParams(new URLSearchParams(`stage=${id}`))).toBe(id);
+        expect(stageFromParams(new URLSearchParams('stage=nope'))).toBeUndefined();
+        expect(stageFromParams(new URLSearchParams('kind=shop'))).toBeUndefined();
+        expect(answersFromParams(new URLSearchParams('stage=inked'), IDEA_QUESTIONS)).toEqual({});
+        expect(ideaHref([], { ...FOUR, stage: 'inked' })).not.toContain('stage');
+    });
+});
+
 describe('mockupStatus', () => {
     it('says what an answer changed, and nothing before one', () => {
         expect(mockupStatus({ kind: 'booking' })).toBe('A booking site. The time picker is inked in.');
@@ -170,11 +266,29 @@ describe('mockupStatus', () => {
         const said = (question: string, choice: string) =>
             mockupStatus({ ...FOUR, pages: 'few', [question]: choice }, { ...FOUR, pages: 'few', [question]: '' });
         expect(said('kind', 'shop')).toBe('An online shop. The basket is inked in.');
-        expect(said('subject', 'food')).toBe(`${label('subject', 'food')}. The first screen is inked in.`);
+        expect(said('subject', 'food')).toBe(
+            `${label('subject', 'food')}. The first screen is inked in. The card row is inked in.`
+        );
         expect(said('ask', 'where')).toBe('The map is inked in.');
         expect(said('mood', 'warm')).toBe(`Colour mood: ${label('mood', 'warm')}.`);
         expect(said('pages', 'many')).toBe(`${label('pages', 'many')}.`);
         expect(mockupStatus(FOUR, FOUR)).toBe('');
+    });
+
+    it('names only the parts this kind of mockup has', () => {
+        // A dashboard has no cards.
+        expect(mockupStatus({ kind: 'dashboard', subject: 'food' }, { kind: 'dashboard' })).toBe(
+            `${label('subject', 'food')}. The first screen is inked in.`
+        );
+        // Without a kind the layout is not known yet, so the cards wait for it.
+        expect(mockupStatus({ subject: 'food' })).toBe(`${label('subject', 'food')}. The first screen is inked in.`);
+        expect(mockupStatus({ kind: 'website', subject: 'food' }, { subject: 'food' })).toBe(
+            'A business website. The enquiry form is inked in. The card row is inked in.'
+        );
+    });
+
+    it('says every part as one thing, so "is inked in" always fits', () => {
+        for (const { name } of IDEA_PARTS) expect(name).toMatch(/^the [a-z ]+[^s]$/);
     });
 
     it('says all of it for an idea that arrives whole, in the questions\' order', () => {
