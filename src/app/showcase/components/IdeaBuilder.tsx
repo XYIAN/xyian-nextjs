@@ -190,14 +190,17 @@ const IdeaBoard = ({ start }: { start: Idea }) => {
 
                     {step !== DONE && (
                         <div className='idea-panel__actions'>
+                            {/* Each button has a key of its own. Without one, the greyed "Next" would turn into
+                                "See it now" in place, and its colours would fade from one to the other. */}
                             {offered ? (
                                 <>
-                                    <Button type='button' label='See it now' icon='pi pi-eye' onClick={() => go(DONE)} />
-                                    <Button type='button' label='Go a little deeper' outlined onClick={() => go(EXTRAS)} />
+                                    <Button key='see' type='button' label='See it now' icon='pi pi-eye' onClick={() => go(DONE)} />
+                                    <Button key='deeper' type='button' label='Go a little deeper' outlined onClick={() => go(EXTRAS)} />
                                 </>
                             ) : isMain ? (
                                 // Stays in place while a question waits for its answer, so the row does not jump.
                                 <Button
+                                    key='next'
                                     type='button'
                                     label='Next'
                                     icon='pi pi-arrow-right'
@@ -205,20 +208,21 @@ const IdeaBoard = ({ start }: { start: Idea }) => {
                                     disabled={!answers[step]}
                                     onClick={() => go(after)}
                                 />
-                            ) : (
+                            ) : after !== DONE ? (
                                 // The deeper questions are optional: each can be passed by.
                                 <>
-                                    {after !== DONE && (
-                                        <Button
-                                            type='button'
-                                            label='Next'
-                                            icon='pi pi-arrow-right'
-                                            iconPos='right'
-                                            onClick={() => go(after)}
-                                        />
-                                    )}
-                                    <Button type='button' label='See it now' text={after !== DONE} onClick={() => go(DONE)} />
+                                    <Button
+                                        key='next'
+                                        type='button'
+                                        label='Next'
+                                        icon='pi pi-arrow-right'
+                                        iconPos='right'
+                                        onClick={() => go(after)}
+                                    />
+                                    <Button key='pass' type='button' label='See it now' text onClick={() => go(DONE)} />
                                 </>
+                            ) : (
+                                <Button key='see' type='button' label='See it now' icon='pi pi-eye' onClick={() => go(DONE)} />
                             )}
                         </div>
                     )}

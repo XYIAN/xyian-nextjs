@@ -43,6 +43,12 @@ const openExtras = async (page: Page) => {
 };
 
 const axeViolations = async (page: Page) => {
+    // Judged at rest: half-way through a fade, a colour is neither the one it was nor the one it will be.
+    await page.waitForFunction(() =>
+        document
+            .getAnimations()
+            .every((a) => a.playState !== 'running' || a.effect?.getComputedTiming().endTime === Infinity)
+    );
     const { violations } = await new AxeBuilder({ page })
         .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'])
         .analyze();
