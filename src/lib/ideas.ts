@@ -16,6 +16,7 @@ import {
     type IdeaChoice,
     type IdeaQuestion,
 } from '@/constants/ideaQuestions';
+import { IDEA_NAME_LIMIT } from '@/constants/ideaTune';
 import { SITE } from '@/constants/site';
 import type { ProjectModel } from '@/types';
 
@@ -185,6 +186,13 @@ export const ideaSummary = (answers: IdeaAnswers, pieces: readonly IdeaPiece[]):
         ...lines(IDEA_DEEPER_QUESTIONS),
     ];
 };
+
+/**
+ * The business name as the mockup shows it: what was typed, up to the limit, with no spaces at the
+ * ends and no runs of them inside. It is text and stays text. Nothing here puts it anywhere: the page
+ * holds it in memory, and neither `ideaHref` nor `ideaEmail` is given it.
+ */
+export const ideaName = (typed: string): string => typed.slice(0, IDEA_NAME_LIMIT).replace(/\s+/g, ' ').trim();
 
 const PARAM = 'with';
 

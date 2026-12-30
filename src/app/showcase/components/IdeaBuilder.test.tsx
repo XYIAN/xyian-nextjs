@@ -16,6 +16,7 @@ const leaves = async () => {
     const copied = vi.fn(async (_text: string) => {});
     Object.defineProperty(navigator, 'clipboard', { value: { writeText: copied }, configurable: true });
     await userEvent.click(screen.getByRole('button', { name: 'Copy link' }));
+    expect(copied).toHaveBeenCalledTimes(1);
     return [
         window.location.href,
         ...copied.mock.calls.map(([text]) => text),
@@ -104,6 +105,16 @@ describe('IdeaBuilder: name and colour mood', () => {
         await userEvent.click(screen.getByRole('button', { name: 'Surprise me' }));
         expect(brand()).toHaveTextContent(NAME);
         expect(nameField()).toHaveValue(NAME);
-        expect(window.location.href).not.toMatch(/example|bakery/i);
+        // "example" is also the name of an answer, and a surprise may pick it.
+        expect(window.location.href).not.toMatch(/bakery/i);
+    });
+
+    it('puts focus on the heading when the questions end, not on the mood chosen in the panel', async () => {
+        address = 'kind=booking&subject=health&ask=cost';
+        render(<IdeaBuilder />);
+        await userEvent.click(screen.getByRole('radio', { name: /^Calm/ }));
+        await userEvent.click(screen.getByRole('button', { name: 'See it now' }));
+        expect(screen.getByRole('heading', { name: 'Your mockup is ready' })).toHaveFocus();
+        expect(within(screen.getByRole('radiogroup', { name: IDEA_TUNE_WORDS.mood })).getByRole('radio', { name: 'Calm' })).toBeChecked();
     });
 });

@@ -734,8 +734,10 @@ const drawing = (page: Page) =>
             return [x - top.x, y - top.y, width, height].map((n) => Math.round(n * 10) / 10).join(' ');
         };
         const look = getComputedStyle(sketch);
+        // What is not drawn has no box: the small drawings wait, unseen, for the pinned mockup.
+        const seen = [...sketch.querySelectorAll('[data-part], [data-part] *')].filter((el) => el.getClientRects().length > 0);
         return {
-            boxes: [box(sketch), ...[...sketch.querySelectorAll('[data-part], [data-part] *')].map(box)],
+            boxes: [box(sketch), ...seen.map(box)],
             words: sketch.textContent,
             window: look.backgroundColor,
             ink: getComputedStyle(sketch.querySelector('.idea-button') ?? sketch).backgroundColor,
@@ -877,7 +879,8 @@ test('"Start over" forgets the name, and a surprise keeps it', async ({ page }) 
     await nameField(page).fill(NAME);
     await button(page, 'Surprise me').click();
     await expect(brand(page)).toHaveText(NAME);
-    await expect(page).not.toHaveURL(/example|bakery/i);
+    // "example" is also the name of an answer, and a surprise may pick it.
+    await expect(page).not.toHaveURL(/bakery/i);
 
     await button(page, 'Start over').click();
     await expect(page).toHaveURL('/showcase');

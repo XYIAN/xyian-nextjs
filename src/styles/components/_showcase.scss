@@ -123,8 +123,11 @@
 }
 
 .idea-done {
+    display: grid;
+    gap: 0.5rem;
+
     h2 {
-        margin: 0 0 0.5rem;
+        margin: 0;
         font-size: var(--text-xl);
 
         // Focus is put here when the questions end. It is not a control, so it shows no ring.
@@ -133,7 +136,7 @@
         }
     }
 
-    p {
+    > p {
         max-width: 36rem;
         margin: 0;
         color: var(--color-text-soft);
@@ -272,6 +275,126 @@
     }
 }
 
+// What a visitor changes by hand once the questions are done: a name and the colour mood.
+.idea-tune {
+    display: grid;
+    gap: 1rem;
+    max-width: 36rem;
+    margin-top: 0.75rem;
+
+    h3 {
+        margin: 0;
+        font-size: var(--text-lg);
+    }
+
+    &__field {
+        display: grid;
+        gap: 0.35rem;
+
+        label {
+            font-weight: var(--font-semibold);
+        }
+
+        input {
+            box-sizing: border-box;
+            width: 100%;
+            min-height: 2.75rem;
+            padding: 0.5rem 0.75rem;
+            font: inherit;
+            color: var(--color-text);
+            background: none;
+            border: 1px solid var(--color-surface-border);
+            border-radius: 8px;
+
+            &:focus-visible {
+                outline: 2px solid var(--color-accent);
+                outline-offset: 2px;
+            }
+        }
+
+        p {
+            margin: 0;
+            font-size: var(--text-sm);
+            color: var(--color-text-soft);
+        }
+    }
+}
+
+.idea-moods {
+    display: grid;
+    gap: 0.5rem;
+
+    &__label {
+        margin: 0;
+        font-weight: var(--font-semibold);
+    }
+
+    &__row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+    }
+}
+
+// One mood: a chip that is the radio button, with the mood's two colours as a dot in a ring.
+.idea-mood {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 2.75rem;
+    padding: 0 0.9rem 0 0.6rem;
+    font-weight: var(--font-semibold);
+    border: 2px solid var(--color-panel-border-strong);
+    border-radius: 999px;
+    cursor: pointer;
+
+    // The whole chip is the radio button. It stays in place, unseen, for keyboards and screen readers.
+    input {
+        position: absolute;
+        inset: 0;
+        appearance: none;
+        width: 100%;
+        height: 100%;
+        margin: 0;
+        opacity: 0;
+        cursor: pointer;
+    }
+
+    &__swatch {
+        box-sizing: border-box;
+        width: 1.5rem;
+        height: 1.5rem;
+        background: var(--idea-ink);
+        border: 0.35rem solid var(--idea-window);
+        border-radius: 50%;
+        outline: 1px solid var(--color-panel-border-strong);
+    }
+
+    &:has(:checked) {
+        border-color: var(--color-accent);
+
+        // Not by colour alone.
+        &::after {
+            content: '✓' / '';
+            color: var(--color-accent);
+            font-weight: var(--font-bold);
+        }
+    }
+
+    &:has(:focus-visible) {
+        outline: 2px solid var(--color-accent);
+        outline-offset: 2px;
+    }
+}
+
+// Safari drops :focus-visible when an arrow key moves between radio buttons, so the group says when
+// the keyboard is in use.
+.idea-moods[data-keyboard] .idea-mood:has(:focus) {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+}
+
 .idea-result {
     padding: 1.5rem;
     background: var(--color-panel);
@@ -354,29 +477,50 @@
     }
 }
 
-.idea-sketch {
-    // The ink its accents are drawn in. The answer to "How should it feel?" changes it.
+// A colour mood is two colours: the ink of the lines and buttons, and the window they sit in. The
+// answer to "How should it feel?" chooses it. The chips that offer the moods wear the same two.
+// A mood changes these and nothing else: no size, space or font depends on it.
+.idea-sketch,
+.idea-mood {
     --idea-ink: var(--color-accent);
-
-    overflow: hidden;
-    background: var(--color-surface);
-    border: 2px solid var(--color-panel-border-strong);
-    border-radius: 12px;
+    --idea-window: var(--color-surface);
 
     &[data-mood='calm'] {
         --idea-ink: var(--color-mood-calm);
+        --idea-window: var(--color-mood-calm-surface);
     }
 
     &[data-mood='fresh'] {
         --idea-ink: var(--color-mood-fresh);
+        --idea-window: var(--color-mood-fresh-surface);
     }
 
     &[data-mood='warm'] {
         --idea-ink: var(--color-mood-warm);
+        --idea-window: var(--color-mood-warm-surface);
     }
 
     &[data-mood='soft'] {
         --idea-ink: var(--color-mood-soft);
+        --idea-window: var(--color-mood-soft-surface);
+    }
+}
+
+.idea-sketch {
+    overflow: hidden;
+    background: var(--idea-window);
+    border: 2px solid var(--color-panel-border-strong);
+    border-radius: 12px;
+
+    // The visitor's own business name, where a site carries its name. A long one wraps inside the window.
+    &__brand {
+        margin: 0;
+        padding: 0.5rem 0.75rem;
+        overflow-wrap: anywhere;
+        font-size: var(--text-sm);
+        font-weight: var(--font-bold);
+        color: var(--color-text);
+        border-bottom: 1px solid var(--color-panel-border-strong);
     }
 
     &__bar {
@@ -528,7 +672,7 @@
     padding: 0.75rem;
     font-size: var(--text-sm);
     color: var(--color-text-soft);
-    background: var(--color-surface);
+    background: var(--idea-window);
 
     .idea-part + .idea-part > & {
         border-top: 1px solid var(--color-panel-border-strong);
@@ -832,6 +976,7 @@
         }
 
         .idea-live,
+        .idea-sketch__brand,
         .idea-frame__label {
             display: none;
         }

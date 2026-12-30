@@ -441,12 +441,11 @@ describe('the colour moods', () => {
 
     it('change the colour and nothing else, for every kind', () => {
         for (const { id: kind } of IDEA_KINDS) {
-            const { mood: _none, ...plain } = buildMockup({ ...FOUR, kind, mood: undefined as unknown as string });
+            const { subject, ask } = FOUR;
+            // Without a mood the mockup is not finished yet: that is the missing answer, not a colour.
+            const plain = { ...buildMockup({ kind, subject, ask }), finished: true };
             for (const mood of moods) {
-                const { mood: drawn, ...rest } = buildMockup({ ...FOUR, kind, mood });
-                expect(drawn).toBe(mood);
-                // Unfinished without a mood, finished with one: that is the answer, not the colour.
-                expect({ ...rest, finished: false }).toEqual({ ...plain, finished: false });
+                expect(buildMockup({ ...FOUR, kind, mood })).toEqual({ ...plain, mood });
             }
         }
     });
