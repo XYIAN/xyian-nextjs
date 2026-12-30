@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useRef, useState } from 'react';
 import { Button } from 'primereact/button';
+import type { IdeaStage } from '@/constants/ideaParts';
 import { IDEA_EXTRAS_PROMPT, IDEA_PIECES, type IdeaPiece } from '@/constants/ideaPieces';
 import { IDEA_DEEPER_QUESTIONS, IDEA_QUESTIONS } from '@/constants/ideaQuestions';
 import { PROJECT_LIST } from '@/constants/projectList';
@@ -19,11 +20,14 @@ import {
     pickAnswers,
     pickPieces,
     piecesFromParams,
+    stageFromParams,
+    stageMockup,
     type IdeaAnswers,
 } from '@/lib/ideas';
 import { STATUS_LABEL, projectHref } from '@/lib/projects';
 import Mockup from './Mockup';
 import QuestionStep from './QuestionStep';
+import StageSwitch from './StageSwitch';
 import StepSwatches from './StepSwatches';
 import { revealOnKeyboardFocus } from './reveal';
 
@@ -74,16 +78,23 @@ const CopyLink = ({ href }: { href: string }) => {
  * Holds the idea, which is the answers and the picked pieces, and the step in view. One question at a
  * time is on one side; the mockup, matching projects and an email grow on the other. What a step leads
  * to is decided in `lib/ideaFlow`, and what the answers draw in `lib/ideas`.
+ *
+ * `view` is the owner's: set when the address asked to see the mockup in one stage. It is no part of
+ * the idea, so the address drops it at the next answer while the switch stays.
  */
-const IdeaBoard = ({ start }: { start: Idea }) => {
+const IdeaBoard = ({ start, view }: { start: Idea; view?: IdeaStage }) => {
     const [{ answers, pieces: picked }, setIdea] = useState(start);
     const [step, setStep] = useState(() => startStep(start.answers));
     // What the last change did, in words. An idea from a link is said whole.
     const [said, setSaid] = useState(() => ideaSaid(start));
+    const [stage, setStage] = useState(view);
     const panel = useRef<HTMLDivElement>(null);
+    const side = useRef<HTMLDivElement>(null);
     const moved = useRef(false);
+    // The parts the last answer inked, until they have been brought into view.
+    const landed = useRef<string[]>([]);
 
-    const mockup = buildMockup(answers);
+    const mockup = stageMockup(buildMockup(answers), stage);
     const matches = matchProjects(PROJECT_LIST, picked);
     const href = ideaHref(picked, answers);
     const summary = ideaSummary(answers, picked);
@@ -120,8 +131,20 @@ const IdeaBoard = ({ start }: { start: Idea }) => {
 
     const answer = (id: string, choice: string) => {
         const next = { ...answers, [id]: choice };
+        const had = buildMockup(answers).parts;
+        landed.current = buildMockup(next)
+            .parts.filter((part) => !had.includes(part))
+            .map((part) => part.id);
         change({ answers: next, pieces: picked }, mockupStatus(next, answers));
     };
+
+    // An answer is seen to land: where the mockup is taller than the window, the page moves just far
+    // enough to show the part that was inked. Where the part is in view already, nothing moves.
+    useEffect(() => {
+        const last = landed.current.pop();
+        landed.current = [];
+        if (last) side.current?.querySelector(`[data-part='${last}']`)?.scrollIntoView?.({ block: 'nearest' });
+    }, [answers]);
 
     // A new piece goes last, so it always lands at the end of the sketch.
     const toggle = (piece: IdeaPiece) => {
@@ -234,8 +257,9 @@ const IdeaBoard = ({ start }: { start: Idea }) => {
                 </div>
             </div>
 
-            <div className='idea-side'>
-                {/* A drawing of the project. The status line below says each change in words. */}
+            <div className='idea-side' ref={side}>
+                {stage && <StageSwitch stage={stage} onChange={setStage} />}
+                {/* The project as a sketch to try. The status line below says each change in words. */}
                 <Mockup mockup={mockup}>
                     {picked.map(({ id, icon, label }) => (
                         <div key={id} className='idea-sketch__block'>
@@ -296,6 +320,7 @@ const IdeaFromAddress = () => {
                 answers: answersFromParams(params, ASKED),
                 pieces: piecesFromParams(params, IDEA_PIECES),
             }}
+            view={stageFromParams(params)}
         />
     );
 };

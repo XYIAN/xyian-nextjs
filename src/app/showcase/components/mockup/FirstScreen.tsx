@@ -43,9 +43,17 @@ const PICTURES: Record<string, ReactNode> = {
     ),
 };
 
+/** The picture alone, in its frame, for the inked first screen. */
+export const SubjectPicture = ({ subject = 'other' }: { subject?: string }) => (
+    <svg className='idea-picture' viewBox='84 3 28 24' aria-hidden='true' focusable='false'>
+        <rect className='ink-soft' x='84' y='3' width='28' height='24' rx='4' />
+        {PICTURES[subject] ?? PICTURES.other}
+    </svg>
+);
+
 /** The first screen a customer sees: a headline, a line of text, a button, and a picture of the subject. */
 const FirstScreen = ({ mockup: { subject = 'other' } }: { mockup: Mockup }) => (
-    <svg className='idea-part' data-part='first-screen' data-subject={subject} viewBox='0 0 120 30' focusable='false'>
+    <svg className='idea-drawing' aria-hidden='true' data-subject={subject} viewBox='0 0 120 30' focusable='false'>
         <rect className='ink-bright' x='8' y='5' width='46' height='6' rx='2' />
         <rect className='ink-line' x='8' y='15' width='58' height='3' rx='1.5' />
         <rect className='ink-accent' x='8' y='21' width='22' height='6' rx='3' />

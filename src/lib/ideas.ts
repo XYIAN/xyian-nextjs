@@ -1,4 +1,14 @@
-import { IDEA_KINDS, IDEA_PARTS, IDEA_TABS, type IdeaKind, type IdeaPart } from '@/constants/ideaParts';
+import {
+    IDEA_KINDS,
+    IDEA_PARTS,
+    IDEA_STAGES,
+    IDEA_TABS,
+    type IdeaKind,
+    type IdeaPart,
+    type IdeaPartId,
+    type IdeaSlot,
+    type IdeaStage,
+} from '@/constants/ideaParts';
 import { IDEA_EXTRAS_PROMPT, type IdeaPiece } from '@/constants/ideaPieces';
 import {
     IDEA_DEEPER_QUESTIONS,
@@ -53,6 +63,15 @@ const known = (
 export const knownAnswers = (answers: IdeaAnswers): IdeaAnswers =>
     Object.fromEntries(known((id) => answers[id], ASKED).map(([{ id }, choice]) => [id, choice.id]));
 
+/** A place in the frame, from the top down. */
+export interface MockupPlace {
+    slot: IdeaSlot;
+    /** The part that belongs here. Missing until an answer names one. */
+    part?: IdeaPart;
+    /** Inked in. Until then the place is a blueprint: its part's shapes, or a plain outline. */
+    inked: boolean;
+}
+
 export interface Mockup {
     /** Missing until the first question is answered. */
     kind?: IdeaKind;
@@ -61,11 +80,17 @@ export interface Mockup {
     mood?: string;
     /** Tabs in the frame. None until the visitor says how many pages. */
     tabs: number;
+    /** The frame, from the top down. The kind lays it out; each other answer inks its own part. */
+    places: MockupPlace[];
     /** The parts that are inked, in the frame's order. With none, the frame is a bare blueprint. */
     parts: IdeaPart[];
     /** All four questions are answered. */
     finished: boolean;
 }
+
+const partById = (id: IdeaPartId) => IDEA_PARTS.find((part) => part.id === id)!;
+const inkedParts = (places: readonly MockupPlace[]) =>
+    places.flatMap(({ part, inked }) => (part && inked ? [part] : []));
 
 /**
  * The mockup that the answers add up to. It depends on the answers alone, not on the order they came
@@ -73,17 +98,42 @@ export interface Mockup {
  */
 export const buildMockup = (answers: IdeaAnswers): Mockup => {
     const given = knownAnswers(answers);
+    const answered = ({ inkedBy: { question, choice } }: IdeaPart) =>
+        choice ? given[question] === choice : Boolean(given[question]);
+    const kind = IDEA_KINDS.find(({ id }) => id === given.kind);
+    // Every kind opens on a first screen, so that place is known before the kind is.
+    const planned: MockupPlace[] = kind
+        ? kind.parts.map(partById).map((part) => ({ slot: part.slot, part, inked: answered(part) }))
+        : [
+              { slot: 'first', part: partById('first-screen'), inked: answered(partById('first-screen')) },
+              { slot: 'main', inked: false },
+          ];
+    const detail = IDEA_PARTS.find((part) => part.slot === 'detail' && answered(part));
+    const places: MockupPlace[] = [...planned, { slot: 'detail', part: detail, inked: Boolean(detail) }];
     return {
-        kind: IDEA_KINDS.find(({ id }) => id === given.kind),
+        kind,
         subject: given.subject,
         mood: given.mood,
         tabs: IDEA_TABS[given.pages] ?? 0,
-        parts: IDEA_PARTS.filter(({ inkedBy: { question, choice } }) =>
-            choice ? given[question] === choice : Boolean(given[question])
-        ),
+        places,
+        parts: inkedParts(places),
         finished: IDEA_QUESTIONS.every(({ id }) => Boolean(given[id])),
     };
 };
+
+/**
+ * The mockup as the owner asked to see it: every part as a blueprint, or every part inked, also those
+ * whose answers are still to come. A place that no answer has named a part for stays a blueprint.
+ */
+export const stageMockup = (mockup: Mockup, stage: IdeaStage = 'answered'): Mockup => {
+    if (stage === 'answered') return mockup;
+    const places = mockup.places.map((place) => ({ ...place, inked: stage === 'inked' && Boolean(place.part) }));
+    return { ...mockup, places, parts: inkedParts(places), finished: stage === 'inked' && mockup.finished };
+};
+
+/** The stage an address asks for. Only the owner writes it there: it is no part of an idea or its link. */
+export const stageFromParams = (params: Pick<URLSearchParams, 'get'>): IdeaStage | undefined =>
+    IDEA_STAGES.find(({ id }) => id === params.get('stage'))?.id;
 
 const sentence = (text: string) => `${text[0].toUpperCase()}${text.slice(1)}.`;
 
@@ -99,17 +149,24 @@ const NAMED: Record<string, (choice: IdeaChoice) => string | undefined> = {
  * What the answers changed in the mockup, in words, for visitors who cannot see the drawing. It says
  * only what differs from `before`, so with nothing before it says the whole idea. Empty when nothing changed.
  */
-export const mockupStatus = (answers: IdeaAnswers, before: IdeaAnswers = {}): string =>
-    known((id) => answers[id], ASKED)
-        .filter(([{ id }, choice]) => before[id] !== choice.id)
-        .flatMap(([question, choice]) => [
+export const mockupStatus = (answers: IdeaAnswers, before: IdeaAnswers = {}): string => {
+    const changed = known((id) => answers[id], ASKED).filter(([{ id }, choice]) => before[id] !== choice.id);
+    const inkedBefore = buildMockup(before).parts;
+    const inked = buildMockup(answers)
+        .parts.filter((part) => !inkedBefore.includes(part))
+        .map((part) => ({ by: part.inkedBy.question, said: `${part.name} is inked in` }));
+    return [
+        // Each new answer, then the parts it inked.
+        ...changed.flatMap(([question, choice]) => [
             NAMED[question.id]?.(choice),
-            ...IDEA_PARTS.filter(
-                ({ inkedBy }) => inkedBy.question === question.id && (inkedBy.choice ?? choice.id) === choice.id
-            ).map(({ name }) => `${name} is inked in`),
-        ])
+            ...inked.filter(({ by }) => by === question.id).map(({ said }) => said),
+        ]),
+        // A part whose answer was given earlier, and whose place the new answer has laid out.
+        ...inked.filter(({ by }) => !changed.some(([{ id }]) => id === by)).map(({ said }) => said),
+    ]
         .flatMap((text) => (text ? sentence(text) : []))
         .join(' ');
+};
 
 export interface IdeaLine {
     question: string;

@@ -1,8 +1,14 @@
-import type { ComponentType, ReactNode } from 'react';
-import { IDEA_SLOTS, type IdeaPartId } from '@/constants/ideaParts';
+'use client';
+
+import { useRef, useState, type ComponentType, type ReactNode } from 'react';
+import type { IdeaPartId } from '@/constants/ideaParts';
+import { IDEA_TASKS } from '@/constants/ideaTasks';
+import { IDEA_KIND_WORDS, IDEA_PART_WORDS } from '@/constants/ideaWords';
+import { ideaWords, pickOption } from '@/lib/ideaTask';
 import type { Mockup as MockupModel } from '@/lib/ideas';
 import Basket from './mockup/Basket';
 import Blueprint from './mockup/Blueprint';
+import Cards from './mockup/Cards';
 import Enquiry from './mockup/Enquiry';
 import Examples from './mockup/Examples';
 import FirstScreen from './mockup/FirstScreen';
@@ -11,19 +17,38 @@ import Prices from './mockup/Prices';
 import TimePicker from './mockup/TimePicker';
 import Timeline from './mockup/Timeline';
 import WorkQueue from './mockup/WorkQueue';
+import {
+    BasketLive,
+    CardsLive,
+    ExamplesLive,
+    FirstScreenLive,
+    MapLive,
+    OptionsLive,
+    PricesLive,
+    TimelineLive,
+    WorkQueueLive,
+} from './mockup/live';
+import type { PartProps } from './mockup/types';
 
-/** One drawing for every part. A part without one is a type error. */
-const DRAWINGS: Record<IdeaPartId, ComponentType<{ mockup: MockupModel }>> = {
-    'first-screen': FirstScreen,
-    enquiry: Enquiry,
-    'time-picker': TimePicker,
-    basket: Basket,
-    'work-queue': WorkQueue,
-    prices: Prices,
-    timeline: Timeline,
-    map: PlaceMap,
-    examples: Examples,
+/**
+ * Each part twice. Its drawing is its blueprint, as dashed lines, and its small inked look where the
+ * mockup is pinned. Its inked part has the words and, for a main part, the task. A part without both
+ * is a type error.
+ */
+const PARTS: Record<IdeaPartId, { Drawing: ComponentType<{ mockup: MockupModel }>; Inked: ComponentType<PartProps> }> = {
+    'first-screen': { Drawing: FirstScreen, Inked: FirstScreenLive },
+    cards: { Drawing: Cards, Inked: CardsLive },
+    enquiry: { Drawing: Enquiry, Inked: OptionsLive },
+    'time-picker': { Drawing: TimePicker, Inked: OptionsLive },
+    basket: { Drawing: Basket, Inked: BasketLive },
+    'work-queue': { Drawing: WorkQueue, Inked: WorkQueueLive },
+    prices: { Drawing: Prices, Inked: PricesLive },
+    timeline: { Drawing: Timeline, Inked: TimelineLive },
+    map: { Drawing: PlaceMap, Inked: MapLive },
+    examples: { Drawing: Examples, Inked: ExamplesLive },
 };
+
+const NOTHING: readonly number[] = [];
 
 interface MockupProps {
     mockup: MockupModel;
@@ -32,41 +57,86 @@ interface MockupProps {
 }
 
 /**
- * The frame of the visitor's project: a small window with a place for each part. A place is a dashed
- * outline until an answer inks its part. It decides nothing; `buildMockup` does. It is a drawing, so
- * screen readers skip it and hear the status line instead.
+ * The frame of the visitor's project: a small window with a place for each part. A place is a
+ * blueprint until an answer inks its part. What goes where is decided by `buildMockup`, not here.
+ *
+ * It also holds what the visitor picks in the kind's task. That lives here and nowhere else: it is
+ * never in the address, an email or a request, and it starts afresh when the kind changes.
  */
-const Mockup = ({ mockup, children }: MockupProps) => (
-    <div
-        className='idea-sketch'
-        aria-hidden='true'
-        data-stage={mockup.finished ? 'finished' : mockup.parts.length ? 'inked' : 'blueprint'}
-        data-mood={mockup.mood}
-    >
-        <div className='idea-sketch__bar'>
-            <span />
-            <span />
-            <span />
-        </div>
-        {mockup.tabs > 0 && (
-            <div className='idea-sketch__tabs'>
-                {Array.from({ length: mockup.tabs }, (_, tab) => (
-                    <span key={tab} />
-                ))}
+const Mockup = ({ mockup, children }: MockupProps) => {
+    const [tried, setTried] = useState<{ kind?: string; picked: readonly number[] }>({ picked: NOTHING });
+    const frame = useRef<HTMLDivElement>(null);
+
+    const kind = mockup.kind?.id;
+    const task = IDEA_TASKS.find(({ part }) => mockup.parts.some(({ id }) => id === part));
+    const picked = tried.kind === kind ? tried.picked : NOTHING;
+
+    const part: PartProps = {
+        mockup,
+        words: ideaWords(mockup.subject),
+        kindWords: kind ? IDEA_KIND_WORDS[kind] : undefined,
+        task,
+        picked,
+        onPick: (option) => task && setTried({ kind, picked: pickOption(picked, option, task.many) }),
+        onStart: () => {
+            const group = frame.current?.querySelector<HTMLElement>('.idea-task');
+            group?.focus();
+            group?.scrollIntoView?.({ block: 'nearest' });
+        },
+    };
+
+    return (
+        <figure className='idea-frame'>
+            {/* Outside the frame, so it is not taken for a part of the visitor's site. */}
+            <figcaption className='idea-frame__label'>{IDEA_PART_WORDS.sketch}</figcaption>
+            <div
+                ref={frame}
+                className='idea-sketch'
+                data-stage={mockup.finished ? 'finished' : mockup.parts.length ? 'inked' : 'blueprint'}
+                data-mood={mockup.mood}
+            >
+                <div className='idea-sketch__bar' aria-hidden='true'>
+                    <span />
+                    <span />
+                    <span />
+                </div>
+                {mockup.tabs > 0 && (
+                    <div className='idea-sketch__tabs' aria-hidden='true'>
+                        {Array.from({ length: mockup.tabs }, (_, tab) => (
+                            <span key={tab} />
+                        ))}
+                    </div>
+                )}
+                <div className='idea-sketch__body'>
+                    <div className='idea-sketch__parts'>
+                        {mockup.places.map(({ slot, part: planned, inked }) => {
+                            if (!planned) {
+                                return (
+                                    <div key={slot} className='idea-blueprint' data-slot={slot}>
+                                        <Blueprint slot={slot} />
+                                    </div>
+                                );
+                            }
+                            const { Drawing, Inked } = PARTS[planned.id];
+                            return inked ? (
+                                <div key={planned.id} className='idea-part' data-part={planned.id}>
+                                    <Drawing mockup={mockup} />
+                                    <div className='idea-live'>
+                                        <Inked {...part} />
+                                    </div>
+                                </div>
+                            ) : (
+                                <div key={slot} className='idea-blueprint' data-slot={slot} data-plan={planned.id}>
+                                    <Drawing mockup={mockup} />
+                                </div>
+                            );
+                        })}
+                    </div>
+                    <div className='idea-sketch__blocks'>{children}</div>
+                </div>
             </div>
-        )}
-        <div className='idea-sketch__body'>
-            <div className='idea-sketch__parts'>
-                {IDEA_SLOTS.map((slot) => {
-                    const part = mockup.parts.find((part) => part.slot === slot);
-                    if (!part) return <Blueprint key={slot} slot={slot} />;
-                    const Drawing = DRAWINGS[part.id];
-                    return <Drawing key={part.id} mockup={mockup} />;
-                })}
-            </div>
-            <div className='idea-sketch__blocks'>{children}</div>
-        </div>
-    </div>
-);
+        </figure>
+    );
+};
 
 export default Mockup;

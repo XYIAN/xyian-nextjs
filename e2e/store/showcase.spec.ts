@@ -264,13 +264,15 @@ test('the first screen leads to the task, and the task keeps its pick while othe
 
     await firstControl(page, BOOKING).click();
     await expect(taskResult(page, BOOKING.task)).toHaveText(BOOKING.done);
-    // Another colour mood: the same mockup, the same pick.
+    // Another colour mood: the same mockup, the same pick. "See it now" shows it whole again on a phone.
     await swatch(page, 4).click();
     await page.getByRole('radio', { name: /^Warm/ }).check();
+    await button(page, 'See it now').click();
     await expect(taskResult(page, BOOKING.task)).toHaveText(BOOKING.done);
     // Another kind of project: a new task, with nothing picked.
     await swatch(page, 1).click();
     await page.getByRole('radio', { name: SHOP.answer }).check();
+    await button(page, 'See it now').click();
     await expect(taskResult(page, SHOP.task)).toHaveText(SHOP.idle);
 });
 
@@ -284,6 +286,7 @@ test('the sample words follow the subject, and made-up reviews and tickets are m
 
     await swatch(page, 2).click();
     await page.getByRole('radio', { name: /^Creative work/ }).check();
+    await button(page, 'See it now').click();
     await expect(sketch.locator("[data-part='first-screen']")).toContainText('Made by hand');
     await expect(taskGroup(page, SHOP.task).getByRole('button').first()).toHaveAccessibleName('Add Portrait session');
 });

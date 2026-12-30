@@ -1,6 +1,6 @@
 /** A business website's main part: what the business says, and a short form to ask it something. */
 const Enquiry = () => (
-    <svg className='idea-part' data-part='enquiry' viewBox='0 0 120 60' focusable='false'>
+    <svg className='idea-drawing' aria-hidden='true' viewBox='0 0 120 60' focusable='false'>
         <rect className='ink-bright' x='8' y='10' width='44' height='7' rx='2' />
         <rect className='ink-line' x='8' y='23' width='50' height='3' rx='1.5' />
         <rect className='ink-line' x='8' y='30' width='38' height='3' rx='1.5' />

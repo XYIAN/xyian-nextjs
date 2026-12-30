@@ -136,6 +136,12 @@ describe('text contrast (WCAG AA, 4.5:1)', () => {
         ['on-accent', ['mood-warm']],
         ['on-accent', ['mood-soft']],
         ['text', ['surface']],
+        // Inside the mockup on /showcase, whose window is a solid surface.
+        ['text-soft', ['surface']],
+        ['panel-muted', ['surface']],
+        ['text', ['surface', 'field']],
+        ['text-soft', ['surface', 'field']],
+        ['tag-text', ['surface', 'tag']],
         ['accent', ['surface']],
         ['on-control', ['control']],
         ['on-control', ['control-soft']],

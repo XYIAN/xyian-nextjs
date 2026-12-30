@@ -10,7 +10,7 @@ const SLOTS = [
 
 /** A booking site's main part: a row of days, the times below it, and one of each picked. */
 const TimePicker = () => (
-    <svg className='idea-part' data-part='time-picker' viewBox='0 0 120 60' focusable='false'>
+    <svg className='idea-drawing' aria-hidden='true' viewBox='0 0 120 60' focusable='false'>
         <rect className='ink-bright' x='8' y='7' width='40' height='6' rx='2' />
         {DAYS.map((x, day) => (
             <rect key={x} className={day === 2 ? 'ink-accent' : 'ink-soft'} x={x} y='18' width='18' height='9' rx='4.5' />

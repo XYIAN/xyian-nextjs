@@ -244,8 +244,10 @@ address or an event.
 - **Phone:** the small mockup is pinned above the question. It takes at most a quarter of the screen's
   height, and it is not pinned on a very short screen or while the name is being typed. The prototype
   pins its sketch to the bottom of the screen instead, and the mockup stays there until slice 8 moves it.
-- **Keyboard:** each question is a set of radio buttons. The mockup's parts are real buttons and tabs.
-  Focus stays where it was when the mockup redraws.
+- **Keyboard:** each question is a set of radio buttons. The mockup's task is real buttons, or tick
+  boxes in the work queue. Focus stays where it was when the mockup redraws.
+- **Desk:** the inked mockup can be taller than the window. When an answer inks a part that is out of
+  view, the page moves just far enough to show it.
 - **Screen reader:** one short status line says what each answer changed, and a plain summary lists what
   the idea contains. The mockup itself can be read and used: its drawings are left out, its titles are
   not headings, and a task says what each pick did. When a step changes, focus moves to the answer already
@@ -264,12 +266,14 @@ address or an event.
 | The prototype, before slice 1 | 240.7 kB | 87.4 kB |
 | After slice 1 | 242.4 kB | 88.1 kB |
 | After slice 2 | 245.0 kB | 88.6 kB |
-| Added so far | 4.3 kB | 1.2 kB |
+| After slice 3 | 247.9 kB | 89.4 kB |
+| Added so far | 7.2 kB | 2.0 kB |
 
 Measured as every script and stylesheet the page's HTML names, each compressed with gzip: the first two
-rows on 2026-12-29, slice 2 on 2026-12-30. Nearly all of it is the site's shared code: the privacy page
-loads 236.8 kB of script. Two slices have used a seventh of the limit for script and a seventh of the
-limit for styles, with four questions, the flow and nine drawn parts in place. Each later slice adds a row.
+rows on 2026-12-29, slices 2 and 3 on 2026-12-30. Nearly all of it is the site's shared code: the privacy
+page loads 236.8 kB of script. Three slices have used a quarter of the limit for script and a quarter of
+the limit for styles, with four questions, the flow, ten parts in two stages and four tasks in place.
+Each later slice adds a row.
 
 ## What can go wrong
 
