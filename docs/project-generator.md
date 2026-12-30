@@ -232,16 +232,17 @@ Each slice is one issue and one pull request. It works end to end and stays off 
 are written first and seen to fail. "Surprise me", "Projects like it", the share link, the email and the
 pinned sketch on phones keep working through every slice.
 
-| # | Slice | Tests named first |
-|---|---|---|
-| 1 | **One answer inks the mockup.** Question 1 only. The frame appears as a blueprint, and the answer inks the main part of its kind | Unit: every kind builds a mockup with its main part. An address brings back the same answers and ignores unknown ones. Browser: an answer inks its part at 390, 768 and 1280px. It works from the keyboard. With motion off the part is simply there. The page passes axe |
-| 2 | **The whole flow.** Four questions, swatches to go back, "see it now" or "go deeper" | Unit: the same answers build the same mockup in any order. The flow knows what comes next and when it is done. Browser: four answers finish the mockup. A swatch returns to its question and keeps the other answers. The status line says each change |
-| 3 | **Four kinds that differ, each with a task that works.** The ten parts in both stages | Unit: no two kinds build the same list. Every part a kind names exists. Browser: each kind shows its parts. Pick a time, add to basket, tick a task and pick a topic work by touch and keyboard, and can be undone. Captures of each kind in each stage at three widths |
-| 4 | **Tune it: name and colour mood** | Unit: the name is never in the address. Every mood passes the contrast test. Browser: the name shows in the mockup and is missing from a copied link. A mood changes colour and nothing else |
-| 5 | **Sections and the four extras** | Unit: an extra never removes a kind's main task. Browser: switching a section off removes it and says so. Each extra appears, is marked as a sample, and takes no typing |
-| 6 | **Endings and counting.** The brief as a note, the email, the booking link, the events, a line on the privacy page | Unit: the email carries the answers, the link and the name. An event can carry only choices from the lists. The link carries a version. Browser: each ending works, and the page never claims an email was sent. Start, step, finish and ending are counted once each |
-| 7 | **Step inside.** The full-size mockup on a phone | Browser: a tap opens the mockup full size, and closing returns focus to where it was. The pinned mockup takes at most a quarter of the height. Nothing overflows with text at 200% |
-| 8 | **The feel.** Ink motion, a finish, pointer light, the owner's stage switch, the speed numbers | Unit: the ink effect rests in its finished state when motion is off. Browser: parts move without layout work and come to rest within 5 seconds. Evidence: the page's size against the limit |
+| # | Issue | Slice | Tests named first |
+|---|---|---|---|
+| 1 | [#129](https://github.com/XYIAN/xyian-nextjs/issues/129) | **One answer inks the mockup.** Question 1 only. The frame appears as a blueprint, and the answer inks the main part of its kind | Unit: every kind builds a mockup with its main part. An address brings back the same answers and ignores unknown ones. Browser: an answer inks its part at 390, 768 and 1280px. It works from the keyboard. With motion off the part is simply there. The page passes axe |
+| 2 | [#130](https://github.com/XYIAN/xyian-nextjs/issues/130) | **The whole flow.** Four questions, swatches to go back, "see it now" or "go deeper" | Unit: the same answers build the same mockup in any order. The flow knows what comes next and when it is done. Browser: four answers finish the mockup. A swatch returns to its question and keeps the other answers. The status line says each change |
+| 3 | [#131](https://github.com/XYIAN/xyian-nextjs/issues/131) | **Four kinds that differ, each with a task that works.** The ten parts in both stages, and the owner's stage switch | Unit: no two kinds build the same list. Every part a kind names exists. Browser: each kind shows its parts. Pick a time, add to basket, tick a task and pick a topic work by touch and keyboard, and can be undone. Captures of each kind in each stage at three widths |
+| 4 | [#132](https://github.com/XYIAN/xyian-nextjs/issues/132) | **Tune it: name and colour mood** | Unit: the name is never in the address. Every mood passes the contrast test. Browser: the name shows in the mockup and is missing from a copied link. A mood changes colour and nothing else |
+| 5 | [#133](https://github.com/XYIAN/xyian-nextjs/issues/133) | **Sections and the four extras** | Unit: an extra never removes a kind's main task. Browser: switching a section off removes it and says so. Each extra appears, is marked as a sample, and takes no typing |
+| 6 | [#134](https://github.com/XYIAN/xyian-nextjs/issues/134) | **Endings.** The brief as a note, the email, the booking link, the link to copy | Unit: the email carries the answers, the link and the name. The link carries a version and no name. Browser: each ending works, and the page never claims an email was sent |
+| 7 | [#135](https://github.com/XYIAN/xyian-nextjs/issues/135) | **Counting.** The events, and a line on the privacy page | Unit: an event can carry only choices from the lists. Browser: start, step, finish and ending are counted once each, and nothing typed is in them |
+| 8 | [#136](https://github.com/XYIAN/xyian-nextjs/issues/136) | **Step inside.** The full-size mockup on a phone | Browser: a tap opens the mockup full size, and closing returns focus to where it was. The pinned mockup takes at most a quarter of the height. Nothing overflows with text at 200% |
+| 9 | [#137](https://github.com/XYIAN/xyian-nextjs/issues/137) | **The feel.** Ink motion, a finish, the speed numbers | Unit: the ink effect rests in its finished state when motion is off. Browser: parts move without layout work and come to rest within 5 seconds. Evidence: the page's size against the limit |
 
 Launch stays as it is planned: real projects ([#95](https://github.com/XYIAN/xyian-nextjs/issues/95)),
 then switching it on ([#97](https://github.com/XYIAN/xyian-nextjs/issues/97)).
@@ -250,7 +251,7 @@ then switching it on ([#97](https://github.com/XYIAN/xyian-nextjs/issues/97)).
 
 | Left out | Why |
 |---|---|
-| The guide character | Wanted later, as a setting. It needs its poses drawn first |
+| The guide character | Wanted later, as a setting. It needs its poses drawn first: [#138](https://github.com/XYIAN/xyian-nextjs/issues/138) |
 | A form on the page | It would collect names and emails. That needs a privacy note, spam protection and a rule for how long entries are kept |
 | A rough price or time | Public numbers that people would hold us to |
 | Download as a picture | Fiddly to get right in every browser |
@@ -258,7 +259,7 @@ then switching it on ([#97](https://github.com/XYIAN/xyian-nextjs/issues/97)).
 | Sound | Decided: none |
 | Dragging sections into a new order, fonts, more layouts | Many more combinations to test for little gain |
 | More than four colour moods | Four are enough to tell results apart. More can follow once each is tested |
-| The star burst at the finish | It lives in our shared effects library, which has no release yet. Slice 8 uses effects this repo already has |
+| The star burst at the finish | It lives in our shared effects library, which has no release yet. Slice 9 uses effects this repo already has |
 
 ## Pictures needed
 
