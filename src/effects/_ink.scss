@@ -1,0 +1,23 @@
+// A shape that is inked in: it fades up and settles into its place. Only opacity and transform move,
+// so the browser draws each shape once. Give the shapes of one drawing a growing --fx-ink-delay to ink
+// them in order, and keep delay + time under 5 seconds. With motion off, the shape is simply there.
+@use 'motion';
+
+@mixin ink($time: 0.5s) {
+    // An SVG shape scales about its own middle, not the drawing's corner.
+    transform-box: fill-box;
+    transform-origin: center;
+    // Fast at first, then a soft arrival.
+    animation: fx-ink $time cubic-bezier(0.16, 1, 0.3, 1) var(--fx-ink-delay) backwards;
+
+    @include motion.still {
+        animation: none;
+    }
+}
+
+@keyframes fx-ink {
+    from {
+        opacity: 0;
+        transform: translateY(4px) scale(0.86);
+    }
+}

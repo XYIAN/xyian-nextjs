@@ -2,23 +2,36 @@
 
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { Suspense, useState, type FocusEvent } from 'react';
+import { Suspense, useState } from 'react';
 import { Button } from 'primereact/button';
 import { IDEA_PIECES, type IdeaPiece } from '@/constants/ideaPieces';
+import { IDEA_QUESTIONS } from '@/constants/ideaQuestions';
 import { PROJECT_LIST } from '@/constants/projectList';
-import { ideaEmail, ideaHref, matchProjects, pickPieces, piecesFromParams } from '@/lib/ideas';
+import {
+    answersFromParams,
+    buildMockup,
+    ideaEmail,
+    ideaHref,
+    matchProjects,
+    mockupStatus,
+    pickAnswers,
+    pickPieces,
+    piecesFromParams,
+    type IdeaAnswers,
+} from '@/lib/ideas';
 import { STATUS_LABEL, projectHref } from '@/lib/projects';
+import Mockup from './Mockup';
+import QuestionStep from './QuestionStep';
+import { revealOnKeyboardFocus } from './reveal';
 
 const SURPRISE_SIZE = 3;
 const names = (pieces: readonly IdeaPiece[]) => pieces.map(({ label }) => label).join(', ');
 
-/**
- * Firefox leaves a focused piece half hidden behind the pinned sketch. Keyboard focus only: moving
- * the page during a click could make the click miss.
- */
-const revealOnKeyboardFocus = ({ currentTarget }: FocusEvent<HTMLInputElement>) => {
-    if (currentTarget.matches(':focus-visible')) currentTarget.scrollIntoView({ block: 'nearest' });
-};
+interface Idea {
+    answers: IdeaAnswers;
+    pieces: readonly IdeaPiece[];
+}
+const NO_IDEA: Idea = { answers: {}, pieces: [] };
 
 const CopyLink = ({ href }: { href: string }) => {
     const [message, setMessage] = useState('');
@@ -41,75 +54,96 @@ const CopyLink = ({ href }: { href: string }) => {
     );
 };
 
-/** Pick pieces on one side; the sketch, matching projects and an email grow on the other. */
-const IdeaBoard = ({ start }: { start: readonly IdeaPiece[] }) => {
-    const [picked, setPieces] = useState(start);
+/**
+ * Holds the idea: the answers and the picked pieces. A question and the pieces are on one side; the
+ * mockup, matching projects and an email grow on the other.
+ */
+const IdeaBoard = ({ start }: { start: Idea }) => {
+    const [{ answers, pieces: picked }, setIdeaState] = useState(start);
+    const mockup = buildMockup(answers);
     const matches = matchProjects(PROJECT_LIST, picked);
+    const href = ideaHref(picked, answers);
+    const [question] = IDEA_QUESTIONS;
 
     // The address follows, so a link or a reload brings the idea back. Replaced, not pushed: Back leaves the page.
-    const setPicked = (pieces: readonly IdeaPiece[]) => {
-        setPieces(pieces);
-        window.history.replaceState(null, '', ideaHref(pieces));
+    const setIdea = (idea: Idea) => {
+        setIdeaState(idea);
+        window.history.replaceState(null, '', ideaHref(idea.pieces, idea.answers));
     };
+    const setPicked = (pieces: readonly IdeaPiece[]) => setIdea({ answers, pieces });
 
     // A new piece goes last, so it always lands at the end of the sketch.
     const toggle = (piece: IdeaPiece) =>
         setPicked(picked.includes(piece) ? picked.filter((p) => p !== piece) : [...picked, piece]);
 
+    const status = [
+        mockupStatus(mockup),
+        picked.length > 0 &&
+            `${names(picked)}. ${matches.length || 'No'} ${matches.length === 1 ? 'project' : 'projects'} like it${matches.length ? '' : ' yet'}.`,
+    ]
+        .filter(Boolean)
+        .join(' ');
+
     return (
         <div className='idea'>
-            <fieldset className='idea-pieces'>
-                <legend>What should it do?</legend>
-                <div className='idea-pieces__grid'>
-                    {IDEA_PIECES.map((piece) => (
-                        <label key={piece.id} className='idea-piece'>
-                            <input
-                                type='checkbox'
-                                checked={picked.includes(piece)}
-                                onChange={() => toggle(piece)}
-                                onFocus={revealOnKeyboardFocus}
-                            />
-                            <i className={`pi ${piece.icon}`} aria-hidden='true' />
-                            <span className='idea-piece__label'>{piece.label}</span>
-                            <span className='idea-piece__hint'>{piece.hint}</span>
-                        </label>
-                    ))}
-                </div>
-                <div className='idea-pieces__actions'>
-                    <Button
-                        type='button'
-                        label='Surprise me'
-                        icon='pi pi-refresh'
-                        outlined
-                        onClick={() => setPicked(pickPieces(IDEA_PIECES, SURPRISE_SIZE))}
-                    />
-                    <Button type='button' label='Start over' text onClick={() => setPicked([])} />
-                </div>
-            </fieldset>
+            <div className='idea-main'>
+                <QuestionStep
+                    question={question}
+                    answer={answers[question.id]}
+                    onAnswer={(choice) => setIdea({ answers: { ...answers, [question.id]: choice }, pieces: picked })}
+                />
 
-            <div className='idea-side'>
-                {/* A drawing of the app. The status line below says the same in words. */}
-                <div className='idea-sketch' aria-hidden='true'>
-                    <div className='idea-sketch__bar' />
-                    <div className='idea-sketch__blocks'>
-                        {picked.map(({ id, icon, label }) => (
-                            <div key={id} className='idea-sketch__block'>
-                                <i className={`pi ${icon}`} />
-                                <span>{label}</span>
-                            </div>
+                <fieldset className='idea-pieces'>
+                    <legend>What else should it do?</legend>
+                    <div className='idea-pieces__grid'>
+                        {IDEA_PIECES.map((piece) => (
+                            <label key={piece.id} className='idea-piece'>
+                                <input
+                                    type='checkbox'
+                                    checked={picked.includes(piece)}
+                                    onChange={() => toggle(piece)}
+                                    onFocus={revealOnKeyboardFocus}
+                                />
+                                <i className={`pi ${piece.icon}`} aria-hidden='true' />
+                                <span className='idea-piece__label'>{piece.label}</span>
+                                <span className='idea-piece__hint'>{piece.hint}</span>
+                            </label>
                         ))}
                     </div>
-                </div>
+                    <div className='idea-pieces__actions'>
+                        <Button
+                            type='button'
+                            label='Surprise me'
+                            icon='pi pi-refresh'
+                            outlined
+                            onClick={() =>
+                                setIdea({
+                                    answers: pickAnswers(IDEA_QUESTIONS),
+                                    pieces: pickPieces(IDEA_PIECES, SURPRISE_SIZE),
+                                })
+                            }
+                        />
+                        <Button type='button' label='Start over' text onClick={() => setIdea(NO_IDEA)} />
+                    </div>
+                </fieldset>
+            </div>
+
+            <div className='idea-side'>
+                {/* A drawing of the project. The status line below says the same in words. */}
+                <Mockup mockup={mockup}>
+                    {picked.map(({ id, icon, label }) => (
+                        <div key={id} className='idea-sketch__block'>
+                            <i className={`pi ${icon}`} />
+                            <span>{label}</span>
+                        </div>
+                    ))}
+                </Mockup>
 
                 <section className='idea-result' aria-labelledby='idea-result-title'>
                     <h2 id='idea-result-title'>Your idea</h2>
-                    <p role='status'>
-                        {picked.length === 0
-                            ? 'Nothing here yet. Pick a piece to start.'
-                            : `${names(picked)}. ${matches.length || 'No'} ${matches.length === 1 ? 'project' : 'projects'} like it${matches.length ? '' : ' yet'}.`}
-                    </p>
+                    <p role='status'>{status || 'Nothing here yet. Answer the question to start.'}</p>
 
-                    {picked.length > 0 && (
+                    {status && (
                         <>
                             {matches.length > 0 && (
                                 <>
@@ -126,12 +160,12 @@ const IdeaBoard = ({ start }: { start: readonly IdeaPiece[] }) => {
                                     </ul>
                                 </>
                             )}
-                            <a className='idea-send' href={ideaEmail(picked)}>
+                            <a className='idea-send' href={ideaEmail(picked, answers)}>
                                 <i className='pi pi-envelope' aria-hidden='true' />
                                 Email us this idea
                             </a>
                             {/* A new idea starts without the last one's message. */}
-                            <CopyLink key={ideaHref(picked)} href={ideaHref(picked)} />
+                            <CopyLink key={href} href={href} />
                         </>
                     )}
                 </section>
@@ -140,7 +174,17 @@ const IdeaBoard = ({ start }: { start: readonly IdeaPiece[] }) => {
     );
 };
 
-const IdeaFromAddress = () => <IdeaBoard start={piecesFromParams(useSearchParams(), IDEA_PIECES)} />;
+const IdeaFromAddress = () => {
+    const params = useSearchParams();
+    return (
+        <IdeaBoard
+            start={{
+                answers: answersFromParams(params, IDEA_QUESTIONS),
+                pieces: piecesFromParams(params, IDEA_PIECES),
+            }}
+        />
+    );
+};
 
 // The page is built ahead of time, before any address is known. Until the real board is ready, an empty one
 // holds its place; it is inert, because picks and focus there would be lost.
@@ -148,7 +192,7 @@ const IdeaBuilder = () => (
     <Suspense
         fallback={
             <div inert>
-                <IdeaBoard start={[]} />
+                <IdeaBoard start={NO_IDEA} />
             </div>
         }
     >

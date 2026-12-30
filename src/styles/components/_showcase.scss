@@ -1,7 +1,8 @@
+@use '../../effects/ink';
 @use '../../effects/motion';
 @use '../../effects/press';
 
-// "Build your idea": pieces to pick, and the sketch that grows from them.
+// "Build your idea": a question and pieces to pick, and the mockup that grows from them.
 
 .idea-page {
     max-width: 1200px;
@@ -40,7 +41,15 @@
     }
 }
 
-.idea-pieces {
+// The question and the pieces, one under the other.
+.idea-main {
+    display: grid;
+    gap: 2rem;
+    min-width: 0;
+}
+
+.idea-pieces,
+.idea-question {
     min-width: 0;
     margin: 0;
     padding: 0;
@@ -61,10 +70,6 @@
         display: grid;
         gap: 0.75rem;
         grid-template-columns: repeat(auto-fill, minmax(min(100%, 9rem), 1fr));
-
-        @media (min-width: 768px) {
-            grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
-        }
     }
 
     &__actions {
@@ -75,7 +80,16 @@
     }
 }
 
-.idea-piece {
+// Pieces get wider tiles where there is room. The four answers stay in one row, or two by two.
+@media (min-width: 768px) {
+    .idea-pieces__grid {
+        grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+    }
+}
+
+// A tile is one answer or one piece.
+.idea-piece,
+.idea-choice {
     position: relative;
     display: flex;
     flex-direction: column;
@@ -89,7 +103,7 @@
         border-color var(--transition-fast),
         transform var(--transition-fast);
 
-    // The whole tile is the checkbox. It stays in place, unseen, for keyboards and screen readers.
+    // The whole tile is the checkbox or radio button. It stays in place, unseen, for keyboards and screen readers.
     input {
         position: absolute;
         inset: 0;
@@ -146,6 +160,13 @@
     }
 }
 
+// Safari drops :focus-visible when an arrow key moves between radio buttons, so the question says
+// when the keyboard is in use.
+.idea-question[data-keyboard] .idea-choice:has(:focus) {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+}
+
 .idea-result {
     padding: 1.5rem;
     background: var(--color-panel);
@@ -163,7 +184,7 @@
     }
 }
 
-// A little app window that fills up.
+// A little window that starts as a blueprint and fills up.
 .idea-sketch {
     overflow: hidden;
     background: var(--color-surface);
@@ -171,8 +192,53 @@
     border-radius: 12px;
 
     &__bar {
+        box-sizing: border-box;
+        display: flex;
+        align-items: center;
+        gap: 0.3rem;
         height: 1.25rem;
+        padding: 0 0.6rem;
         background: var(--color-tag);
+        border-bottom: 2px solid var(--color-tag);
+
+        span {
+            width: 0.4rem;
+            height: 0.4rem;
+            background: var(--color-panel-muted);
+            border-radius: 50%;
+        }
+    }
+
+    // Until an answer inks a part, the window itself is a line drawing.
+    &[data-stage='blueprint'] {
+        border-style: dashed;
+        border-color: var(--color-blueprint-line);
+
+        .idea-sketch__bar {
+            background: none;
+            border-bottom: 2px dashed var(--color-blueprint-line);
+        }
+    }
+
+    &__body {
+        display: grid;
+        gap: 0.75rem;
+        padding: 0.75rem;
+    }
+
+    // Squared paper. A drawing keeps its shape at any width, so nothing jumps when a part is inked.
+    &__parts {
+        background-image:
+            linear-gradient(var(--color-blueprint-grid) 1px, transparent 1px),
+            linear-gradient(90deg, var(--color-blueprint-grid) 1px, transparent 1px);
+        background-size: 0.75rem 0.75rem;
+        border-radius: 8px;
+
+        svg {
+            display: block;
+            width: 100%;
+            height: auto;
+        }
     }
 
     &__blocks {
@@ -180,8 +246,7 @@
         flex-wrap: wrap;
         align-content: flex-start;
         gap: 0.5rem;
-        min-height: 9rem;
-        padding: 0.75rem;
+        min-height: 3rem;
     }
 
     &__block {
@@ -197,6 +262,67 @@
         border-radius: 8px;
         animation: idea-drop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) both;
     }
+
+    // Before a piece is picked: two outlines, where pieces will land.
+    &__blocks:empty::before,
+    &__blocks:empty::after {
+        content: '';
+        box-sizing: border-box;
+        flex: 1 1 8rem;
+        min-height: 2.75rem;
+        border: 2px dashed var(--color-blueprint-line);
+        border-radius: 8px;
+    }
+}
+
+// Lines stay the same thickness however small the drawing is shown.
+.idea-blueprint > * {
+    fill: none;
+    stroke: var(--color-blueprint-line);
+    stroke-width: 1.5;
+    stroke-dasharray: 4 3;
+    vector-effect: non-scaling-stroke;
+}
+
+// A part's shapes ink in one after another.
+.idea-part > * {
+    --fx-ink-delay: 0s;
+
+    @include ink.ink;
+
+    @for $shape from 2 through 12 {
+        &:nth-child(#{$shape}) {
+            --fx-ink-delay: #{($shape - 1) * 0.05}s;
+        }
+    }
+}
+
+// The inks a part is drawn in.
+.ink-accent {
+    fill: var(--color-accent);
+}
+
+.ink-bright {
+    fill: var(--color-control);
+}
+
+.ink-soft {
+    fill: var(--color-tag);
+}
+
+.ink-field {
+    fill: var(--color-field);
+}
+
+.ink-line {
+    fill: var(--color-panel-muted);
+}
+
+.ink-stroke {
+    fill: none;
+    stroke: var(--color-control);
+    stroke-width: 1.5;
+    stroke-linecap: round;
 }
 
 .idea-copy {
@@ -209,7 +335,27 @@
     color: var(--color-panel-text);
 }
 
-// One column: small, and pinned to the bottom of the screen, so each piece is seen to land.
+// One column: the drawing sits beside the pieces, so the mockup stays low.
+@media (max-width: 61.99em) {
+    .idea-sketch__body {
+        grid-template-columns: clamp(5.5rem, 34vw, 14rem) minmax(0, 1fr);
+        align-items: start;
+        gap: 0.5rem;
+        padding: 0.5rem;
+    }
+
+    .idea-sketch__blocks {
+        min-height: 0;
+    }
+
+    // Finer lines for a small drawing.
+    .idea-blueprint > * {
+        stroke-width: 1;
+        stroke-dasharray: 3 2;
+    }
+}
+
+// One column: small, and pinned to the bottom of the screen, so each answer and piece is seen to land.
 // Not on short screens, where it would cover too much.
 @media (max-width: 61.99em) and (min-height: 35em) {
     .idea-sketch {
@@ -219,11 +365,10 @@
 
         &__bar {
             height: 0.75rem;
-        }
 
-        &__blocks {
-            min-height: 3.75rem;
-            padding: 0.5rem;
+            span {
+                display: none;
+            }
         }
 
         &__block {
@@ -234,11 +379,17 @@
                 display: none;
             }
         }
+
+        &__blocks:empty::before,
+        &__blocks:empty::after {
+            flex: 0 0 2.25rem;
+            min-height: 2.25rem;
+        }
     }
 
-    // Keeps the focused piece clear of the pinned sketch.
+    // Keeps the focused tile clear of the pinned sketch.
     html:has(.idea-sketch) {
-        scroll-padding-bottom: 9rem;
+        scroll-padding-bottom: 11rem;
     }
 }
 
@@ -293,7 +444,9 @@
 }
 
 .idea-piece,
-.idea-piece:has(:checked) {
+.idea-piece:has(:checked),
+.idea-choice,
+.idea-choice:has(:checked) {
     @include motion.still {
         transition: none;
         transform: none;
