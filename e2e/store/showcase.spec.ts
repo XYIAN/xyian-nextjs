@@ -11,9 +11,9 @@ const openShowcase = async (page: Page, address = '/showcase') => {
 
 /** The first question's answers, the main part each one inks, and what the status line then says. */
 const KINDS = [
-    { answer: /^Ask about my work/, kind: 'website', part: 'enquiry', says: 'A business website. The enquiry form is inked in.' },
+    { answer: /^See what I do/, kind: 'website', part: 'enquiry', says: 'A business website. The enquiry form is inked in.' },
     { answer: /^Pick a time/, kind: 'booking', part: 'time-picker', says: 'A booking site. The time picker is inked in.' },
-    { answer: /^Buy something/, kind: 'shop', part: 'basket', says: 'An online shop. The basket is inked in.' },
+    { answer: /^Shop my products/, kind: 'shop', part: 'basket', says: 'An online shop. The basket is inked in.' },
     { answer: /^Check on their work/, kind: 'dashboard', part: 'work-queue', says: 'A web app or dashboard. The work queue is inked in.' },
 ] as const;
 const [WEBSITE, BOOKING, SHOP] = KINDS;

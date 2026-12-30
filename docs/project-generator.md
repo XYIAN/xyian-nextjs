@@ -103,12 +103,13 @@ weighed as ideas, not as decisions. What was taken from it is marked "(brainstor
 
 ### The questions
 
-The order is decided. The wording of the choices is a draft and is settled in slice 2. The first
+The order is decided. The owner chose the wording of question 1's choices on 2026-12-29. The wording of
+the other choices is a draft and is settled in slice 2. The first
 question is the one that changes the most, so the first tap already shows what this page does (brainstorm).
 
 | # | Question | Choices | What it changes |
 |---|---|---|---|
-| 1 | What should someone be able to do first? | Ask about my work, pick a time, buy something, check on their work | The kind: website, booking, shop or dashboard. The whole layout |
+| 1 | What should someone be able to do first? | See what I do, pick a time, shop my products, check on their work | The kind: website, booking, shop or dashboard. The whole layout |
 | 2 | What do you work with? | Homes and gardens, health and movement, food and drink, creative work, something else | The drawing, the sample words and the name of the main thing |
 | 3 | What do customers ask you most? | What does it cost, when will it be ready, where do I go, can I see an example | One more part: prices, a timeline, a map or examples |
 | 4 | How should it feel? | Four colour moods with plain names | Colour and shape |
