@@ -1,7 +1,8 @@
 # Interactive showcase: design note
 
 For [#71](https://github.com/XYIAN/xyian-nextjs/issues/71). Three concepts, one recommendation and a
-prototype. The choice is still open: [#94](https://github.com/XYIAN/xyian-nextjs/issues/94).
+prototype. "Build your idea" was chosen ([#94](https://github.com/XYIAN/xyian-nextjs/issues/94)). Where it goes
+next is planned in [project-generator.md](project-generator.md).
 
 ## The problem
 

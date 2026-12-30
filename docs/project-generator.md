@@ -1,0 +1,272 @@
+# Project generator: concept note
+
+For [#71](https://github.com/XYIAN/xyian-nextjs/issues/71). It follows
+[showcase-design.md](showcase-design.md), where "Build your idea" was chosen and a prototype was built.
+This note plans the next step: the prototype's checkboxes become a few questions, and its block sketch
+becomes a small clickable mockup of the visitor's own project.
+
+**Status:** concept A, the drafting table, was chosen by the owner on 2026-12-29. The work is split into
+the slices below, one issue each.
+
+## What it is for
+
+1. **Win client work.** It ends with ways to send the idea to XYIAN.
+2. **Show our craft.** It should feel like play and show what we can do with motion and interaction.
+
+## Decided already
+
+The owner settled these on 2026-12-29, before the concepts were compared. The concepts differ only in
+what was still open.
+
+| Question | Decision |
+|---|---|
+| What a visitor ends up with | A live mockup in the page, put together from parts we build ahead of time |
+| Who it is for | A business owner who is not technical. One flow for everyone, in plain words |
+| What can come out | Business website, booking site, online shop, web app or dashboard |
+| App-style extras | Accounts, charts, payments and AI help are switches anyone can turn on |
+| Length | 4 to 5 questions. Every answer changes the mockup at once |
+| How the mockup looks | It starts as a blueprint line drawing. Each answer inks one part into a finished, coloured mini-site in our own drawn style |
+| What a visitor can change by hand | A business name, a colour mood, sections on or off |
+| The prototype | The generator grows from it: same page, same address, same tests where they still fit |
+| Guide character | Not in the first version. Later, as a site setting the owner turns on |
+| Sound | None |
+| How an idea reaches us | Three buttons: email, book a call, copy link. No form |
+| The typed business name | Stays in the browser and in the email text. Never in the link |
+| What is measured | Steps reached, the ending used, the kind and colour mood picked. Nothing typed |
+| On a phone | A small live mockup stays pinned above the question. A tap opens it full size |
+| Extras in the first version | "Surprise me" and "Projects like it" |
+| The first question | What should someone be able to do first? |
+| Going deeper | Offered once, after question 4 |
+| "Book a call" | Opens our Calendly page, the one kyledilbeck.com already uses |
+
+## Limits that shape it
+
+- **Nothing runs on a server, and no AI or paid service is used while the page runs.** The site is built
+  ahead of time, so the mockup is assembled in the browser from fixed lists. That makes it instant and
+  free, and there is nothing to abuse.
+- **Our look, and fast.** Drawn shapes, gradients and motion are ours. No photos in the mockup and no
+  new dependency.
+- **Everyone can use it:** touch, mouse and keyboard at 390, 768 and 1280px, a screen reader, and a calm
+  version when motion is off.
+- **PrimeReact stays on the version the repo has.** [#127](https://github.com/XYIAN/xyian-nextjs/issues/127)
+  is a separate decision, and nothing here depends on it.
+- **The store stays off.** The shop mockup is a drawing and never touches the real store.
+
+## Three concepts
+
+### A. The drafting table (chosen)
+
+One question at a time. Beside it sits the mockup, drawn as a blueprint. The visitor answers, the next
+question slides in, and one part of the blueprint is inked in. After the last question the mockup is
+finished, and a small panel opens for the name, colour mood and sections.
+
+### B. The workbench
+
+Everything is on one board, as in today's prototype. The questions are trays of parts, and the visitor
+puts parts into the blueprint in any order. There is no first step and no last one.
+
+### C. Start from a finished example
+
+Four finished mockups are shown, one per kind. The visitor picks the nearest and answers two or three
+questions that reshape it.
+
+| | A. Drafting table | B. Workbench | C. Finished example |
+|---|---|---|---|
+| What a visitor does | Answers 4 or 5 questions, then tunes | Explores a board and places parts | Picks one of four, then adjusts |
+| First ten seconds | One clear question | A board to understand first | Four pictures to compare |
+| Feels like | Watching your site being built | A toy box | Choosing from a menu |
+| Suits a non-technical owner | Yes: one small decision at a time | Less: they must know what they need | Yes, but they choose by looks alone |
+| Every answer changes the mockup | Yes | Yes | Only two or three times |
+| Shows our motion | A reveal at every step, and a finish | Many small moves, no finish | One change of shape |
+| What we learn about the visitor | An ordered brief | A list of parts | A kind and little else |
+| What it takes to build | Medium: a flow, parts in two stages, a panel | Medium to large: placing parts needs a touch and a keyboard way | Smallest: four fixed mockups and a few switches |
+| What can go wrong | It feels like a form if the steps are dull | People stall, or build nonsense | It looks like a template picker, which is the thing we must not look like |
+| Combinations to test | Bounded by the question list | The most: any parts in any order | The fewest |
+
+### Why A
+
+- It is the only one that keeps all of the decisions above: a few questions, a change at every answer,
+  and a mockup that is drawn in before the visitor's eyes.
+- It gives us the best brief. The answers arrive in order and in the visitor's own terms.
+- It has a beginning and an end, so there is a place for a finish worth watching.
+
+Two things are borrowed. From B, free play: after the questions the tune panel lets a visitor switch
+parts on and off as on a workbench. From C, the fast way in: "Surprise me" builds a whole idea in one tap.
+
+B is the better toy and C is the cheapest. If people give up part-way through A, C's "start from an
+example" is the fallback, and it can be reached without throwing work away.
+
+## How A works
+
+A second AI model was asked for ideas on question flows, playful touches and risks. Its answer was
+weighed as ideas, not as decisions. What was taken from it is marked "(brainstorm)".
+
+### The questions
+
+The order is decided. The wording of the choices is a draft and is settled in slice 2. The first
+question is the one that changes the most, so the first tap already shows what this page does (brainstorm).
+
+| # | Question | Choices | What it changes |
+|---|---|---|---|
+| 1 | What should someone be able to do first? | Ask about my work, pick a time, buy something, check on their work | The kind: website, booking, shop or dashboard. The whole layout |
+| 2 | What do you work with? | Homes and gardens, health and movement, food and drink, creative work, something else | The drawing, the sample words and the name of the main thing |
+| 3 | What do customers ask you most? | What does it cost, when will it be ready, where do I go, can I see an example | One more part: prices, a timeline, a map or examples |
+| 4 | How should it feel? | Four colour moods with plain names | Colour and shape |
+
+- **Progress** is four small ink swatches, one per answer. Each fills when answered and can be chosen
+  again to change that answer without starting over (brainstorm).
+- After question 4 the visitor chooses **"See it now"** or **"Go a little deeper"**. Deeper adds one or
+  two optional questions: the extras, and how many pages.
+- A changed answer keeps the others. Changing "buy something" to "pick a time" turns the same products
+  into things to book (brainstorm).
+
+### The mockup
+
+A frame, shaped like a phone or a browser window, that holds parts. Every part has two stages, blueprint
+and inked.
+
+**Each kind has one small task that really works,** so the owner can play customer: pick a time and get
+a sample ticket, add to the basket and see the total, tick a task and see the count (brainstorm). A task
+can be undone, and nothing typed or picked there leaves the page.
+
+| Part | Used by | When touched |
+|---|---|---|
+| Frame and tabs | All | Pages switch and keep what was picked |
+| First screen | All | The main button opens the kind's task |
+| Service or product cards | Website, booking, shop | A card opens |
+| Enquiry | Website | A topic is picked and a sample message appears. Nothing is sent |
+| Time picker | Booking | A slot is picked and a sample ticket appears |
+| Basket | Shop | The count and a sample total change |
+| Work queue | Dashboard | A task is ticked and the count changes |
+| Reviews or examples | All | Moves to the next one |
+| Map | All, from question 3 | Shows sample hours |
+| Detail strip | All, from question 3 | Prices, a timeline or what is included |
+
+Four extras, off until switched on in the tune panel: a sample **account**, a **chart**, a **payment**
+receipt and **AI help**. AI help is three prepared questions with written answers, marked as a scripted
+demo. Nothing can be typed into it.
+
+**Honest labels (brainstorm).** Outside the frame it says "Interactive sketch". Prices, reviews and
+tickets are marked as samples. Near the endings: features, timing and price need a conversation.
+
+### Planned files
+
+Each line says what the file is for. Names may change in review. The split may not, because it follows
+[architecture.md](architecture.md): content, logic, layout and colour live apart.
+
+| File | What it is for |
+|---|---|
+| `src/constants/ideaQuestions.ts` | The questions and their choices. Content only |
+| `src/constants/ideaParts.ts` | The parts, which kinds use them, and which gallery features they match. Takes over from `ideaPieces.ts` |
+| `src/constants/ideaWords.ts` | Sample names, headlines and section titles for each subject. All invented |
+| `src/lib/ideas.ts` (grows) | Pure functions: answers to mockup, answers to address and back, the email text, a random idea |
+| `src/lib/ideaEvents.ts` | The few events we count. It can name only choices from the lists above |
+| `src/styles/themes/` (grows) | The colour moods, as theme roles. Raw colours stay in the palette |
+| `src/effects/_ink.scss` | Blueprint to inked. Knows nothing about this site, and rests in the inked state when motion is off |
+| `IdeaBuilder` (exists) | Holds the answers and lays out question, mockup and result |
+| `QuestionStep` | One question as a group of choices, usable by keyboard and screen reader |
+| `StepSwatches` | Where you are, and the way back to an earlier answer |
+| `Mockup` | The frame. Draws the parts a list names, each in its stage |
+| `mockup/` parts | One small drawn component per part in the table above |
+| `MockupDialog` | The full-size mockup on a phone. A native dialog, so focus and Escape work without extra code |
+| `TunePanel` | Name, colour mood, sections and extras on or off |
+| `IdeaEndings` | The brief as a readable note, then email, book a call, copy link |
+| `ProjectMatches` | "Projects like it". Today it is part of `IdeaBuilder` |
+| `StageSwitch` | For the owner only, in builds where the showcase is on: shows all blueprint or all inked, to judge each |
+
+Later, and not planned in detail: `Guide`, a spark of light, behind a site setting.
+
+## What is collected
+
+| What | Where it goes | Kept |
+|---|---|---|
+| The choices made | The page address, so a link reopens the idea. Google Analytics, as counts | By Google Analytics, as for any page view |
+| The typed business name | The page's memory, and the email the visitor writes | Nowhere by us. A reload forgets it |
+| What is picked inside the mockup | The page's memory | Nowhere. It is not in the link, the email or the counts |
+| The email | The visitor's own mail app, then our inbox if they press send | Our inbox |
+| A booking | Calendly's own page, which opens in a new tab. Nothing is embedded here | By Calendly |
+
+The site stores nothing. No cookie and no saved data are added. A test must fail if the name reaches the
+address or an event.
+
+- **The link** holds a version number and choice names only, so an old link still opens after the lists
+  change (brainstorm).
+- **The email** is shown as a readable note before the mail app opens. If no mail app opens, our address
+  and the note can be selected and copied. The page never says an email was sent, because it cannot
+  know (brainstorm).
+
+## Phone, keyboard, screen reader, motion off
+
+- **Phone:** the small mockup is pinned above the question, as the prototype's sketch is today. It takes
+  at most a quarter of the screen's height, and it is not pinned on a very short screen or while the
+  name is being typed.
+- **Keyboard:** each question is a set of radio buttons. The mockup's parts are real buttons and tabs.
+  Focus stays where it was when the mockup redraws.
+- **Screen reader:** the mockup is a drawing, so one short status line says what each answer changed.
+  A plain summary lists what the finished idea contains.
+- **Motion off:** parts appear in place, already inked. Nothing flies, slides or draws itself.
+
+## Speed
+
+- No new dependency. The mockup is page elements and SVG, with no canvas and no pictures to download.
+- One short move per answer. Motion uses only `transform` and `opacity`, and comes to rest within 5 seconds.
+- Proposed limit: the page adds at most 30 kB of script and 8 kB of styles, compressed, over the
+  prototype. Slice 1 measures today's size and confirms or corrects the limit.
+
+## What can go wrong
+
+| Risk | What we do about it |
+|---|---|
+| People leave before they see the point | The blueprint is there at once, and the first answer inks a working control |
+| All four results look alike | Each kind has its own main shape and its own task. A test fails if two kinds build the same parts |
+| It looks like a template | Our own drawings, and words that follow the subject. No filler text |
+| Too many combinations to test | Logic is pure functions tested over every combination. Browsers test the four kinds, each extra on and off, and a change of kind after tuning |
+| A colour mood is hard to read | Every mood's text and background pairs go into the contrast test |
+| The mockup reads as a quote | The "Interactive sketch" label, and sample marks on prices |
+| Motion tires | One move per answer. The sky does not run on this page |
+| No past project matches | The row is hidden. Client work is never invented |
+
+## Slices
+
+Each slice is one issue and one pull request. It works end to end and stays off for visitors. Its tests
+are written first and seen to fail. "Surprise me", "Projects like it", the share link, the email and the
+pinned sketch on phones keep working through every slice.
+
+| # | Slice | Tests named first |
+|---|---|---|
+| 1 | **One answer inks the mockup.** Question 1 only. The frame appears as a blueprint, and the answer inks the main part of its kind | Unit: every kind builds a mockup with its main part. An address brings back the same answers and ignores unknown ones. Browser: an answer inks its part at 390, 768 and 1280px. It works from the keyboard. With motion off the part is simply there. The page passes axe |
+| 2 | **The whole flow.** Four questions, swatches to go back, "see it now" or "go deeper" | Unit: the same answers build the same mockup in any order. The flow knows what comes next and when it is done. Browser: four answers finish the mockup. A swatch returns to its question and keeps the other answers. The status line says each change |
+| 3 | **Four kinds that differ, each with a task that works.** The ten parts in both stages | Unit: no two kinds build the same list. Every part a kind names exists. Browser: each kind shows its parts. Pick a time, add to basket, tick a task and pick a topic work by touch and keyboard, and can be undone. Captures of each kind in each stage at three widths |
+| 4 | **Tune it: name and colour mood** | Unit: the name is never in the address. Every mood passes the contrast test. Browser: the name shows in the mockup and is missing from a copied link. A mood changes colour and nothing else |
+| 5 | **Sections and the four extras** | Unit: an extra never removes a kind's main task. Browser: switching a section off removes it and says so. Each extra appears, is marked as a sample, and takes no typing |
+| 6 | **Endings and counting.** The brief as a note, the email, the booking link, the events, a line on the privacy page | Unit: the email carries the answers, the link and the name. An event can carry only choices from the lists. The link carries a version. Browser: each ending works, and the page never claims an email was sent. Start, step, finish and ending are counted once each |
+| 7 | **Step inside.** The full-size mockup on a phone | Browser: a tap opens the mockup full size, and closing returns focus to where it was. The pinned mockup takes at most a quarter of the height. Nothing overflows with text at 200% |
+| 8 | **The feel.** Ink motion, a finish, pointer light, the owner's stage switch, the speed numbers | Unit: the ink effect rests in its finished state when motion is off. Browser: parts move without layout work and come to rest within 5 seconds. Evidence: the page's size against the limit |
+
+Launch stays as it is planned: real projects ([#95](https://github.com/XYIAN/xyian-nextjs/issues/95)),
+then switching it on ([#97](https://github.com/XYIAN/xyian-nextjs/issues/97)).
+
+## Left out of the first version
+
+| Left out | Why |
+|---|---|
+| The guide character | Wanted later, as a setting. It needs its poses drawn first |
+| A form on the page | It would collect names and emails. That needs a privacy note, spam protection and a rule for how long entries are kept |
+| A rough price or time | Public numbers that people would hold us to |
+| Download as a picture | Fiddly to get right in every browser |
+| A second set of questions for founders | App extras are switches for now |
+| Sound | Decided: none |
+| Dragging sections into a new order, fonts, more layouts | Many more combinations to test for little gain |
+| More than four colour moods | Four are enough to tell results apart. More can follow once each is tested |
+| The star burst at the finish | It lives in our shared effects library, which has no release yet. Slice 8 uses effects this repo already has |
+
+## Pictures needed
+
+None for the first version: every part is drawn as SVG, including one small drawing per subject. For
+launch, one social preview picture for the page. For the guide, a set of poses, drawn as SVG.
+
+## Open
+
+- Final wording of the choices, and the names of the colour moods. Names must be checked so they are
+  not someone's trademark.
+- Which questions "Go a little deeper" adds.
