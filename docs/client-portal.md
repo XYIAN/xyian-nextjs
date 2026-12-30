@@ -5,8 +5,9 @@ For the "Client portal" milestone: [#143](https://github.com/XYIAN/xyian-nextjs/
 shared document. The portal moves that onto xyian.com: a client signs in, answers the questions one at a
 time, sees every decision on one page, changes any of them later, and adds pictures.
 
-**Status:** planned on 2026-12-30. Nothing is built yet. The work is split into the five slices below, one
-issue each, and every slice stays off for visitors until the owner says launch.
+**Status:** planned on 2026-12-30. Slice 1 is built: the questions, "your decisions" and the download, on
+a stand-in store. The work is split into the five slices below, one issue each, and every slice stays off
+for visitors until the owner says launch.
 
 This repo is public. No client's name, answer or picture is ever committed here. Every client in an
 example or a test is made up.
@@ -34,7 +35,7 @@ that the choice plugs in behind the store interface below.
 
 | Address | What it shows | Slice |
 |---|---|---|
-| `/portal` | The intake. One question at a time, how far along the client is, "Back", "Skip for now" and "Save and continue". It opens at the first question without an answer | 1 |
+| `/portal` | The intake. One question at a time, how far along the client is, "Back", "Skip for now" and "Save and continue". It opens at the first question without an answer, and says so when none is left | 1 |
 | `/portal/decisions` | "Your decisions": every question with its answer, or "No answer yet". "Change" opens that question in place. Two buttons download the answers | 1 |
 | `/login` | Sign-in. The page is there today with a token box that accepts nothing; slice 2 replaces the box | 2 |
 | A question that asks for pictures | The pictures added so far, with add, replace and remove | 4 |
@@ -43,8 +44,10 @@ On every portal page:
 
 - A line says where the answers are kept. In slice 1 it reads "Demo: your answers stay in this browser
   tab and are sent nowhere."
-- What a change did is said in words in one status line: "Saved." or what went wrong.
+- What a change did is said in words in one status line: "Saved.", "Left for later." or what went wrong.
 - The page title names the page, never the client or an answer.
+- The portal's links are not fetched ahead of a click, so that a page asks the network for nothing while
+  a client answers.
 
 ### The questions
 
@@ -184,7 +187,9 @@ and how to have it deleted.
 - **Phone:** one question fills the screen. Controls are at least 24px in both directions. Nothing needs
   a hover.
 - **Keyboard:** a choice is a group of radio buttons, a typed answer a labelled field. "Save and
-  continue" is a button; an answer does not move on by itself.
+  continue" is a button; an answer does not move on by itself. "Enter" in a one-line answer or on a
+  choice saves it. After a move, the new question has the keyboard; after "Save" or "Cancel" on "Your
+  decisions", the "Change" button has it again.
 - **Screen reader:** each question is a named group, how much of a typed answer is left is said, and
   every change is said in one status line.
 - **Motion off:** nothing moves.
@@ -211,7 +216,7 @@ and how to have it deleted.
 
 Each slice is one pull request, with tests written first.
 
-### Planned files, slice 1
+### Files, slice 1
 
 | File | Holds |
 |---|---|
@@ -221,9 +226,12 @@ Each slice is one pull request, with tests written first.
 | `src/constants/portalIntake.ts` | The five generic questions and the pages' words |
 | `src/lib/portal.ts` | The switch, the checks on an answer, the two downloads |
 | `src/lib/portalStore.ts` | The store interface and the stand-in store |
-| `src/app/portal/` | The two pages and their components |
-| `src/styles/components/_portal.scss` | Their layout |
+| `src/test/portalStore.contract.ts` | The tests every store must pass, and a made-up set of questions |
+| `src/app/portal/` | The layout, the two pages and their components |
+| `src/styles/components/_portal.scss`, `_questions.scss` | The pages' layout, and the typed answer |
 | `e2e/store/portal.spec.ts` | The browser tests, in the build that has the flagged pages on |
+
+To see it: `NEXT_PUBLIC_PORTAL=on npm run dev`, then open `/portal`.
 
 ## What only the owner can do
 
@@ -238,3 +246,6 @@ Each slice is one pull request, with tests written first.
 - How a client signs in: an emailed code, an emailed link or a password.
 - How long answers and pictures are kept after a project ends.
 - Whether a client should see when we have read their answers.
+- Whether the portal pages should load the site's analytics at all once clients sign in. Today every
+  page of the site does. The portal's addresses and titles hold no answer, so analytics learns that a
+  portal page was opened and nothing more; leaving it out would take the portal out of the root layout.

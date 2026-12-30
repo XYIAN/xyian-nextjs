@@ -4,6 +4,8 @@ import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useRef, useState } from 'react';
 import { Button } from 'primereact/button';
+import QuestionStep from '@/components/questions/QuestionStep';
+import { revealOnKeyboardFocus } from '@/components/questions/reveal';
 import type { IdeaStage } from '@/constants/ideaParts';
 import { IDEA_EXTRAS_PROMPT, IDEA_PIECES, type IdeaPiece } from '@/constants/ideaPieces';
 import { IDEA_DEEPER_QUESTIONS, IDEA_QUESTIONS } from '@/constants/ideaQuestions';
@@ -26,10 +28,8 @@ import {
 } from '@/lib/ideas';
 import { STATUS_LABEL, projectHref } from '@/lib/projects';
 import Mockup from './Mockup';
-import QuestionStep from './QuestionStep';
 import StageSwitch from './StageSwitch';
 import StepSwatches from './StepSwatches';
-import { revealOnKeyboardFocus } from './reveal';
 
 const SURPRISE_SIZE = 3;
 const ASKED = [...IDEA_QUESTIONS, ...IDEA_DEEPER_QUESTIONS];
