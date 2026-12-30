@@ -36,7 +36,7 @@ what was still open.
 | On a phone | A small live mockup stays pinned above the question. A tap opens it full size |
 | Extras in the first version | "Surprise me" and "Projects like it" |
 | The first question | What should someone be able to do first? |
-| Going deeper | Offered once, after question 4 |
+| Going deeper | Offered once, after question 4. It adds "What else should it do?", then "How many pages?" |
 | "Book a call" | Opens our Calendly page, the one kyledilbeck.com already uses |
 
 ## Limits that shape it
@@ -103,9 +103,9 @@ weighed as ideas, not as decisions. What was taken from it is marked "(brainstor
 
 ### The questions
 
-The order is decided. The owner chose the wording of question 1's choices on 2026-12-29. The wording of
-the other choices is a draft and is settled in slice 2. The first
-question is the one that changes the most, so the first tap already shows what this page does (brainstorm).
+The order is decided. The owner chose the wording of question 1's choices on 2026-12-29, and of the
+other choices on 2026-12-30. The first question is the one that changes the most, so the first tap
+already shows what this page does (brainstorm).
 
 | # | Question | Choices | What it changes |
 |---|---|---|---|
@@ -289,6 +289,6 @@ launch, one social preview picture for the page. For the guide, a set of poses, 
 
 ## Open
 
-- Final wording of the choices, and the names of the colour moods. Names must be checked so they are
-  not someone's trademark.
-- Which questions "Go a little deeper" adds.
+- The colour moods are named Calm, Fresh, Warm and Soft. No trademark search has been done. "Calm" is
+  also the name of a meditation app; here it is one colour label among four. Slice 4 decides whether
+  that needs a closer look before launch.

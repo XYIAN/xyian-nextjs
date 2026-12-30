@@ -17,7 +17,7 @@ export interface IdeaQuestion {
 /**
  * What /showcase asks, in order. The first answer is the kind of project: its choices carry the ids of
  * IDEA_KINDS, and a test checks that they match. The parts in IDEA_PARTS name the answers that ink them.
- * The owner chose the wording of the first question's answers. The rest is a draft until he has.
+ * The owner chose the wording of every answer: the first question's on 2026-12-29, the rest on 2026-12-30.
  */
 export const IDEA_QUESTIONS: IdeaQuestion[] = [
     {
@@ -66,7 +66,8 @@ export const IDEA_QUESTIONS: IdeaQuestion[] = [
 
 /**
  * Asked only when a visitor chooses to go a little deeper, after "What else should it do?" (the pieces).
- * Neither has to be answered. IDEA_TABS says how many tabs each answer draws.
+ * Neither has to be answered. The owner chose these two on 2026-12-30. IDEA_TABS says how many tabs
+ * each answer draws.
  */
 export const IDEA_DEEPER_QUESTIONS: IdeaQuestion[] = [
     {
