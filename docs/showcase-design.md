@@ -81,6 +81,12 @@ inks its own place in the frame, and the last one picks the ink. The eight piece
 two optional questions after the four, behind "Go a little deeper". It added four colour roles, one for
 each colour mood.
 
+The third slice gives each of the four kinds parts of its own and one small task that works: pick a
+topic, pick a time, add to the basket, tick a task. An inked part now has sample words that follow the
+subject, and every made-up price, ticket and review is marked as a sample. Where the mockup is small and
+pinned, it stays a drawing. Outside the frame it says "Interactive sketch". It added one size, for the
+smallest text in the mockup, and no colour role.
+
 **Left for later:**
 
 - The matching projects are today's gallery, examples included ([#95](https://github.com/XYIAN/xyian-nextjs/issues/95)).

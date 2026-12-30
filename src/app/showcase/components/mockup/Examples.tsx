@@ -1,6 +1,6 @@
 /** Examples of the work: four pictures in a row, the first one in view. */
 const Examples = () => (
-    <svg className='idea-part' data-part='examples' viewBox='0 0 120 30' focusable='false'>
+    <svg className='idea-drawing' aria-hidden='true' viewBox='0 0 120 30' focusable='false'>
         {[8, 35, 62, 89].map((x, picture) => (
             <g key={x}>
                 <rect className='ink-soft' x={x} y='4' width='23' height='22' rx='3' />

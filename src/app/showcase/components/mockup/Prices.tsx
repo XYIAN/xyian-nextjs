@@ -1,6 +1,6 @@
 /** A price list: three things on offer, each with its price, and one picked out. */
 const Prices = () => (
-    <svg className='idea-part' data-part='prices' viewBox='0 0 120 30' focusable='false'>
+    <svg className='idea-drawing' aria-hidden='true' viewBox='0 0 120 30' focusable='false'>
         {[8, 44, 80].map((x, card) => (
             <g key={x}>
                 <rect className='ink-soft' x={x} y='4' width='32' height='22' rx='3' />

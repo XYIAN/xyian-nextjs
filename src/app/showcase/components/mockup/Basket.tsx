@@ -1,6 +1,6 @@
 /** An online shop's main part: two things to buy, and a basket that already holds one of them. */
 const Basket = () => (
-    <svg className='idea-part' data-part='basket' viewBox='0 0 120 60' focusable='false'>
+    <svg className='idea-drawing' aria-hidden='true' viewBox='0 0 120 60' focusable='false'>
         {[8, 46].map((x) => (
             <g key={x}>
                 <rect className='ink-soft' x={x} y='8' width='34' height='44' rx='4' />

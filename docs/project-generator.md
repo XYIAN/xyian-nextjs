@@ -6,7 +6,7 @@ This note plans the next step: the prototype's checkboxes become a few questions
 becomes a small clickable mockup of the visitor's own project.
 
 **Status:** concept A, the drafting table, was chosen by the owner on 2026-12-29. The work is split into
-the slices below, one issue each. Slices 1 and 2 are built and, like the prototype, off for visitors.
+the slices below, one issue each. Slices 1 to 3 are built and, like the prototype, off for visitors.
 
 ## What it is for
 
@@ -110,7 +110,7 @@ already shows what this page does (brainstorm).
 | # | Question | Choices | What it changes |
 |---|---|---|---|
 | 1 | What should someone be able to do first? | See what I do, pick a time, shop my products, check on their work | The kind: website, booking, shop or dashboard. The whole layout |
-| 2 | What do you work with? | Homes and gardens, health and movement, food and drink, creative work, something else | The drawing on the first screen. From slice 3, also the sample words and the name of the main thing |
+| 2 | What do you work with? | Homes and gardens, health and movement, food and drink, creative work, something else | The drawing on the first screen, its words, and the three things on offer: the same three are services, products, times to book or jobs, as the kind needs |
 | 3 | What do customers ask you most? | What does it cost, when will it be ready, where do I go, can I see an example | One more part: prices, a timeline, a map or examples |
 | 4 | How should it feel? | Calm, fresh, warm, soft | The ink the mockup is drawn in. Slice 4 makes each a full colour mood |
 
@@ -129,32 +129,66 @@ already shows what this page does (brainstorm).
 
 ### The mockup
 
-A frame, shaped like a phone or a browser window, that holds parts. Every part has two stages, blueprint
-and inked.
+A frame, shaped like a phone or a browser window, that holds parts. Every part has two stages:
 
-**Each kind has one small task that really works,** so the owner can play customer: pick a time and get
-a sample ticket, add to the basket and see the total, tick a task and see the count (brainstorm). A task
-can be undone, and nothing typed or picked there leaves the page.
+- **Blueprint:** the part's own shapes as dashed lines. Nothing in it can be read or used.
+- **Inked:** the part in colour, with sample words. The main part holds a task that works.
 
-| Part | Used by | When touched |
+**The kind lays out the frame.** As soon as question 1 is answered, the frame shows every part that kind
+has. The main part is inked. The others wait as blueprints, each in its own shape, for their answers.
+
+| Kind | Its parts, from the top | Its task |
 |---|---|---|
-| Frame and tabs | All | Pages switch and keep what was picked |
-| First screen | All | The main button opens the kind's task |
-| Service or product cards | Website, booking, shop | A card opens |
-| Enquiry | Website | A topic is picked and a sample message appears. Nothing is sent |
-| Time picker | Booking | A slot is picked and a sample ticket appears |
-| Basket | Shop | The count and a sample total change |
-| Work queue | Dashboard | A task is ticked and the count changes |
-| Reviews or examples | All | Moves to the next one |
-| Map | All, from question 3 | Shows sample hours |
-| Detail strip | All, from question 3 | Prices, a timeline or what is included |
+| Business website | First screen, cards, enquiry | Pick a topic, and a sample message appears. Nothing is sent |
+| Booking site | First screen, cards, time picker | Pick a time, and a sample ticket appears |
+| Online shop | First screen, basket. The product cards are in the basket part | Add to the basket, and the count and a sample total change |
+| Web app or dashboard | First screen, work queue | Tick a task, and the count changes |
+
+Question 3 adds one more part to any kind: prices, a timeline, a map or examples. A test fails if two
+kinds build the same list of parts.
+
+**Each kind has one small task that really works,** so the owner can play customer (brainstorm). Pressing
+the same control again undoes it. What is picked stays in the page's memory: it is not in the address,
+the email or any request, and a test checks that the page asks for nothing while the task is used. The
+pick stays when another answer changes, and starts afresh when the kind does.
+
+**Words follow the subject.** Each answer to question 2 has a headline, a line of text and three things
+with a price. All of it is invented. No business name appears until slice 4 adds the visitor's own.
+
+**Where the mockup is small,** an inked part is a small filled drawing with no words, and nothing in it
+takes focus. That is a phone or a narrow window while a question is open, when the mockup is pinned.
+The words and the task are there once the mockup is shown whole, after "See it now". Slice 8 adds the
+full-size view on a phone.
+
+| Part | Used by | When touched | In slice 3 |
+|---|---|---|---|
+| Frame and tabs | All | Pages switch and keep what was picked | The tabs are drawn. Pages do not switch yet |
+| First screen | All | The main button opens the kind's task | Built |
+| Service or product cards | Website, booking, shop | A card opens | Shown. A card does not open yet. In the shop each card adds to the basket |
+| Enquiry | Website | A topic is picked and a sample message appears. Nothing is sent | Built |
+| Time picker | Booking | A slot is picked and a sample ticket appears | Built |
+| Basket | Shop | The count and a sample total change | Built |
+| Work queue | Dashboard | A task is ticked and the count changes | Built |
+| Reviews or examples | All, from question 3 | Moves to the next one | Three examples and one sample review are shown. Nothing moves yet |
+| Map | All, from question 3 | Shows sample hours | Built |
+| Detail strip | All, from question 3 | Prices, a timeline or what is included | Prices and the timeline are built |
+
+Three things in the "When touched" column are not built and are in no issue yet: pages that switch, a
+card that opens, and moving to the next review. Slice 3's issue asks for the four tasks only.
 
 Four extras, off until switched on in the tune panel: a sample **account**, a **chart**, a **payment**
 receipt and **AI help**. AI help is three prepared questions with written answers, marked as a scripted
 demo. Nothing can be typed into it.
 
-**Honest labels (brainstorm).** Outside the frame it says "Interactive sketch". Prices, reviews and
-tickets are marked as samples. Near the endings: features, timing and price need a conversation.
+**Honest labels (brainstorm).** Outside the frame it says "Interactive sketch". Prices, reviews, tickets,
+messages, hours and the timeline are marked as samples. Near the endings: features, timing and price
+need a conversation.
+
+**The owner's view.** Opened with `stage=` in the address (`stage=blueprint`, `stage=inked` or
+`stage=answered`), a small switch shows the whole mockup as blueprints, or inked, or as the answers
+built it. Inked, a half-answered mockup shows every part its kind has. The switch is not shown without
+that word in the address, so a visitor is never offered it, and it is no part of the idea: the address
+drops it at the next answer and a copied link never holds it.
 
 ### Planned files
 
@@ -165,9 +199,11 @@ Each line says what the file is for. Names may change in review. The split may n
 |---|---|
 | `src/constants/ideaQuestions.ts` | The questions and their choices. Content only |
 | `src/constants/ideaParts.ts` | The parts, which kinds use them, and which gallery features they match. Takes over from `ideaPieces.ts` |
-| `src/constants/ideaWords.ts` | Sample names, headlines and section titles for each subject. All invented |
+| `src/constants/ideaWords.ts` | Sample headlines, things on offer and prices for each subject, and each kind's own titles. All invented |
+| `src/constants/ideaTasks.ts` | The four tasks: what each is called, what it says before anything is picked, and the times a booking offers |
 | `src/lib/ideas.ts` (grows) | Pure functions: answers to mockup, answers to address and back, the status line, the summary, the email text, a random idea |
 | `src/lib/ideaFlow.ts` | Pure functions: where a visitor starts, what comes after a step, and when nothing is left to ask |
+| `src/lib/ideaTask.ts` | Pure functions: what a pick does to a task, and what the task then says |
 | `src/lib/ideaEvents.ts` | The few events we count. It can name only choices from the lists above |
 | `src/styles/themes/` (grows) | The colour moods, as theme roles. Raw colours stay in the palette |
 | `src/effects/_ink.scss` | Blueprint to inked. Knows nothing about this site, and rests in the inked state when motion is off |
@@ -175,12 +211,12 @@ Each line says what the file is for. Names may change in review. The split may n
 | `QuestionStep` | One question as a group of choices, usable by keyboard and screen reader |
 | `StepSwatches` | Where you are, and the way back to an earlier answer |
 | `Mockup` | The frame. Draws the parts a list names, each in its stage |
-| `mockup/` parts | One small drawn component per part in the table above |
+| `mockup/` parts | Two small components per part in the table above: its drawing, which is also its blueprint, and its inked part with words |
 | `MockupDialog` | The full-size mockup on a phone. A native dialog, so focus and Escape work without extra code |
 | `TunePanel` | Name, colour mood, sections and extras on or off |
 | `IdeaEndings` | The brief as a readable note, then email, book a call, copy link |
 | `ProjectMatches` | "Projects like it". Today it is part of `IdeaBuilder` |
-| `StageSwitch` | For the owner only, in builds where the showcase is on: shows all blueprint or all inked, to judge each |
+| `StageSwitch` | For the owner only, when the address asks for it: shows all blueprint or all inked, to judge each |
 
 Later, and not planned in detail: `Guide`, a spark of light, behind a site setting.
 
@@ -208,10 +244,13 @@ address or an event.
 - **Phone:** the small mockup is pinned above the question. It takes at most a quarter of the screen's
   height, and it is not pinned on a very short screen or while the name is being typed. The prototype
   pins its sketch to the bottom of the screen instead, and the mockup stays there until slice 8 moves it.
-- **Keyboard:** each question is a set of radio buttons. The mockup's parts are real buttons and tabs.
-  Focus stays where it was when the mockup redraws.
-- **Screen reader:** the mockup is a drawing, so one short status line says what each answer changed.
-  A plain summary lists what the idea contains. When a step changes, focus moves to the answer already
+- **Keyboard:** each question is a set of radio buttons. The mockup's task is real buttons, or tick
+  boxes in the work queue. Focus stays where it was when the mockup redraws.
+- **Desk:** the inked mockup can be taller than the window. When an answer inks a part that is out of
+  view, the page moves just far enough to show it.
+- **Screen reader:** one short status line says what each answer changed, and a plain summary lists what
+  the idea contains. The mockup itself can be read and used: its drawings are left out, its titles are
+  not headings, and a task says what each pick did. When a step changes, focus moves to the answer already
   given there, or to the first one.
 - **Motion off:** parts appear in place, already inked. Nothing flies, slides or draws itself.
 
@@ -227,12 +266,14 @@ address or an event.
 | The prototype, before slice 1 | 240.7 kB | 87.4 kB |
 | After slice 1 | 242.4 kB | 88.1 kB |
 | After slice 2 | 245.0 kB | 88.6 kB |
-| Added so far | 4.3 kB | 1.2 kB |
+| After slice 3 | 247.9 kB | 89.4 kB |
+| Added so far | 7.2 kB | 2.0 kB |
 
 Measured as every script and stylesheet the page's HTML names, each compressed with gzip: the first two
-rows on 2026-12-29, slice 2 on 2026-12-30. Nearly all of it is the site's shared code: the privacy page
-loads 236.8 kB of script. Two slices have used a seventh of the limit for script and a seventh of the
-limit for styles, with four questions, the flow and nine drawn parts in place. Each later slice adds a row.
+rows on 2026-12-29, slices 2 and 3 on 2026-12-30. Nearly all of it is the site's shared code: the privacy
+page loads 236.8 kB of script. Three slices have used a quarter of the limit for script and a quarter of
+the limit for styles, with four questions, the flow, ten parts in two stages and four tasks in place.
+Each later slice adds a row.
 
 ## What can go wrong
 
@@ -284,7 +325,7 @@ then switching it on ([#97](https://github.com/XYIAN/xyian-nextjs/issues/97)).
 
 ## Pictures needed
 
-None for the first version: every part is drawn as SVG, including one small drawing per subject. For
+None for the first version: every part is page elements and SVG drawings, including one small drawing per subject. For
 launch, one social preview picture for the page. For the guide, a set of poses, drawn as SVG.
 
 ## Open
