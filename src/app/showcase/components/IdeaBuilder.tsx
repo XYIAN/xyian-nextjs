@@ -2,16 +2,18 @@
 
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { Suspense, useState } from 'react';
+import { Suspense, useEffect, useRef, useState } from 'react';
 import { Button } from 'primereact/button';
-import { IDEA_PIECES, type IdeaPiece } from '@/constants/ideaPieces';
-import { IDEA_QUESTIONS } from '@/constants/ideaQuestions';
+import { IDEA_EXTRAS_PROMPT, IDEA_PIECES, type IdeaPiece } from '@/constants/ideaPieces';
+import { IDEA_DEEPER_QUESTIONS, IDEA_QUESTIONS } from '@/constants/ideaQuestions';
 import { PROJECT_LIST } from '@/constants/projectList';
+import { DONE, EXTRAS, isReady, nextStep, startStep } from '@/lib/ideaFlow';
 import {
     answersFromParams,
     buildMockup,
     ideaEmail,
     ideaHref,
+    ideaSummary,
     matchProjects,
     mockupStatus,
     pickAnswers,
@@ -22,9 +24,11 @@ import {
 import { STATUS_LABEL, projectHref } from '@/lib/projects';
 import Mockup from './Mockup';
 import QuestionStep from './QuestionStep';
+import StepSwatches from './StepSwatches';
 import { revealOnKeyboardFocus } from './reveal';
 
 const SURPRISE_SIZE = 3;
+const ASKED = [...IDEA_QUESTIONS, ...IDEA_DEEPER_QUESTIONS];
 const names = (pieces: readonly IdeaPiece[]) => pieces.map(({ label }) => label).join(', ');
 
 interface Idea {
@@ -32,6 +36,18 @@ interface Idea {
     pieces: readonly IdeaPiece[];
 }
 const NO_IDEA: Idea = { answers: {}, pieces: [] };
+
+/** The picked pieces, and how many projects show them, as the status line says it. */
+const piecesSaid = (pieces: readonly IdeaPiece[]) => {
+    const matches = matchProjects(PROJECT_LIST, pieces).length;
+    return pieces.length
+        ? `${names(pieces)}. ${matches || 'No'} ${matches === 1 ? 'project' : 'projects'} like it${matches ? '' : ' yet'}.`
+        : '';
+};
+
+/** A whole idea in words: for one that arrives by link, or all at once. */
+const ideaSaid = ({ answers, pieces }: Idea) =>
+    [mockupStatus(answers), piecesSaid(pieces)].filter(Boolean).join(' ');
 
 const CopyLink = ({ href }: { href: string }) => {
     const [message, setMessage] = useState('');
@@ -55,81 +71,171 @@ const CopyLink = ({ href }: { href: string }) => {
 };
 
 /**
- * Holds the idea: the answers and the picked pieces. A question and the pieces are on one side; the
- * mockup, matching projects and an email grow on the other.
+ * Holds the idea, which is the answers and the picked pieces, and the step in view. One question at a
+ * time is on one side; the mockup, matching projects and an email grow on the other. What a step leads
+ * to is decided in `lib/ideaFlow`, and what the answers draw in `lib/ideas`.
  */
 const IdeaBoard = ({ start }: { start: Idea }) => {
-    const [{ answers, pieces: picked }, setIdeaState] = useState(start);
+    const [{ answers, pieces: picked }, setIdea] = useState(start);
+    const [step, setStep] = useState(() => startStep(start.answers));
+    // What the last change did, in words. An idea from a link is said whole.
+    const [said, setSaid] = useState(() => ideaSaid(start));
+    const panel = useRef<HTMLDivElement>(null);
+    const moved = useRef(false);
+
     const mockup = buildMockup(answers);
     const matches = matchProjects(PROJECT_LIST, picked);
     const href = ideaHref(picked, answers);
-    const [question] = IDEA_QUESTIONS;
+    const summary = ideaSummary(answers, picked);
+    const question = ASKED.find(({ id }) => id === step);
+    const isMain = IDEA_QUESTIONS.some(({ id }) => id === step);
+    // After question 4, and only then, the visitor chooses to see the mockup or to go deeper.
+    const offered = isMain && isReady(answers);
+    const after = nextStep(step, answers);
 
     // The address follows, so a link or a reload brings the idea back. Replaced, not pushed: Back leaves the page.
-    const setIdea = (idea: Idea) => {
-        setIdeaState(idea);
+    const change = (idea: Idea, words: string) => {
+        setIdea(idea);
+        setSaid(words);
         window.history.replaceState(null, '', ideaHref(idea.pieces, idea.answers));
     };
-    const setPicked = (pieces: readonly IdeaPiece[]) => setIdea({ answers, pieces });
+
+    const go = (to: string) => {
+        moved.current = true;
+        setStep(to);
+    };
+
+    // A new step takes the place of the last one, and of the button that led to it. Focus goes to the
+    // answer already given, or else to the first thing in the new step, so a keyboard carries straight on.
+    // It is brought clear of the pinned sketch too: Firefox does not do that after a click.
+    useEffect(() => {
+        if (!moved.current) return;
+        moved.current = false;
+        const first =
+            panel.current?.querySelector<HTMLElement>('input[type="radio"]:checked') ??
+            panel.current?.querySelector<HTMLElement>('input, [tabindex="-1"]');
+        first?.focus();
+        first?.scrollIntoView?.({ block: 'nearest' });
+    }, [step]);
+
+    const answer = (id: string, choice: string) => {
+        const next = { ...answers, [id]: choice };
+        change({ answers: next, pieces: picked }, mockupStatus(next, answers));
+    };
 
     // A new piece goes last, so it always lands at the end of the sketch.
-    const toggle = (piece: IdeaPiece) =>
-        setPicked(picked.includes(piece) ? picked.filter((p) => p !== piece) : [...picked, piece]);
+    const toggle = (piece: IdeaPiece) => {
+        const pieces = picked.includes(piece) ? picked.filter((p) => p !== piece) : [...picked, piece];
+        change({ answers, pieces }, piecesSaid(pieces) || ideaSaid({ answers, pieces }));
+    };
 
-    const status = [
-        mockupStatus(mockup),
-        picked.length > 0 &&
-            `${names(picked)}. ${matches.length || 'No'} ${matches.length === 1 ? 'project' : 'projects'} like it${matches.length ? '' : ' yet'}.`,
-    ]
-        .filter(Boolean)
-        .join(' ');
+    const surprise = () => {
+        const idea = { answers: pickAnswers(IDEA_QUESTIONS), pieces: pickPieces(IDEA_PIECES, SURPRISE_SIZE) };
+        change(idea, ideaSaid(idea));
+        go(DONE);
+    };
+
+    const startOver = () => {
+        change(NO_IDEA, '');
+        go(startStep(NO_IDEA.answers));
+    };
 
     return (
-        <div className='idea'>
+        <div className='idea' data-step={step}>
             <div className='idea-main'>
-                <QuestionStep
-                    question={question}
-                    answer={answers[question.id]}
-                    onAnswer={(choice) => setIdea({ answers: { ...answers, [question.id]: choice }, pieces: picked })}
+                <StepSwatches
+                    questions={IDEA_QUESTIONS}
+                    answers={answers}
+                    current={isMain ? step : undefined}
+                    onChoose={go}
                 />
 
-                <fieldset className='idea-pieces'>
-                    <legend>What else should it do?</legend>
-                    <div className='idea-pieces__grid'>
-                        {IDEA_PIECES.map((piece) => (
-                            <label key={piece.id} className='idea-piece'>
-                                <input
-                                    type='checkbox'
-                                    checked={picked.includes(piece)}
-                                    onChange={() => toggle(piece)}
-                                    onFocus={revealOnKeyboardFocus}
-                                />
-                                <i className={`pi ${piece.icon}`} aria-hidden='true' />
-                                <span className='idea-piece__label'>{piece.label}</span>
-                                <span className='idea-piece__hint'>{piece.hint}</span>
-                            </label>
-                        ))}
-                    </div>
-                    <div className='idea-pieces__actions'>
-                        <Button
-                            type='button'
-                            label='Surprise me'
-                            icon='pi pi-refresh'
-                            outlined
-                            onClick={() =>
-                                setIdea({
-                                    answers: pickAnswers(IDEA_QUESTIONS),
-                                    pieces: pickPieces(IDEA_PIECES, SURPRISE_SIZE),
-                                })
-                            }
+                <div className='idea-panel' ref={panel}>
+                    {question && (
+                        <QuestionStep
+                            key={question.id}
+                            question={question}
+                            answer={answers[question.id]}
+                            onAnswer={(choice) => answer(question.id, choice)}
                         />
-                        <Button type='button' label='Start over' text onClick={() => setIdea(NO_IDEA)} />
-                    </div>
-                </fieldset>
+                    )}
+
+                    {step === EXTRAS && (
+                        <fieldset className='idea-pieces'>
+                            <legend>{IDEA_EXTRAS_PROMPT}</legend>
+                            <div className='idea-pieces__grid'>
+                                {IDEA_PIECES.map((piece) => (
+                                    <label key={piece.id} className='idea-piece'>
+                                        <input
+                                            type='checkbox'
+                                            checked={picked.includes(piece)}
+                                            onChange={() => toggle(piece)}
+                                            onFocus={revealOnKeyboardFocus}
+                                        />
+                                        <i className={`pi ${piece.icon}`} aria-hidden='true' />
+                                        <span className='idea-piece__label'>{piece.label}</span>
+                                        <span className='idea-piece__hint'>{piece.hint}</span>
+                                    </label>
+                                ))}
+                            </div>
+                        </fieldset>
+                    )}
+
+                    {step === DONE && (
+                        <div className='idea-done'>
+                            <h2 tabIndex={-1}>Your mockup is ready</h2>
+                            <p>Choose a number above to change an answer. When it looks right, send it to us.</p>
+                        </div>
+                    )}
+
+                    {step !== DONE && (
+                        <div className='idea-panel__actions'>
+                            {/* Each button has a key of its own. Without one, the greyed "Next" would turn into
+                                "See it now" in place, and its colours would fade from one to the other. */}
+                            {offered ? (
+                                <>
+                                    <Button key='see' type='button' label='See it now' icon='pi pi-eye' onClick={() => go(DONE)} />
+                                    <Button key='deeper' type='button' label='Go a little deeper' outlined onClick={() => go(EXTRAS)} />
+                                </>
+                            ) : isMain ? (
+                                // Stays in place while a question waits for its answer, so the row does not jump.
+                                <Button
+                                    key='next'
+                                    type='button'
+                                    label='Next'
+                                    icon='pi pi-arrow-right'
+                                    iconPos='right'
+                                    disabled={!answers[step]}
+                                    onClick={() => go(after)}
+                                />
+                            ) : after !== DONE ? (
+                                // The deeper questions are optional: each can be passed by.
+                                <>
+                                    <Button
+                                        key='next'
+                                        type='button'
+                                        label='Next'
+                                        icon='pi pi-arrow-right'
+                                        iconPos='right'
+                                        onClick={() => go(after)}
+                                    />
+                                    <Button key='pass' type='button' label='See it now' text onClick={() => go(DONE)} />
+                                </>
+                            ) : (
+                                <Button key='see' type='button' label='See it now' icon='pi pi-eye' onClick={() => go(DONE)} />
+                            )}
+                        </div>
+                    )}
+                </div>
+
+                <div className='idea-actions'>
+                    <Button type='button' label='Surprise me' icon='pi pi-refresh' outlined onClick={surprise} />
+                    <Button type='button' label='Start over' text onClick={startOver} />
+                </div>
             </div>
 
             <div className='idea-side'>
-                {/* A drawing of the project. The status line below says the same in words. */}
+                {/* A drawing of the project. The status line below says each change in words. */}
                 <Mockup mockup={mockup}>
                     {picked.map(({ id, icon, label }) => (
                         <div key={id} className='idea-sketch__block'>
@@ -141,10 +247,18 @@ const IdeaBoard = ({ start }: { start: Idea }) => {
 
                 <section className='idea-result' aria-labelledby='idea-result-title'>
                     <h2 id='idea-result-title'>Your idea</h2>
-                    <p role='status'>{status || 'Nothing here yet. Answer the question to start.'}</p>
+                    <p role='status'>{said || 'Nothing here yet. Answer the question to start.'}</p>
 
-                    {status && (
+                    {href !== '/showcase' && (
                         <>
+                            <dl className='idea-summary'>
+                                {summary.map((line) => (
+                                    <div key={line.question}>
+                                        <dt>{line.question}</dt>
+                                        <dd>{line.answer}</dd>
+                                    </div>
+                                ))}
+                            </dl>
                             {matches.length > 0 && (
                                 <>
                                     <h3>Projects like it</h3>
@@ -179,7 +293,7 @@ const IdeaFromAddress = () => {
     return (
         <IdeaBoard
             start={{
-                answers: answersFromParams(params, IDEA_QUESTIONS),
+                answers: answersFromParams(params, ASKED),
                 pieces: piecesFromParams(params, IDEA_PIECES),
             }}
         />

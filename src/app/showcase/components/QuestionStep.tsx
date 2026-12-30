@@ -23,6 +23,7 @@ const QuestionStep = ({ question, answer, onAnswer }: QuestionStepProps) => {
     return (
         <fieldset
             className='idea-question'
+            data-question={question.id}
             data-keyboard={byKeyboard || undefined}
             onKeyDown={() => setByKeyboard(true)}
             onPointerDown={() => setByKeyboard(false)}
@@ -30,7 +31,7 @@ const QuestionStep = ({ question, answer, onAnswer }: QuestionStepProps) => {
             <legend>{question.prompt}</legend>
             <div className='idea-question__grid'>
                 {question.choices.map(({ id, label, hint, icon }) => (
-                    <label key={id} className='idea-choice'>
+                    <label key={id} className='idea-choice' data-choice={id}>
                         <input
                             type='radio'
                             name={question.id}

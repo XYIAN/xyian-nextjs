@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 -   Showcase prototype (still off in production): it now starts with a question, "What should someone be able to do first?". The sketch is a blueprint until the answer inks in the main part of a website, a booking site, a shop or a dashboard, and a link brings the same answer back.
+-   Showcase prototype: four questions, one at a time, now build the whole mockup. Four swatches show which are answered and lead back to change one. After the fourth, a visitor sees the mockup or goes a little deeper, where the eight pieces and "How many pages?" are asked.
 
 ## [6.7.0] - 2026-12-23
 

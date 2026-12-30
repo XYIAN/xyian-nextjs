@@ -18,7 +18,37 @@ const KINDS = [
 ] as const;
 const [WEBSITE, BOOKING, SHOP] = KINDS;
 
+/** One answer to each of the four questions, what it inks, and what the status line then says. */
+const FOUR = [
+    { question: 'What should someone be able to do first?', answer: BOOKING.answer, param: 'kind=booking', part: 'time-picker', says: BOOKING.says },
+    { question: 'What do you work with?', answer: /^Health and movement/, param: 'subject=health', part: 'first-screen', says: 'Health and movement. The first screen is inked in.' },
+    { question: 'What do customers ask you most?', answer: /^What does it cost/, param: 'ask=cost', part: 'prices', says: 'The price list is inked in.' },
+    { question: 'How should it feel?', answer: /^Calm/, param: 'mood=calm', part: undefined, says: 'Colour mood: Calm.' },
+] as const;
+/** The address of that idea, and the parts it draws, from the top of the frame down. */
+const FINISHED = `/showcase?${FOUR.map(({ param }) => param).join('&')}`;
+const FINISHED_PARTS = ['first-screen', 'time-picker', 'prices'];
+
+const parts = (page: Page) =>
+    page.locator('.idea-sketch [data-part]').evaluateAll((all) => all.map((part) => part.getAttribute('data-part')));
+const swatch = (page: Page, number: number) => page.getByRole('button', { name: new RegExp(`^Question ${number}`) });
+const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
+
+/** Opens a finished idea and goes deeper, to "What else should it do?". */
+const openExtras = async (page: Page) => {
+    await openShowcase(page, FINISHED);
+    await swatch(page, 4).click();
+    await button(page, 'Go a little deeper').click();
+    await expect(page.getByRole('group', { name: 'What else should it do?' })).toBeVisible();
+};
+
 const axeViolations = async (page: Page) => {
+    // Judged at rest: half-way through a fade, a colour is neither the one it was nor the one it will be.
+    await page.waitForFunction(() =>
+        document
+            .getAnimations()
+            .every((a) => a.playState !== 'running' || a.effect?.getComputedTiming().endTime === Infinity)
+    );
     const { violations } = await new AxeBuilder({ page })
         .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'])
         .analyze();
@@ -38,6 +68,7 @@ for (const width of [320, 390, 768, 1280]) {
         const status = page.getByRole('status');
         await expect(status).toHaveText('Nothing here yet. Answer the question to start.');
 
+        await openExtras(page);
         await page.getByRole('checkbox', { name: /^Bookings/ }).check();
         await expect(status).toHaveText('Bookings. No projects like it yet.');
         await expect(page.getByRole('heading', { name: 'Projects like it' })).toBeHidden();
@@ -58,15 +89,158 @@ for (const width of [320, 390, 768, 1280]) {
 
         await page.getByRole('button', { name: 'Start over' }).click();
         await expect(status).toContainText('Nothing here yet');
+        await expect(page.getByRole('group', { name: FOUR[0].question })).toBeVisible();
     });
 }
+
+for (const width of [390, 768, 1280]) {
+    test(`four answers finish the mockup, and each change is said in words (${width}px)`, async ({ page }) => {
+        await page.setViewportSize({ width, height: 900 });
+        const sketch = page.locator('.idea-sketch');
+
+        for (const [index, { question, answer, part, says }] of FOUR.entries()) {
+            // One question at a time.
+            await expect(page.getByRole('group')).toHaveCount(1);
+            await expect(page.getByRole('group', { name: question })).toBeVisible();
+            await expect(swatch(page, index + 1)).toHaveAttribute('aria-current', 'step');
+            await expect(button(page, 'Next')).toBeDisabled();
+            await expect(sketch).not.toHaveAttribute('data-stage', 'finished');
+
+            await page.getByRole('radio', { name: answer }).check();
+            await expect(page.getByRole('status')).toHaveText(says);
+            if (part) await expect(sketch.locator(`[data-part='${part}']`)).toBeInViewport({ ratio: 1 });
+            await expect(swatch(page, index + 1)).toHaveAttribute('data-answered');
+            if (index < FOUR.length - 1) await button(page, 'Next').click();
+        }
+
+        await expect(sketch).toHaveAttribute('data-stage', 'finished');
+        await expect(sketch).toHaveAttribute('data-mood', 'calm');
+        await expect(sketch.locator('.idea-blueprint')).toHaveCount(0);
+        expect(await parts(page)).toEqual(FINISHED_PARTS);
+        await expect(page).toHaveURL(FINISHED);
+        expect(await axeViolations(page)).toEqual([]);
+
+        // After question 4, and only then: see it, or answer a little more.
+        await expect(button(page, 'Next')).toBeHidden();
+        await expect(button(page, 'Go a little deeper')).toBeVisible();
+        await button(page, 'See it now').click();
+        await expect(page.getByRole('heading', { name: 'Your mockup is ready' })).toBeFocused();
+        await expect(page.getByRole('group')).toHaveCount(0);
+        await expect(page.locator('.idea-summary dd')).toHaveText([
+            'Pick a time',
+            'Health and movement',
+            'What does it cost?',
+            'Calm',
+        ]);
+        // Seen whole, also where it was small and pinned.
+        const box = await sketch.boundingBox();
+        expect(box!.width).toBeGreaterThanOrEqual(Math.min(width - 32, 300));
+        await expect(sketch).toBeInViewport();
+
+        expect(await axeViolations(page)).toEqual([]);
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+    });
+}
+
+test('a swatch returns to its question and keeps the other answers', async ({ page }) => {
+    await openShowcase(page, FINISHED);
+    await expect(page.getByRole('heading', { name: 'Your mockup is ready' })).toBeVisible();
+    await expect(swatch(page, 1)).toHaveAccessibleName('Question 1: Pick a time');
+
+    await swatch(page, 1).click();
+    await expect(page.getByRole('group', { name: FOUR[0].question })).toBeVisible();
+    await expect(page.getByRole('radio', { name: BOOKING.answer })).toBeChecked();
+    await expect(page.getByRole('radio', { name: BOOKING.answer })).toBeFocused();
+
+    // The same products become a shop: the other three answers stay.
+    await page.getByRole('radio', { name: SHOP.answer }).check();
+    await expect(page.getByRole('status')).toHaveText(SHOP.says);
+    expect(await parts(page)).toEqual(['first-screen', SHOP.part, 'prices']);
+    await expect(page.locator('.idea-sketch')).toHaveAttribute('data-mood', 'calm');
+    await expect(page).toHaveURL(FINISHED.replace('kind=booking', 'kind=shop'));
+    await expect(swatch(page, 1)).toHaveAccessibleName('Question 1: Shop my products');
+    await expect(swatch(page, 3)).toHaveAccessibleName('Question 3: What does it cost?');
+
+    // Nothing is left to ask, so the way on is the same as after question 4.
+    await button(page, 'See it now').click();
+    await expect(page.getByRole('heading', { name: 'Your mockup is ready' })).toBeVisible();
+});
+
+test('the same answers build the same mockup, whatever order they are given in', async ({ page }) => {
+    // Last question first.
+    for (const number of [4, 2, 3, 1]) {
+        const { question, answer } = FOUR[number - 1];
+        await swatch(page, number).click();
+        await expect(page.getByRole('group', { name: question })).toBeVisible();
+        await page.getByRole('radio', { name: answer }).check();
+    }
+    await expect(page.locator('.idea-sketch')).toHaveAttribute('data-stage', 'finished');
+    await expect(page.locator('.idea-sketch')).toHaveAttribute('data-mood', 'calm');
+    expect(await parts(page)).toEqual(FINISHED_PARTS);
+    await expect(page).toHaveURL(FINISHED);
+});
+
+test('going deeper adds two questions, and neither has to be answered', async ({ page }) => {
+    await openExtras(page);
+    await expect(page.getByRole('checkbox')).toHaveCount(8);
+    await page.getByRole('checkbox', { name: /^Blog/ }).check();
+    await button(page, 'Next').click();
+
+    const pages = page.getByRole('group', { name: 'How many pages?' });
+    await expect(pages).toBeVisible();
+    await expect(page.locator('.idea-sketch__tabs')).toHaveCount(0);
+    await pages.getByRole('radio', { name: /^A few pages/ }).check();
+    await expect(page.getByRole('status')).toHaveText('A few pages.');
+    await expect(page.locator('.idea-sketch__tabs > *')).toHaveCount(3);
+    await expect(page).toHaveURL(`${FINISHED}&pages=few&with=blog`);
+    await expect(button(page, 'Next')).toBeHidden();
+    await button(page, 'See it now').click();
+    await expect(page.getByRole('heading', { name: 'Your mockup is ready' })).toBeFocused();
+    await expect(page.locator('.idea-summary dd')).toHaveText([
+        'Pick a time',
+        'Health and movement',
+        'What does it cost?',
+        'Calm',
+        'Blog',
+        'A few pages',
+    ]);
+
+    // Both can be passed by.
+    await openExtras(page);
+    await button(page, 'Next').click();
+    await button(page, 'See it now').click();
+    await expect(page.getByRole('heading', { name: 'Your mockup is ready' })).toBeVisible();
+    await expect(page).toHaveURL(FINISHED);
+});
+
+test('the four questions work from the keyboard, and focus follows each step', async ({ page, browserName }) => {
+    await page.getByRole('radio', { name: WEBSITE.answer }).focus();
+    for (const [index, { question }] of FOUR.entries()) {
+        const first = page.getByRole('group', { name: question }).getByRole('radio').first();
+        await expect(first).toBeFocused();
+        await page.keyboard.press('Space');
+        await expect(first).toBeChecked();
+        await page.keyboard.press(nextControl(browserName));
+        if (index === FOUR.length - 1) break;
+        await expect(button(page, 'Next')).toBeFocused();
+        await page.keyboard.press('Enter');
+    }
+    await expect(button(page, 'See it now')).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('heading', { name: 'Your mockup is ready' })).toBeFocused();
+    await expect(page.locator('.idea-sketch')).toHaveAttribute('data-stage', 'finished');
+});
 
 for (const width of [390, 768, 1280]) {
     test(`each answer inks the main part of its kind (${width}px)`, async ({ page }) => {
         await page.setViewportSize({ width, height: 900 });
         const sketch = page.locator('.idea-sketch');
         await expect(sketch).toHaveAttribute('data-stage', 'blueprint');
-        await expect(sketch.locator('.idea-blueprint')).toBeInViewport({ ratio: 1 });
+        // A place for each part, as dashed lines.
+        await expect(sketch.locator('.idea-blueprint')).toHaveCount(3);
+        for (const place of await sketch.locator('.idea-blueprint').all()) {
+            await expect(place).toBeInViewport({ ratio: 1 });
+        }
         await expect(sketch.locator('[data-part]')).toHaveCount(0);
 
         for (const { answer, kind, part, says } of KINDS) {
@@ -74,7 +248,7 @@ for (const width of [390, 768, 1280]) {
             // One part at a time: a new answer takes the last one's place.
             await expect(sketch.locator('[data-part]')).toHaveAttribute('data-part', part);
             await expect(sketch.locator('[data-part]')).toBeInViewport({ ratio: 1 });
-            await expect(sketch.locator('.idea-blueprint')).toHaveCount(0);
+            await expect(sketch.locator('.idea-blueprint')).toHaveCount(2);
             await expect(page.getByRole('status')).toHaveText(says);
             await expect(page).toHaveURL(`/showcase?kind=${kind}`);
         }
@@ -137,7 +311,9 @@ test('a part inks in, and is simply there when the visitor asked for less motion
 
 test('a link brings back the same mockup, and an answer it does not know is ignored', async ({ page }) => {
     await openShowcase(page, `/showcase?kind=${SHOP.kind}&with=blog`);
-    await expect(page.getByRole('radio', { name: SHOP.answer })).toBeChecked();
+    // It opens at the first question that still has no answer.
+    await expect(swatch(page, 1)).toHaveAccessibleName('Question 1: Shop my products');
+    await expect(page.getByRole('group', { name: FOUR[1].question })).toBeVisible();
     await expect(page.locator('.idea-sketch [data-part]')).toHaveAttribute('data-part', SHOP.part);
     await expect(page.getByRole('status')).toContainText(`${SHOP.says} Blog.`);
 
@@ -147,6 +323,16 @@ test('a link brings back the same mockup, and an answer it does not know is igno
     await expect(page.getByRole('status')).toContainText('Blog.');
     await page.getByRole('radio', { name: BOOKING.answer }).check();
     await expect(page).toHaveURL(`/showcase?kind=${BOOKING.kind}&with=blog`);
+
+    // A finished idea opens finished, with everything in it said once.
+    await openShowcase(page, `${FINISHED}&pages=many&with=blog`);
+    await expect(page.getByRole('heading', { name: 'Your mockup is ready' })).toBeVisible();
+    await expect(page.locator('.idea-sketch')).toHaveAttribute('data-stage', 'finished');
+    expect(await parts(page)).toEqual(FINISHED_PARTS);
+    await expect(page.locator('.idea-sketch__tabs > *')).toHaveCount(5);
+    await expect(page.getByRole('status')).toContainText(
+        `${FOUR.map(({ says }) => says).join(' ')} Lots of pages. Blog.`
+    );
 });
 
 test('an answer alone can be sent and shared, and Start over clears it', async ({ page }) => {
@@ -170,7 +356,8 @@ test('an answer alone can be sent and shared, and Start over clears it', async (
 const nextControl = (browser: string) =>
     browser === 'webkit' && process.platform === 'darwin' ? 'Alt+Tab' : 'Tab';
 
-test('it works from the keyboard', async ({ page, browserName }) => {
+test('the pieces work from the keyboard', async ({ page, browserName }) => {
+    await openExtras(page);
     await page.getByRole('checkbox', { name: /Bookings/ }).focus();
     await page.keyboard.press('Space');
     await page.keyboard.press(nextControl(browserName));
@@ -186,16 +373,25 @@ test('it works from the keyboard', async ({ page, browserName }) => {
     ).toEqual([expect.stringContaining('✓'), 'solid']);
 });
 
-test('a surprise answers the question and picks three pieces', async ({ page }) => {
+test('a surprise answers all four questions, picks three pieces and shows the result', async ({ page }) => {
     await page.getByRole('button', { name: 'Surprise me' }).click();
+    await expect(page.getByRole('heading', { name: 'Your mockup is ready' })).toBeFocused();
+    await expect(page.locator('.idea-step[data-answered]')).toHaveCount(4);
+    await expect(page.locator('.idea-sketch')).toHaveAttribute('data-stage', 'finished');
+    await expect(page.locator('.idea-sketch [data-part]')).toHaveCount(3);
+    await expect(page.locator('.idea-sketch__block')).toHaveCount(3);
+    await expect(page).toHaveURL(/\/showcase\?kind=\w+&subject=\w+&ask=\w+&mood=\w+&with=[\w-]+,[\w-]+,[\w-]+$/);
+    await expect(page.getByRole('status')).toContainText('is inked in.');
+
+    // The pieces it picked are ticked where they are asked about.
+    await swatch(page, 4).click();
+    await button(page, 'Go a little deeper').click();
     await expect(page.getByRole('checkbox', { checked: true })).toHaveCount(3);
-    await expect(page.getByRole('radio', { checked: true })).toHaveCount(1);
-    await expect(page.locator('.idea-sketch [data-part]')).toHaveCount(1);
 });
 
 test('pieces drop into place, unless the visitor asked for less motion', async ({ page }) => {
     const animation = async () => {
-        await openShowcase(page);
+        await openExtras(page);
         await page.getByRole('checkbox', { name: /^Blog/ }).check();
         return page.locator('.idea-sketch__block').evaluate((el) => getComputedStyle(el).animationName);
     };
@@ -208,6 +404,7 @@ test('pieces drop into place, unless the visitor asked for less motion', async (
 for (const width of [320, 390, 1280]) {
     test(`nothing overflows or overlaps with text at 200% (${width}px)`, async ({ page }) => {
         await page.setViewportSize({ width, height: 900 });
+        await openExtras(page);
         await page.addStyleTag({ content: 'html { font-size: 200% !important; }' });
         for (const piece of await page.getByRole('checkbox').all()) await piece.check();
 
@@ -218,15 +415,24 @@ for (const width of [320, 390, 1280]) {
         const beside = pieces!.x + pieces!.width <= result!.x;
         const below = pieces!.y + pieces!.height <= result!.y;
         expect(beside || below).toBe(true);
+
+        // The questions too: none of them, and neither the swatches, runs off the side.
+        for (const number of [1, 2, 3, 4]) {
+            await swatch(page, number).click();
+            expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+        }
     });
 }
 
 for (const width of [320, 390]) {
-    test(`on a phone, every pick is seen to land (${width}px)`, async ({ page }) => {
+    test(`on a phone, every pick is seen to land (${width}px)`, async ({ page, browserName }) => {
         await page.setViewportSize({ width, height: 700 });
+        await openExtras(page);
         const pieces = await page.getByRole('checkbox').all();
         for (const [index, piece] of pieces.entries()) {
-            await piece.focus();
+            // Going deeper puts focus on the first piece. The keyboard moves on from there, as a visitor would.
+            if (index > 0) await page.keyboard.press(nextControl(browserName));
+            await expect(piece).toBeFocused();
             // The pinned sketch must not cover the piece in use.
             const [tile, sketch] = await Promise.all([
                 page.locator('.idea-piece').nth(index).boundingBox(),
@@ -243,9 +449,10 @@ for (const width of [320, 390]) {
 }
 
 test('a link brings back the same idea', async ({ page, browser }) => {
+    await openExtras(page);
     await page.getByRole('checkbox', { name: /^AI help/ }).check();
     await page.getByRole('checkbox', { name: /^Bookings/ }).check();
-    await expect(page).toHaveURL('/showcase?with=ai,bookings');
+    await expect(page).toHaveURL(`${FINISHED}&with=ai,bookings`);
 
     // Clipboard access differs by browser, so watch what the page hands over.
     await page.evaluate(() => {
@@ -258,13 +465,15 @@ test('a link brings back the same idea', async ({ page, browser }) => {
     const friend = await browser.newPage();
     await openShowcase(friend, page.url());
     await expect(friend.getByRole('status')).toContainText('AI help, Bookings.');
+    expect(await parts(friend)).toEqual(FINISHED_PARTS);
+    await expect(friend.locator('.idea-sketch__block')).toHaveText(['AI help', 'Bookings']);
     await friend.close();
 
     // The message goes when the idea changes, and doesn't come back with it.
     await page.getByRole('checkbox', { name: /^Blog/ }).check();
     await expect(page.getByText('Link copied.')).toBeHidden();
     await page.getByRole('checkbox', { name: /^Blog/ }).uncheck();
-    await expect(page).toHaveURL('/showcase?with=ai,bookings');
+    await expect(page).toHaveURL(`${FINISHED}&with=ai,bookings`);
     await expect(page.getByText('Link copied.')).toBeHidden();
     await page.getByRole('button', { name: 'Start over' }).click();
     await expect(page).toHaveURL('/showcase');
@@ -272,10 +481,12 @@ test('a link brings back the same idea', async ({ page, browser }) => {
 
 test('a link with unknown pieces still opens, and Back leaves the page', async ({ page }) => {
     await page.goto('/privacy');
+    // A link from before there were questions holds pieces only. They are kept while the questions are asked.
     await openShowcase(page, '/showcase?with=nope,blog');
     await expect(page.getByRole('status')).toContainText('Blog.');
-    await page.getByRole('checkbox', { name: /^Bookings/ }).check();
-    await expect(page).toHaveURL('/showcase?with=blog,bookings');
+    await expect(page.locator('.idea-sketch__block')).toHaveText(['Blog']);
+    await page.getByRole('radio', { name: BOOKING.answer }).check();
+    await expect(page).toHaveURL('/showcase?kind=booking&with=blog');
     await page.goBack();
     await expect(page).toHaveURL('/privacy');
 });
@@ -285,7 +496,7 @@ for (const [reason, hasClipboard] of [
     ['there is no clipboard, as on plain http', false],
 ] as const) {
     test(`it says so when the link cannot be copied: ${reason}`, async ({ page }) => {
-        await page.getByRole('checkbox', { name: /^Blog/ }).check();
+        await page.getByRole('radio', { name: BOOKING.answer }).check();
         await page.evaluate((exists) => {
             const value = exists ? { writeText: () => Promise.reject(new Error('blocked')) } : undefined;
             Object.defineProperty(navigator, 'clipboard', { value, configurable: true });

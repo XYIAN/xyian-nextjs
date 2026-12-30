@@ -6,7 +6,7 @@ This note plans the next step: the prototype's checkboxes become a few questions
 becomes a small clickable mockup of the visitor's own project.
 
 **Status:** concept A, the drafting table, was chosen by the owner on 2026-12-29. The work is split into
-the slices below, one issue each. Slice 1 is built and, like the prototype, off for visitors.
+the slices below, one issue each. Slices 1 and 2 are built and, like the prototype, off for visitors.
 
 ## What it is for
 
@@ -36,7 +36,7 @@ what was still open.
 | On a phone | A small live mockup stays pinned above the question. A tap opens it full size |
 | Extras in the first version | "Surprise me" and "Projects like it" |
 | The first question | What should someone be able to do first? |
-| Going deeper | Offered once, after question 4 |
+| Going deeper | Offered once, after question 4. It adds "What else should it do?", then "How many pages?" |
 | "Book a call" | Opens our Calendly page, the one kyledilbeck.com already uses |
 
 ## Limits that shape it
@@ -103,21 +103,27 @@ weighed as ideas, not as decisions. What was taken from it is marked "(brainstor
 
 ### The questions
 
-The order is decided. The owner chose the wording of question 1's choices on 2026-12-29. The wording of
-the other choices is a draft and is settled in slice 2. The first
-question is the one that changes the most, so the first tap already shows what this page does (brainstorm).
+The order is decided. The owner chose the wording of question 1's choices on 2026-12-29, and of the
+other choices on 2026-12-30. The first question is the one that changes the most, so the first tap
+already shows what this page does (brainstorm).
 
 | # | Question | Choices | What it changes |
 |---|---|---|---|
 | 1 | What should someone be able to do first? | See what I do, pick a time, shop my products, check on their work | The kind: website, booking, shop or dashboard. The whole layout |
-| 2 | What do you work with? | Homes and gardens, health and movement, food and drink, creative work, something else | The drawing, the sample words and the name of the main thing |
+| 2 | What do you work with? | Homes and gardens, health and movement, food and drink, creative work, something else | The drawing on the first screen. From slice 3, also the sample words and the name of the main thing |
 | 3 | What do customers ask you most? | What does it cost, when will it be ready, where do I go, can I see an example | One more part: prices, a timeline, a map or examples |
-| 4 | How should it feel? | Four colour moods with plain names | Colour and shape |
+| 4 | How should it feel? | Calm, fresh, warm, soft | The ink the mockup is drawn in. Slice 4 makes each a full colour mood |
 
 - **Progress** is four small ink swatches, one per answer. Each fills when answered and can be chosen
-  again to change that answer without starting over (brainstorm).
-- After question 4 the visitor chooses **"See it now"** or **"Go a little deeper"**. Deeper adds one or
-  two optional questions: the extras, and how many pages.
+  again to change that answer without starting over (brainstorm). A swatch can also be chosen early, so
+  the questions can be answered in any order. The mockup is the same either way.
+- **An answer changes the mockup at once, and "Next" moves on.** The two are separate on purpose: arrow
+  keys move through the answers of a question, so choosing one must not also change the question.
+- After question 4 the visitor chooses **"See it now"** or **"Go a little deeper"**. Deeper adds two
+  optional questions: "What else should it do?", which is the prototype's eight pieces, and "How many
+  pages?", which draws tabs in the frame. Either can be passed by.
+- **"See it now"** ends the questions. On a phone the mockup stops being small and pinned and is shown
+  whole. A link that holds all four answers opens this way.
 - A changed answer keeps the others. Changing "buy something" to "pick a time" turns the same products
   into things to book (brainstorm).
 
@@ -160,7 +166,8 @@ Each line says what the file is for. Names may change in review. The split may n
 | `src/constants/ideaQuestions.ts` | The questions and their choices. Content only |
 | `src/constants/ideaParts.ts` | The parts, which kinds use them, and which gallery features they match. Takes over from `ideaPieces.ts` |
 | `src/constants/ideaWords.ts` | Sample names, headlines and section titles for each subject. All invented |
-| `src/lib/ideas.ts` (grows) | Pure functions: answers to mockup, answers to address and back, the email text, a random idea |
+| `src/lib/ideas.ts` (grows) | Pure functions: answers to mockup, answers to address and back, the status line, the summary, the email text, a random idea |
+| `src/lib/ideaFlow.ts` | Pure functions: where a visitor starts, what comes after a step, and when nothing is left to ask |
 | `src/lib/ideaEvents.ts` | The few events we count. It can name only choices from the lists above |
 | `src/styles/themes/` (grows) | The colour moods, as theme roles. Raw colours stay in the palette |
 | `src/effects/_ink.scss` | Blueprint to inked. Knows nothing about this site, and rests in the inked state when motion is off |
@@ -204,7 +211,8 @@ address or an event.
 - **Keyboard:** each question is a set of radio buttons. The mockup's parts are real buttons and tabs.
   Focus stays where it was when the mockup redraws.
 - **Screen reader:** the mockup is a drawing, so one short status line says what each answer changed.
-  A plain summary lists what the finished idea contains.
+  A plain summary lists what the idea contains. When a step changes, focus moves to the answer already
+  given there, or to the first one.
 - **Motion off:** parts appear in place, already inked. Nothing flies, slides or draws itself.
 
 ## Speed
@@ -218,12 +226,13 @@ address or an event.
 |---|---|---|
 | The prototype, before slice 1 | 240.7 kB | 87.4 kB |
 | After slice 1 | 242.4 kB | 88.1 kB |
-| Added so far | 1.7 kB | 0.7 kB |
+| After slice 2 | 245.0 kB | 88.6 kB |
+| Added so far | 4.3 kB | 1.2 kB |
 
-Measured on 2026-12-29 as every script and stylesheet the page's HTML names, each compressed with gzip.
-Nearly all of it is the site's shared code: the privacy page loads 236.8 kB of script. Slice 1 has one
-question and four drawn parts, so the limit leaves room for the other eight slices. Each later slice adds
-a row.
+Measured as every script and stylesheet the page's HTML names, each compressed with gzip: the first two
+rows on 2026-12-29, slice 2 on 2026-12-30. Nearly all of it is the site's shared code: the privacy page
+loads 236.8 kB of script. Two slices have used a seventh of the limit for script and a seventh of the
+limit for styles, with four questions, the flow and nine drawn parts in place. Each later slice adds a row.
 
 ## What can go wrong
 
@@ -280,6 +289,6 @@ launch, one social preview picture for the page. For the guide, a set of poses, 
 
 ## Open
 
-- Final wording of the choices, and the names of the colour moods. Names must be checked so they are
-  not someone's trademark.
-- Which questions "Go a little deeper" adds.
+- The colour moods are named Calm, Fresh, Warm and Soft. No trademark search has been done. "Calm" is
+  also the name of a meditation app; here it is one colour label among four. Slice 4 decides whether
+  that needs a closer look before launch.

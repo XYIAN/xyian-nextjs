@@ -1,18 +1,20 @@
 import { describe, expect, it } from 'vitest';
-import { IDEA_KINDS, IDEA_PARTS } from '@/constants/ideaParts';
-import { IDEA_PIECES } from '@/constants/ideaPieces';
-import { IDEA_QUESTIONS } from '@/constants/ideaQuestions';
+import { IDEA_KINDS, IDEA_PARTS, IDEA_SLOTS, IDEA_TABS } from '@/constants/ideaParts';
+import { IDEA_EXTRAS_PROMPT, IDEA_PIECES } from '@/constants/ideaPieces';
+import { IDEA_DEEPER_QUESTIONS, IDEA_QUESTIONS } from '@/constants/ideaQuestions';
 import { PROJECT_LIST } from '@/constants/projectList';
 import {
     answersFromParams,
     buildMockup,
     ideaEmail,
     ideaHref,
+    ideaSummary,
     matchProjects,
     mockupStatus,
     pickAnswers,
     pickPieces,
     piecesFromParams,
+    type IdeaAnswers,
 } from './ideas';
 
 const pieces = (...ids: string[]) => IDEA_PIECES.filter(({ id }) => ids.includes(id));
@@ -30,42 +32,169 @@ describe('IDEA_PIECES', () => {
     });
 });
 
-describe('the first question', () => {
-    const [first] = IDEA_QUESTIONS;
+const ASKED = [...IDEA_QUESTIONS, ...IDEA_DEEPER_QUESTIONS];
+const label = (question: string, choice: string) =>
+    ASKED.find(({ id }) => id === question)!.choices.find(({ id }) => id === choice)!.label;
+const mainPart = (kind: string) =>
+    IDEA_PARTS.find(({ inkedBy }) => inkedBy.question === 'kind' && inkedBy.choice === kind)!;
 
-    it('has one answer for each kind of project', () => {
-        expect(first.id).toBe('kind');
-        expect(first.choices.map(({ id }) => id)).toEqual(IDEA_KINDS.map(({ id }) => id));
+/** One answer to each of the four questions. */
+const FOUR: IdeaAnswers = { kind: 'booking', subject: 'health', ask: 'cost', mood: 'calm' };
+
+const orders = <T,>(items: T[]): T[][] =>
+    items.length < 2
+        ? [items]
+        : items.flatMap((item, at) => orders(items.filter((_, i) => i !== at)).map((rest) => [item, ...rest]));
+
+/** Every way to answer the four questions, with each one answered or left open. */
+const everyIdea = (): IdeaAnswers[] =>
+    IDEA_QUESTIONS.reduce<IdeaAnswers[]>(
+        (ideas, { id, choices }) =>
+            ideas.flatMap((idea) => [idea, ...choices.map((choice) => ({ ...idea, [id]: choice.id }))]),
+        [{}]
+    );
+
+describe('the questions', () => {
+    it('are the four of the plan, in its order', () => {
+        expect(IDEA_QUESTIONS.map(({ id }) => id)).toEqual(['kind', 'subject', 'ask', 'mood']);
+    });
+
+    it('has one answer for each kind of project in the first one', () => {
+        expect(IDEA_QUESTIONS[0].choices.map(({ id }) => id)).toEqual(IDEA_KINDS.map(({ id }) => id));
+    });
+
+    it('go at most two deeper: what else it should do, and one more', () => {
+        expect(IDEA_DEEPER_QUESTIONS.length).toBeLessThanOrEqual(1);
+        expect(IDEA_EXTRAS_PROMPT).toMatch(/\?$/);
+    });
+
+    it('have names of their own in the address', () => {
+        const ids = ASKED.map(({ id }) => id);
+        expect(new Set([...ids, 'with']).size).toBe(ids.length + 1);
+    });
+
+    it.each(ASKED)('"$prompt" has two to five different answers', ({ choices }) => {
+        expect(choices.length).toBeGreaterThanOrEqual(2);
+        expect(choices.length).toBeLessThanOrEqual(5);
+        expect(new Set(choices.map(({ id }) => id)).size).toBe(choices.length);
+        expect(new Set(choices.map(({ label }) => label)).size).toBe(choices.length);
+    });
+});
+
+describe('the parts', () => {
+    it.each(IDEA_PARTS)('$name is inked by an answer that exists', ({ inkedBy, slot }) => {
+        const question = IDEA_QUESTIONS.find(({ id }) => id === inkedBy.question);
+        expect(question).toBeDefined();
+        if (inkedBy.choice) expect(question!.choices.map(({ id }) => id)).toContain(inkedBy.choice);
+        expect(IDEA_SLOTS).toContain(slot);
+    });
+
+    it('give every kind a main part of its own', () => {
+        const mains = IDEA_KINDS.map(({ id }) => mainPart(id));
+        expect(mains.every((part) => part?.slot === 'main')).toBe(true);
+        expect(new Set(mains).size).toBe(IDEA_KINDS.length);
+    });
+
+    it('give every answer to "what do customers ask" one more part', () => {
+        const ask = IDEA_QUESTIONS.find(({ id }) => id === 'ask')!;
+        const details = ask.choices.map(({ id }) => buildMockup({ ask: id }).parts);
+        expect(details.every((parts) => parts.length === 1 && parts[0].slot === 'detail')).toBe(true);
+        expect(new Set(details.map(([part]) => part.id)).size).toBe(ask.choices.length);
+    });
+
+    it('know how many tabs each number of pages draws', () => {
+        const [pages] = IDEA_DEEPER_QUESTIONS;
+        expect(pages.id).toBe('pages');
+        expect(pages.choices.map(({ id }) => IDEA_TABS[id] > 0)).not.toContain(false);
     });
 });
 
 describe('buildMockup', () => {
     it('is a bare blueprint before any answer', () => {
-        expect(buildMockup({})).toEqual({ parts: [] });
+        expect(buildMockup({})).toEqual({ parts: [], tabs: 0, finished: false });
     });
 
     it.each(IDEA_KINDS)('inks the main part of $name', (kind) => {
         const mockup = buildMockup({ kind: kind.id });
         expect(mockup.kind).toBe(kind);
-        expect(mockup.parts.map(({ id }) => id)).toEqual([kind.main]);
-        expect(IDEA_PARTS).toContain(mockup.parts[0]);
-    });
-
-    it('gives every kind a main part of its own', () => {
-        expect(new Set(IDEA_KINDS.map(({ main }) => main)).size).toBe(IDEA_KINDS.length);
+        expect(mockup.parts).toEqual([mainPart(kind.id)]);
     });
 
     it('ignores an answer it does not know', () => {
-        expect(buildMockup({ kind: 'nope' })).toEqual({ parts: [] });
+        expect(buildMockup({ kind: 'nope', mood: 'loud', name: 'Acme Ltd' })).toEqual(buildMockup({}));
+    });
+
+    it('builds the same mockup from the same answers, whatever order they were given in', () => {
+        const built = orders(Object.entries(FOUR)).map((order) =>
+            buildMockup(order.reduce((answers, [question, choice]) => ({ ...answers, [question]: choice }), {}))
+        );
+        expect(built).toHaveLength(24);
+        // As text, so the order of the parts counts too.
+        expect(new Set(built.map((mockup) => JSON.stringify(mockup))).size).toBe(1);
+        expect(built[0].parts.map(({ id }) => id)).toEqual(['first-screen', 'time-picker', 'prices']);
+        expect(built[0]).toMatchObject({ subject: 'health', mood: 'calm' });
+    });
+
+    it('is finished when all four questions are answered, and not before', () => {
+        const ideas = everyIdea();
+        expect(ideas).toHaveLength(5 * 6 * 5 * 5);
+        for (const idea of ideas) {
+            expect(buildMockup(idea).finished).toBe(Object.keys(idea).length === IDEA_QUESTIONS.length);
+        }
+        // The deeper questions are optional.
+        expect(buildMockup({ ...FOUR, pages: 'few' }).finished).toBe(true);
+        expect(buildMockup({ pages: 'few' }).finished).toBe(false);
+    });
+
+    it('puts at most one part in each place of the frame, in the frame\'s order', () => {
+        for (const idea of everyIdea()) {
+            const slots = buildMockup(idea).parts.map(({ slot }) => IDEA_SLOTS.indexOf(slot));
+            expect(slots).toEqual([...new Set(slots)].sort());
+        }
+    });
+
+    it('draws tabs once the visitor says how many pages', () => {
+        expect(buildMockup(FOUR).tabs).toBe(0);
+        expect(buildMockup({ ...FOUR, pages: 'few' }).tabs).toBe(IDEA_TABS.few);
+        expect(buildMockup({ ...FOUR, pages: 'nope' }).tabs).toBe(0);
     });
 });
 
 describe('mockupStatus', () => {
     it('says what an answer changed, and nothing before one', () => {
-        expect(mockupStatus(buildMockup({ kind: 'booking' }))).toBe(
-            'A booking site. The time picker is inked in.'
+        expect(mockupStatus({ kind: 'booking' })).toBe('A booking site. The time picker is inked in.');
+        expect(mockupStatus({})).toBe('');
+    });
+
+    it('says each change in words, and only the change', () => {
+        const said = (question: string, choice: string) =>
+            mockupStatus({ ...FOUR, pages: 'few', [question]: choice }, { ...FOUR, pages: 'few', [question]: '' });
+        expect(said('kind', 'shop')).toBe('An online shop. The basket is inked in.');
+        expect(said('subject', 'food')).toBe(`${label('subject', 'food')}. The first screen is inked in.`);
+        expect(said('ask', 'where')).toBe('The map is inked in.');
+        expect(said('mood', 'warm')).toBe(`Colour mood: ${label('mood', 'warm')}.`);
+        expect(said('pages', 'many')).toBe(`${label('pages', 'many')}.`);
+        expect(mockupStatus(FOUR, FOUR)).toBe('');
+    });
+
+    it('says all of it for an idea that arrives whole, in the questions\' order', () => {
+        expect(mockupStatus({ mood: 'calm', ask: 'cost', kind: 'booking' })).toBe(
+            `A booking site. The time picker is inked in. The price list is inked in. Colour mood: ${label('mood', 'calm')}.`
         );
-        expect(mockupStatus(buildMockup({}))).toBe('');
+    });
+});
+
+describe('ideaSummary', () => {
+    it('lists what the idea contains: each question asked, with its answer', () => {
+        expect(ideaSummary({}, [])).toEqual([]);
+        expect(ideaSummary({ ...FOUR, pages: 'one' }, pieces('bookings', 'ai'))).toEqual([
+            ...IDEA_QUESTIONS.map(({ id, prompt }) => ({ question: prompt, answer: label(id, FOUR[id]) })),
+            { question: IDEA_EXTRAS_PROMPT, answer: 'Bookings, AI help' },
+            { question: IDEA_DEEPER_QUESTIONS[0].prompt, answer: label('pages', 'one') },
+        ]);
+        expect(ideaSummary({ kind: 'nope', ask: 'cost' }, [])).toEqual([
+            { question: IDEA_QUESTIONS[2].prompt, answer: label('ask', 'cost') },
+        ]);
     });
 });
 
@@ -99,8 +228,10 @@ describe('ideaEmail', () => {
 
 describe('pickAnswers', () => {
     it('answers every question with one of its choices', () => {
-        expect(pickAnswers(IDEA_QUESTIONS, () => 0)).toEqual({ kind: 'website' });
-        expect(pickAnswers(IDEA_QUESTIONS, () => 0.999)).toEqual({ kind: 'dashboard' });
+        const firsts = pickAnswers(IDEA_QUESTIONS, () => 0);
+        expect(firsts).toEqual(Object.fromEntries(IDEA_QUESTIONS.map(({ id, choices }) => [id, choices[0].id])));
+        expect(pickAnswers(IDEA_QUESTIONS, () => 0.999).kind).toBe('dashboard');
+        expect(buildMockup(firsts).finished).toBe(true);
     });
 });
 
@@ -131,7 +262,7 @@ describe('idea addresses', () => {
     });
 
     const answers = (href: string) =>
-        answersFromParams(new URL(href, 'https://xyian.com').searchParams, IDEA_QUESTIONS);
+        answersFromParams(new URL(href, 'https://xyian.com').searchParams, ASKED);
 
     it('holds the answer, and brings it back', () => {
         const href = ideaHref(pieces('ai'), { kind: 'booking' });
@@ -142,10 +273,18 @@ describe('idea addresses', () => {
         expect(answers(ideaHref([]))).toEqual({});
     });
 
+    it('holds all the answers in the questions\' order, then the deeper ones, then the pieces', () => {
+        const href = ideaHref(pieces('ai'), { pages: 'few', mood: 'calm', ask: 'cost', subject: 'health', kind: 'booking' });
+        expect(href).toBe('/showcase?kind=booking&subject=health&ask=cost&mood=calm&pages=few&with=ai');
+        expect(answers(href)).toEqual({ ...FOUR, pages: 'few' });
+        expect(buildMockup(answers(href))).toEqual(buildMockup({ ...FOUR, pages: 'few' }));
+    });
+
     it('ignores answers it does not know, in a link and when writing one', () => {
-        expect(answers('/showcase?kind=nope&mood=loud&with=blog')).toEqual({});
+        expect(answers('/showcase?kind=nope&mood=loud&pages=9&with=blog')).toEqual({});
         expect(answers('/showcase?kind=<script>')).toEqual({});
         expect(answers('/showcase?kind=shop&kind=booking')).toEqual({ kind: 'shop' });
+        expect(answers('/showcase?mood=calm&kind=shop')).toEqual({ kind: 'shop', mood: 'calm' });
         // Only names from the lists can reach the address, so nothing a visitor types ever does.
         expect(ideaHref([], { kind: 'nope', name: 'Acme Ltd' })).toBe('/showcase');
     });
