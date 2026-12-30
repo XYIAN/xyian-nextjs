@@ -6,7 +6,7 @@ This note plans the next step: the prototype's checkboxes become a few questions
 becomes a small clickable mockup of the visitor's own project.
 
 **Status:** concept A, the drafting table, was chosen by the owner on 2026-12-29. The work is split into
-the slices below, one issue each.
+the slices below, one issue each. Slice 1 is built and, like the prototype, off for visitors.
 
 ## What it is for
 
@@ -197,9 +197,9 @@ address or an event.
 
 ## Phone, keyboard, screen reader, motion off
 
-- **Phone:** the small mockup is pinned above the question, as the prototype's sketch is today. It takes
-  at most a quarter of the screen's height, and it is not pinned on a very short screen or while the
-  name is being typed.
+- **Phone:** the small mockup is pinned above the question. It takes at most a quarter of the screen's
+  height, and it is not pinned on a very short screen or while the name is being typed. The prototype
+  pins its sketch to the bottom of the screen instead, and the mockup stays there until slice 8 moves it.
 - **Keyboard:** each question is a set of radio buttons. The mockup's parts are real buttons and tabs.
   Focus stays where it was when the mockup redraws.
 - **Screen reader:** the mockup is a drawing, so one short status line says what each answer changed.
@@ -210,8 +210,19 @@ address or an event.
 
 - No new dependency. The mockup is page elements and SVG, with no canvas and no pictures to download.
 - One short move per answer. Motion uses only `transform` and `opacity`, and comes to rest within 5 seconds.
-- Proposed limit: the page adds at most 30 kB of script and 8 kB of styles, compressed, over the
-  prototype. Slice 1 measures today's size and confirms or corrects the limit.
+- **Limit, confirmed in slice 1:** the page adds at most 30 kB of script and 8 kB of styles, compressed,
+  over the prototype.
+
+| Build of `/showcase` | Script | Styles |
+|---|---|---|
+| The prototype, before slice 1 | 240.7 kB | 87.4 kB |
+| After slice 1 | 242.4 kB | 88.1 kB |
+| Added so far | 1.7 kB | 0.7 kB |
+
+Measured on 2026-12-29 as every script and stylesheet the page's HTML names, each compressed with gzip.
+Nearly all of it is the site's shared code: the privacy page loads 236.8 kB of script. Slice 1 has one
+question and four drawn parts, so the limit leaves room for the other eight slices. Each later slice adds
+a row.
 
 ## What can go wrong
 

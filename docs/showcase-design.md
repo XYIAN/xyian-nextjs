@@ -72,6 +72,10 @@ Option+Tab reaches them. The tests use that shortcut in WebKit.
 **On phones** the sketch shrinks to icons and stays pinned to the bottom of the screen while you pick, so
 every piece is seen to land. On very short screens, such as a phone on its side, it isn't pinned.
 
+**Since the prototype** the page starts with a question, and the sketch is a blueprint until the answer
+inks in its main part. That is the first slice of [project-generator.md](project-generator.md). It added
+two colour roles, for the blueprint's lines and its squared paper.
+
 **Left for later:**
 
 - The matching projects are today's gallery, examples included ([#95](https://github.com/XYIAN/xyian-nextjs/issues/95)).

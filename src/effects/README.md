@@ -13,6 +13,7 @@ changes when motion is off inside `@include still`. Without JavaScript, the syst
 | Effect | Files | You set |
 |---|---|---|
 | Pictures that rise and settle | `_settle.scss` | `--fx-x`, `--fx-y`, `--fx-size`, `--fx-turn`, `--fx-delay`, `--fx-time` |
+| Shapes that ink in, one after another | `_ink.scss` | `--fx-ink-delay` |
 | Press feedback | `_press.scss` | The transitions the element already has |
 | Pointer light | `_pointer-light.scss`, `pointerLight.ts` | `--fx-light` |
 | Picture that travels between pages | `_view-transition.scss` | React's `<ViewTransition share='fx-travel'>` |
