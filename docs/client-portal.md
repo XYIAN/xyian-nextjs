@@ -1,0 +1,240 @@
+# Client portal: design note
+
+For the "Client portal" milestone: [#143](https://github.com/XYIAN/xyian-nextjs/issues/143) to
+[#147](https://github.com/XYIAN/xyian-nextjs/issues/147). Today a new client answers our questions in a
+shared document. The portal moves that onto xyian.com: a client signs in, answers the questions one at a
+time, sees every decision on one page, changes any of them later, and adds pictures.
+
+**Status:** planned on 2026-12-30. Nothing is built yet. The work is split into the five slices below, one
+issue each, and every slice stays off for visitors until the owner says launch.
+
+This repo is public. No client's name, answer or picture is ever committed here. Every client in an
+example or a test is made up.
+
+## What it is for
+
+1. **Save the client effort.** One question at a time, in plain words, on a phone or a desk.
+2. **Keep decisions in one place.** A client can read what they decided and change it, without asking us.
+3. **Hand the answers on.** Whoever builds the client's site gets the answers as one file.
+
+## Decided already
+
+| Question | Decision |
+|---|---|
+| How to start | A small slice first, more talk as it grows, and GitHub issues to track it (the owner, 2026-12-30) |
+| Where it lives | On xyian.com, in this repo, beside "Build your idea" |
+| The first slice | Questions, a "your decisions" page and a download, with a stand-in store and no account |
+| Who sees it | Nobody yet: the pages exist only in builds with `NEXT_PUBLIC_PORTAL=on` |
+
+**Not decided:** where sign-in, answers and pictures will live. The owner is leaning towards one hosted
+Postgres service that also brings sign-in and file storage. Until he has chosen, everything is built so
+that the choice plugs in behind the store interface below.
+
+## Screens
+
+| Address | What it shows | Slice |
+|---|---|---|
+| `/portal` | The intake. One question at a time, how far along the client is, "Back", "Skip for now" and "Save and continue". It opens at the first question without an answer | 1 |
+| `/portal/decisions` | "Your decisions": every question with its answer, or "No answer yet". "Change" opens that question in place. Two buttons download the answers | 1 |
+| `/login` | Sign-in. The page is there today with a token box that accepts nothing; slice 2 replaces the box | 2 |
+| A question that asks for pictures | The pictures added so far, with add, replace and remove | 4 |
+
+On every portal page:
+
+- A line says where the answers are kept. In slice 1 it reads "Demo: your answers stay in this browser
+  tab and are sent nowhere."
+- What a change did is said in words in one status line: "Saved." or what went wrong.
+- The page title names the page, never the client or an answer.
+
+### The questions
+
+A question is one of these kinds:
+
+| Kind | What the client does | Slice |
+|---|---|---|
+| Choice | Picks one tile, as in "Build your idea" | 1 |
+| Typed answer | Types a short line or a few lines, up to a limit that is shown | 1 |
+| Pictures | Adds one or more pictures | 4 |
+
+The portal and "Build your idea" share one question flow. `lib/questionFlow.ts` takes any list of
+questions and says where to start and what comes next; `lib/ideaFlow.ts` uses it for its own four. They
+share one component for a question too.
+
+Slice 1 asks five generic questions, the same for everyone. Their wording is a draft until the owner has
+chosen it:
+
+| # | Question | Kind |
+|---|---|---|
+| 1 | What is your business called? | Typed, one line |
+| 2 | What is the site mainly for? | Choice: be found, take bookings, sell online, show my work |
+| 3 | Who are your customers? | Typed, a few lines |
+| 4 | How should it sound? | Choice: friendly, professional, playful, calm |
+| 5 | Anything else we should know? | Typed, a few lines |
+
+From slice 3 on, a client's own set of questions lives in storage, not in this repo, because the
+questions we ask one client can say something about them.
+
+## Data model
+
+| Thing | Holds | From slice |
+|---|---|---|
+| Client | An id and the name we show them. Made by the owner; there is no sign-up | 2 |
+| Intake | A set of questions with an id and a title | 1 (one fixed set), 3 (one per client) |
+| Question | An id, the words, the kind, and what the kind needs: choices, or a length limit | 1 |
+| Answer | The question's id, a value and when it last changed. The value is a choice's id or the typed text | 1 |
+| Picture | An id, the question it answers, its type and size, and where the file is kept | 4 |
+
+What the pages work with is one record: the answers of one client to one intake.
+
+```ts
+interface PortalRecord {
+    /** The set of questions these answers belong to. */
+    intake: string;
+    /** By question id. A question with no answer is absent. */
+    answers: Record<string, { value: string; changed: string }>;
+}
+```
+
+There is no client in the record. Whose record it is, is the store's business.
+
+## The store interface
+
+The pages talk to a store and to nothing behind it. This is the pattern `PaymentsPort` set for the
+checkout server (see [architecture.md](architecture.md), rule 3).
+
+```ts
+interface PortalStore {
+    /** The answers of whoever is signed in. */
+    load(): Promise<PortalRecord>;
+    /** Keeps one answer and gives back the record as it now stands. An empty value removes the answer. */
+    save(question: string, value: string): Promise<PortalRecord>;
+}
+```
+
+- **No call names a client.** A page cannot ask for someone else's answers, because there is no way to
+  say whose it wants. The store in the browser has one browser's answers. The store on a server reads
+  the client from the session.
+- **Every call is a promise,** so a store that waits on a network fits without changing a page.
+- **The store checks what it is given:** a known question, a known choice, a typed answer within its
+  limit. The pages check too, for the client's sake, but the store does not rely on them.
+- **One set of tests for every store.** The tests that the stand-in passes are written once and run
+  against each store that follows.
+
+| Store | Where the answers are | Slice |
+|---|---|---|
+| Stand-in | The browser's session storage: they outlast a reload and end with the tab | 1 |
+| Server | A database, behind route handlers that read the session | 3 |
+
+## The download
+
+"Your decisions" downloads the answers as two files, `intake.json` and `intake.md`. They are made in
+the page; nothing is sent. Both hold the same answers.
+
+```json
+{
+    "format": "xyian-intake",
+    "version": 1,
+    "intake": { "id": "website", "title": "Website intake" },
+    "exported": "2026-12-30T18:00:00.000Z",
+    "answers": [
+        {
+            "id": "name",
+            "question": "What is your business called?",
+            "kind": "text",
+            "answer": "Example Bakery",
+            "changed": "2026-12-30T17:58:00.000Z"
+        },
+        {
+            "id": "purpose",
+            "question": "What is the site mainly for?",
+            "kind": "choice",
+            "answer": "Take bookings",
+            "choice": "bookings",
+            "changed": "2026-12-30T17:59:00.000Z"
+        },
+        { "id": "customers", "question": "Who are your customers?", "kind": "text", "answer": null, "changed": null }
+    ]
+}
+```
+
+The Markdown file is for reading: a heading for each question, the answer under it, and typed answers
+as quoted lines so that nothing a client types can pass for a heading. `version` goes up when the shape
+changes. Slice 5 serves the same two files to the people who build the site.
+
+## What is private, and how it is kept
+
+| Rule | How | Checked by |
+|---|---|---|
+| The client comes from the session, never from the request | No store call takes a client. On the server, the route handler reads the session and passes nothing else on | Slice 1: the interface. Slice 3: a test where a request names another client and still gets its own |
+| No answer in a page address | Answers live in the store and in the page's memory. Addresses hold at most which page | A browser test: the address is the same before and after answering |
+| No answer in analytics | The pages send no event that carries an answer, and titles and addresses, which analytics reads, hold none | A browser test: no request leaves the page while answering |
+| Pages are not indexed | Every portal page says `noindex, nofollow`, and none is in the sitemap | Unit tests on the page metadata and the sitemap |
+| Off means absent | Without `NEXT_PUBLIC_PORTAL=on` the pages answer 404 | A browser test on an ordinary build |
+| Typed text is text | It is shown as text and stored as text, never as markup | A test with an answer that looks like markup |
+| Pictures are private | A bucket with no public address; links that expire within minutes; a link is made only for the client in the session | Slice 4 tests |
+| Pictures carry no hidden data | Location and other metadata are removed before a picture is stored | Slice 4: a test picture with a location |
+| No secret in the repo or the browser | Keys live in environment variables that only the server reads | Slice 2: a search of the built scripts |
+| No real client in the repo | Made-up clients in tests, examples and stills. A client's questions live in storage | Review, and this note |
+
+Before a client is invited, the privacy page gets a paragraph on what the portal stores, for how long,
+and how to have it deleted.
+
+## Phone, keyboard, screen reader, motion off
+
+- **Phone:** one question fills the screen. Controls are at least 24px in both directions. Nothing needs
+  a hover.
+- **Keyboard:** a choice is a group of radio buttons, a typed answer a labelled field. "Save and
+  continue" is a button; an answer does not move on by itself.
+- **Screen reader:** each question is a named group, how much of a typed answer is left is said, and
+  every change is said in one status line.
+- **Motion off:** nothing moves.
+
+## Out of scope
+
+- Messages or chat between a client and us.
+- Quotes, invoices, payments and signatures.
+- Several people sharing one client's account, and roles among them.
+- A screen for the owner to write questions or manage clients. To start, he does that in the database.
+- Files that are not pictures.
+- AI help, at run time or to read the answers.
+- Sending anything to a client. Nobody is invited until the owner asks for it.
+
+## Slices
+
+| # | Issue | What it adds | Needs first |
+|---|---|---|---|
+| 1 | [#143](https://github.com/XYIAN/xyian-nextjs/issues/143) | Questions, "your decisions", the download, the stand-in store | Nothing |
+| 2 | [#144](https://github.com/XYIAN/xyian-nextjs/issues/144) | Sign-in at `/login`, and portal pages that need a session | The owner's choice of backend |
+| 3 | [#145](https://github.com/XYIAN/xyian-nextjs/issues/145) | A store on a server, one client apart from another | Slice 2 |
+| 4 | [#146](https://github.com/XYIAN/xyian-nextjs/issues/146) | Pictures | Slice 3 |
+| 5 | [#147](https://github.com/XYIAN/xyian-nextjs/issues/147) | The intake file for the people who build the site | Slice 3; slice 4 for pictures |
+
+Each slice is one pull request, with tests written first.
+
+### Planned files, slice 1
+
+| File | Holds |
+|---|---|
+| `src/types/questionTypes.ts` | What a question is: a choice or a typed answer |
+| `src/lib/questionFlow.ts` | Where to start and what comes next, for any list of questions |
+| `src/components/questions/QuestionStep.tsx` | One question on screen. Moved from the showcase, with the typed kind added |
+| `src/constants/portalIntake.ts` | The five generic questions and the pages' words |
+| `src/lib/portal.ts` | The switch, the checks on an answer, the two downloads |
+| `src/lib/portalStore.ts` | The store interface and the stand-in store |
+| `src/app/portal/` | The two pages and their components |
+| `src/styles/components/_portal.scss` | Their layout |
+| `e2e/store/portal.spec.ts` | The browser tests, in the build that has the flagged pages on |
+
+## What only the owner can do
+
+- Choose the backend, make its account and project, and put its keys into the host's environment
+  variables. No agent makes an account or handles a key.
+- Add the DNS records a mail sender needs, if sign-in is by an emailed code.
+- Decide when a client moves from their shared document to the portal.
+
+## Open
+
+- The wording of the five questions, and whether five is the right number to start with.
+- How a client signs in: an emailed code, an emailed link or a password.
+- How long answers and pictures are kept after a project ends.
+- Whether a client should see when we have read their answers.
