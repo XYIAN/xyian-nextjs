@@ -9,6 +9,9 @@ export interface IdeaPiece {
     features: string[];
 }
 
+/** The question the pieces answer. It is asked when a visitor goes a little deeper. */
+export const IDEA_EXTRAS_PROMPT = 'What else should it do?';
+
 /** What a visitor can put into their idea on /showcase. */
 export const IDEA_PIECES: IdeaPiece[] = [
     {

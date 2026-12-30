@@ -76,6 +76,11 @@ every piece is seen to land. On very short screens, such as a phone on its side,
 inks in its main part. That is the first slice of [project-generator.md](project-generator.md). It added
 two colour roles, for the blueprint's lines and its squared paper.
 
+The second slice asks four questions, one at a time, with four ink swatches to go back by. Each answer
+inks its own place in the frame, and the last one picks the ink. The eight pieces are now the first of
+two optional questions after the four, behind "Go a little deeper". It added four colour roles, one for
+each colour mood.
+
 **Left for later:**
 
 - The matching projects are today's gallery, examples included ([#95](https://github.com/XYIAN/xyian-nextjs/issues/95)).

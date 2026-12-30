@@ -56,6 +56,12 @@
     --color-blueprint-line: #{p.$blue};
     --color-blueprint-grid: #{rgba(p.$blue, 0.14)};
 
+    // The colour moods a drawing can be inked in. Text on them uses on-accent
+    --color-mood-calm: #{p.$blue};
+    --color-mood-fresh: #{p.$mint};
+    --color-mood-warm: #{p.$amber};
+    --color-mood-soft: #{p.$red-light};
+
     // Interaction inside panels
     --color-primary: #{p.$blue};
     --color-primary-ring: #{rgba(p.$blue, 0.5)};

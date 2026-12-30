@@ -2,7 +2,7 @@
 @use '../../effects/motion';
 @use '../../effects/press';
 
-// "Build your idea": a question and pieces to pick, and the mockup that grows from them.
+// "Build your idea": one question at a time, and the mockup that grows from the answers.
 
 .idea-page {
     max-width: 1200px;
@@ -41,11 +41,103 @@
     }
 }
 
-// The question and the pieces, one under the other.
+// The swatches, the step in view, and the two buttons that are always there.
 .idea-main {
     display: grid;
-    gap: 2rem;
+    gap: 1.5rem;
     min-width: 0;
+}
+
+// One ink swatch for each question: an outline until it has an answer, filled after.
+.idea-steps {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin: 0;
+    padding: 0 0 0.5rem;
+    list-style: none;
+}
+
+.idea-step {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    padding: 0;
+    font: inherit;
+    font-weight: var(--font-bold);
+    color: var(--color-panel-heading);
+    background: none;
+    border: 2px dashed var(--color-blueprint-line);
+    // A blot, not a circle.
+    border-radius: 46% 54% 58% 42% / 52% 44% 56% 48%;
+    cursor: pointer;
+
+    &[data-answered] {
+        color: var(--color-on-accent);
+        background: var(--color-accent);
+        border: 2px solid var(--color-accent);
+    }
+
+    // The question in view: a line under its swatch.
+    &[aria-current='step']::after {
+        content: '';
+        position: absolute;
+        bottom: -0.6rem;
+        width: 1.25rem;
+        height: 3px;
+        background: var(--color-control);
+        border-radius: 2px;
+    }
+
+    &:hover {
+        border-color: var(--color-control);
+    }
+
+    &:focus-visible {
+        outline: 2px solid var(--color-accent);
+        outline-offset: 2px;
+    }
+}
+
+// The step in view: a question, the pieces, or the word that the mockup is ready.
+.idea-panel {
+    display: grid;
+    gap: 1.25rem;
+    min-width: 0;
+
+    &__actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.75rem;
+    }
+}
+
+.idea-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--color-panel-border);
+}
+
+.idea-done {
+    h2 {
+        margin: 0 0 0.5rem;
+        font-size: var(--text-xl);
+
+        // Focus is put here when the questions end. It is not a control, so it shows no ring.
+        &:focus {
+            outline: none;
+        }
+    }
+
+    p {
+        max-width: 36rem;
+        margin: 0;
+        color: var(--color-text-soft);
+    }
 }
 
 .idea-pieces,
@@ -72,12 +164,6 @@
         grid-template-columns: repeat(auto-fill, minmax(min(100%, 9rem), 1fr));
     }
 
-    &__actions {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 0.75rem;
-        margin-top: 1rem;
-    }
 }
 
 // Pieces get wider tiles where there is room. The four answers stay in one row, or two by two.
@@ -167,6 +253,25 @@
     outline-offset: 2px;
 }
 
+// A colour mood shows its own colour, chosen or not.
+.idea-question[data-question='mood'] {
+    [data-choice='calm'] .pi {
+        color: var(--color-mood-calm);
+    }
+
+    [data-choice='fresh'] .pi {
+        color: var(--color-mood-fresh);
+    }
+
+    [data-choice='warm'] .pi {
+        color: var(--color-mood-warm);
+    }
+
+    [data-choice='soft'] .pi {
+        color: var(--color-mood-soft);
+    }
+}
+
 .idea-result {
     padding: 1.5rem;
     background: var(--color-panel);
@@ -184,12 +289,52 @@
     }
 }
 
+// What the idea contains: each question, and its answer.
+.idea-summary {
+    margin: 0;
+
+    div {
+        padding: 0.5rem 0;
+        border-top: 1px solid var(--color-panel-border);
+    }
+
+    dt {
+        font-size: var(--text-sm);
+        color: var(--color-panel-text);
+    }
+
+    dd {
+        margin: 0;
+        font-weight: var(--font-semibold);
+        color: var(--color-panel-heading);
+    }
+}
+
 // A little window that starts as a blueprint and fills up.
 .idea-sketch {
+    // The ink its accents are drawn in. The answer to "How should it feel?" changes it.
+    --idea-ink: var(--color-accent);
+
     overflow: hidden;
     background: var(--color-surface);
     border: 2px solid var(--color-panel-border-strong);
     border-radius: 12px;
+
+    &[data-mood='calm'] {
+        --idea-ink: var(--color-mood-calm);
+    }
+
+    &[data-mood='fresh'] {
+        --idea-ink: var(--color-mood-fresh);
+    }
+
+    &[data-mood='warm'] {
+        --idea-ink: var(--color-mood-warm);
+    }
+
+    &[data-mood='soft'] {
+        --idea-ink: var(--color-mood-soft);
+    }
 
     &__bar {
         box-sizing: border-box;
@@ -220,6 +365,29 @@
         }
     }
 
+    // With all four answers in, the window is framed in its own ink.
+    &[data-stage='finished'] {
+        border-color: var(--idea-ink);
+    }
+
+    // One tab for each page, the first one open.
+    &__tabs {
+        display: flex;
+        gap: 0.3rem;
+        padding: 0.5rem 0.75rem 0;
+
+        span {
+            flex: 0 1 2.5rem;
+            height: 0.4rem;
+            background: var(--color-tag);
+            border-radius: 999px;
+
+            &:first-child {
+                background: var(--idea-ink);
+            }
+        }
+    }
+
     &__body {
         display: grid;
         gap: 0.75rem;
@@ -234,6 +402,7 @@
         background-size: 0.75rem 0.75rem;
         border-radius: 8px;
 
+        // One drawing for each place in the frame, from the top down.
         svg {
             display: block;
             width: 100%;
@@ -257,7 +426,7 @@
         padding: 0.75rem;
         font-size: var(--text-sm);
         font-weight: var(--font-semibold);
-        background: var(--color-accent);
+        background: var(--idea-ink);
         color: var(--color-on-accent);
         border-radius: 8px;
         animation: idea-drop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) both;
@@ -299,7 +468,7 @@
 
 // The inks a part is drawn in.
 .ink-accent {
-    fill: var(--color-accent);
+    fill: var(--idea-ink);
 }
 
 .ink-bright {
@@ -335,35 +504,47 @@
     color: var(--color-panel-text);
 }
 
-// One column: the drawing sits beside the pieces, so the mockup stays low.
+// One column, while there is something to answer: the drawing sits beside the pieces, so the mockup stays low.
 @media (max-width: 61.99em) {
-    .idea-sketch__body {
-        grid-template-columns: clamp(5.5rem, 34vw, 14rem) minmax(0, 1fr);
-        align-items: start;
-        gap: 0.5rem;
-        padding: 0.5rem;
+    .idea:not([data-step='done']) {
+        .idea-sketch__body {
+            grid-template-columns: clamp(5rem, 28vw, 9rem) minmax(0, 1fr);
+            align-items: start;
+            gap: 0.5rem;
+            padding: 0.5rem;
+        }
+
+        .idea-sketch__blocks {
+            min-height: 0;
+        }
+
+        .idea-sketch__tabs {
+            padding: 0.35rem 0.5rem 0;
+        }
+
+        // Finer lines for a small drawing.
+        .idea-blueprint > * {
+            stroke-width: 1;
+            stroke-dasharray: 3 2;
+        }
     }
 
-    .idea-sketch__blocks {
-        min-height: 0;
-    }
-
-    // Finer lines for a small drawing.
-    .idea-blueprint > * {
-        stroke-width: 1;
-        stroke-dasharray: 3 2;
+    // "See it now": the mockup is shown whole, at a size to look at.
+    .idea[data-step='done'] .idea-sketch {
+        align-self: center;
+        width: min(100%, 26rem);
     }
 }
 
-// One column: small, and pinned to the bottom of the screen, so each answer and piece is seen to land.
-// Not on short screens, where it would cover too much.
+// One column, while there is something to answer: small, and pinned to the bottom of the screen, so
+// each answer and piece is seen to land. Not on short screens, where it would cover too much.
 @media (max-width: 61.99em) and (min-height: 35em) {
-    .idea-sketch {
+    .idea:not([data-step='done']) .idea-sketch {
         position: sticky;
         bottom: 0.5rem;
         z-index: 1;
 
-        &__bar {
+        .idea-sketch__bar {
             height: 0.75rem;
 
             span {
@@ -371,7 +552,7 @@
             }
         }
 
-        &__block {
+        .idea-sketch__block {
             flex: 0 0 auto;
             padding: 0.625rem;
 
@@ -380,8 +561,8 @@
             }
         }
 
-        &__blocks:empty::before,
-        &__blocks:empty::after {
+        .idea-sketch__blocks:empty::before,
+        .idea-sketch__blocks:empty::after {
             flex: 0 0 2.25rem;
             min-height: 2.25rem;
         }
@@ -389,7 +570,7 @@
 
     // Keeps the focused tile clear of the pinned sketch.
     html:has(.idea-sketch) {
-        scroll-padding-bottom: 11rem;
+        scroll-padding-bottom: 12.5rem;
     }
 }
 
