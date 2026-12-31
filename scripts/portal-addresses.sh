@@ -14,7 +14,12 @@ failed=0
 
 serve() { # serve <mode> <settings...>
     mode="$1"; shift
-    env -u NEXT_PUBLIC_PORTAL -u NEXT_PUBLIC_PORTAL_SIGN_IN -u PORTAL_ADDRESSES -u PORTAL_DATABASE_URL -u PORTAL_OWNER_KEY -u PORTAL_HOST "$@" npx next start -p "$PORT" > /dev/null 2>&1 &
+    # A site left running from before would answer in place of this one, with another build's code.
+    if curl -s -o /dev/null "http://localhost:$PORT/api/portal/session"; then
+        echo "something already answers on port $PORT: nothing was asked of this build"; failed=1; return
+    fi
+    # Next itself, not through npx: the process that is stopped below is then the site, not a parent of it.
+    env -u NEXT_PUBLIC_PORTAL -u NEXT_PUBLIC_PORTAL_SIGN_IN -u PORTAL_ADDRESSES -u PORTAL_DATABASE_URL -u PORTAL_OWNER_KEY -u PORTAL_HOST "$@" ./node_modules/.bin/next start -p "$PORT" > /dev/null 2>&1 &
     server=$!
     tries=0
     until curl -s -o /dev/null "http://localhost:$PORT/api/portal/session"; do
@@ -22,6 +27,12 @@ serve() { # serve <mode> <settings...>
     done
     node scripts/check-portal-addresses.mjs "$PORT" "$mode" || failed=1
     kill "$server" 2> /dev/null; wait "$server" 2> /dev/null
+    tries=0
+    while curl -s -o /dev/null "http://localhost:$PORT/api/portal/session"; do
+        tries=$((tries + 1))
+        [ "$tries" -gt 20 ] && { echo "the site on port $PORT did not stop: what follows would ask the wrong build"; exit 1; }
+        sleep 1
+    done
 }
 
 # Words that only the server's code holds: its tags and settings, its tables, its cookie, the driver's header.
