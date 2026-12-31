@@ -673,11 +673,16 @@
         border-color: var(--idea-ink);
     }
 
-    // One tab for each page, the first one open.
+    // One tab for each page, drawn, with the open one inked.
     &__tabs {
         display: flex;
         gap: 0.3rem;
         padding: 0.5rem 0.75rem 0;
+
+        // With pages to switch, the tabs to press stand here instead. The drawn ones are for the small mockup.
+        &[data-pages] {
+            display: none;
+        }
 
         span {
             flex: 0 1 2.5rem;
@@ -685,10 +690,15 @@
             background: var(--color-tag);
             border-radius: 999px;
 
-            &:first-child {
+            &[data-open] {
                 background: var(--idea-ink);
             }
         }
+    }
+
+    // A place that is on another page. It stays in the frame, so what was picked there is kept.
+    &__parts > [hidden] {
+        display: none;
     }
 
     &__body {
@@ -810,6 +820,34 @@
     }
 }
 
+// The tabs to press: one for each page, the open one filled.
+.idea-pages {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3rem;
+    padding: 0.5rem 0.75rem 0;
+}
+
+.idea-page {
+    @include press.press;
+
+    min-height: 2rem;
+    padding: 0.25rem 0.75rem;
+    font-family: inherit;
+    font-size: var(--text-sm);
+    font-weight: var(--font-semibold);
+    background: var(--color-field);
+    color: var(--color-text);
+    border: 1px solid var(--idea-ink);
+    border-radius: 999px;
+    cursor: pointer;
+
+    &[aria-current='page'] {
+        background: var(--idea-ink);
+        color: var(--color-on-accent);
+    }
+}
+
 // Beside anything made up: a price, a ticket, a review.
 .idea-sample {
     padding: 0 0.4rem;
@@ -920,15 +958,61 @@
     color: var(--color-tag-text);
     border-radius: 8px;
 
+    // The card's name is its button: it opens the card, and closes it again.
     &__name {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.25rem;
+        min-height: 1.75rem;
+        padding: 0;
         font-size: var(--text-sm);
         font-weight: var(--font-semibold);
         line-height: var(--leading-tight);
+        text-align: start;
         overflow-wrap: anywhere;
+        background: none;
+        color: inherit;
+        border: 0;
+        cursor: pointer;
+
+        // A small arrow, which turns over while the card is open.
+        .idea-card__mark {
+            flex: none;
+            width: 0.7rem;
+            fill: none;
+            stroke: currentColor;
+            stroke-width: 1.5;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+
+        &[aria-expanded='true'] .idea-card__mark {
+            transform: rotate(180deg);
+        }
+    }
+
+    &:has([aria-expanded='true']) {
+        box-shadow: inset 0 0 0 2px var(--idea-ink);
     }
 
     .idea-option {
         padding: 0.25rem 0.5rem;
+    }
+}
+
+// The opened card: a few sample lines about it, under the row.
+.idea-card-about {
+    display: grid;
+    gap: 0.25rem;
+    padding: 0.5rem 0.6rem;
+    line-height: var(--leading-normal);
+    background: var(--color-field);
+    border-inline-start: 3px solid var(--idea-ink);
+    border-radius: 6px;
+
+    &[hidden] {
+        display: none;
     }
 }
 
@@ -1016,12 +1100,21 @@
     }
 }
 
+// One sample review at a time, and a button that moves to the next.
 .idea-review {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 0.25rem 0.5rem;
-    font-style: italic;
+    justify-content: space-between;
+    gap: 0.4rem 0.75rem;
+
+    p {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.25rem 0.5rem;
+        font-style: italic;
+    }
 }
 
 // The four extras. Each is a sample: a line under it says what it does not ask for.
@@ -1131,7 +1224,9 @@
             min-height: 0;
         }
 
-        .idea-sketch__tabs {
+        .idea-sketch__tabs,
+        .idea-sketch__tabs[data-pages] {
+            display: flex;
             padding: 0.35rem 0.5rem 0;
         }
 
@@ -1140,7 +1235,13 @@
             display: block;
         }
 
+        // The drawing is of the whole site, whichever page is open.
+        .idea-sketch__parts > [hidden]:not([data-extra], [data-slot='extra']) {
+            display: block;
+        }
+
         .idea-live,
+        .idea-pages,
         .idea-sketch__brand,
         .idea-frame__label {
             display: none;

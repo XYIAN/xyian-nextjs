@@ -15,4 +15,6 @@ export interface PartProps {
     onPick: (option: number) => void;
     /** Leads to the task: the first screen's button asks for it. */
     onStart: () => void;
+    /** Says what a touch changed, in the page's status line. */
+    onSay: (said: string) => void;
 }

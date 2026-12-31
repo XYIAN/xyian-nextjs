@@ -321,7 +321,7 @@ const IdeaBoard = ({ start, view }: { start: Idea; view?: IdeaStage }) => {
             <div className='idea-side' ref={side}>
                 {stage && <StageSwitch stage={stage} onChange={setStage} />}
                 {/* The project as a sketch to try. The status line below says each change in words. */}
-                <Mockup mockup={mockup} name={ideaName(name)}>
+                <Mockup mockup={mockup} name={ideaName(name)} onSay={setSaid}>
                     {picked.map(({ id, icon, label }) => (
                         <div key={id} className='idea-sketch__block'>
                             <i className={`pi ${icon}`} />

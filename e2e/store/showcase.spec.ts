@@ -1241,7 +1241,8 @@ const onPage = (page: Page) =>
                 .filter((place) => place.getClientRects().length > 0)
                 .map((place) => place.getAttribute('data-part') ?? place.getAttribute('data-extra'))
         );
-const card = (page: Page, name: string) => page.locator('.idea-sketch').getByRole('button', { name, exact: true });
+/** A card by its name. A website offers the same three as topics to ask about, so the row of cards is named. */
+const card = (page: Page, name: string) => page.locator('.idea-sketch .idea-cards').getByRole('button', { name, exact: true });
 const review = (page: Page) => page.locator('.idea-sketch .idea-review');
 /** Everything the page asks the network for from now on. */
 const requestsFrom = async (page: Page) => {

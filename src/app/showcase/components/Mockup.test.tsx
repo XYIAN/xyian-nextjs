@@ -217,8 +217,7 @@ describe('Mockup: the four extras', () => {
         ]);
 
         const task = screen.getByRole('group', { name: taskOf(kind).label });
-        const control = within(task).getAllByRole(kind === 'dashboard' ? 'checkbox' : 'button')[0];
-        fireEvent.click(control);
+        fireEvent.click(controls(task, kind)[0]);
         expect(task.querySelector('[aria-live]')).not.toHaveTextContent(taskOf(kind).idle);
     });
 
@@ -376,13 +375,15 @@ describe('Mockup: a card opens', () => {
         const said = vi.fn();
         const { container } = render(<Mockup mockup={buildMockup({ ...FOUR, kind })} onSay={said} />);
         const [first, second] = IDEA_WORDS.health.things;
-        const card = (name: string) => screen.getByRole('button', { name });
+        // A website offers the same three as topics to ask about: the card is the one in the row of cards.
+        const row = container.querySelector<HTMLElement>('.idea-cards')!;
+        const card = (name: string) => within(row).getByRole('button', { name });
         expect(card(first.name)).toHaveAttribute('aria-expanded', 'false');
         expect(screen.queryByText(first.about)).not.toBeInTheDocument();
 
         fireEvent.click(card(first.name));
         expect(card(first.name)).toHaveAttribute('aria-expanded', 'true');
-        const about = container.querySelector<HTMLElement>(`#${card(first.name).getAttribute('aria-controls')}`)!;
+        const about = document.getElementById(card(first.name).getAttribute('aria-controls')!)!;
         expect(about).toBeVisible();
         expect(about).toHaveTextContent(first.about);
         expect(about).toHaveTextContent('Sample details');
@@ -402,7 +403,7 @@ describe('Mockup: a card opens', () => {
     it('leaves the basket as it was when a card is opened', () => {
         render(<Mockup mockup={buildMockup({ ...FOUR, kind: 'shop' })} />);
         const group = screen.getByRole('group', { name: taskOf('shop').label });
-        fireEvent.click(screen.getByRole('button', { name: IDEA_WORDS.health.things[0].name }));
+        fireEvent.click(within(group).getByRole('button', { name: IDEA_WORDS.health.things[0].name }));
         expect(group.querySelector('[aria-live="polite"]')).toHaveTextContent(taskOf('shop').idle);
     });
 
