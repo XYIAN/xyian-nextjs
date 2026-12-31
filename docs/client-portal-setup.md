@@ -31,6 +31,8 @@ In the xyian.com project: **Project configuration**, **Environment variables**, 
    - Key: `PORTAL_DATABASE_URL`
    - Tick **Contains secret values**. Netlify then never shows the value again.
    - Value: the connection string of step 5.
+   - Keep the password Neon made in it. Do not set one of your own: the key that tags every code and
+     cookie is made from it, and a password somebody could guess would give that key away.
 7. **Your own key.**
    - Key: `PORTAL_OWNER_KEY`
    - Tick **Contains secret values**.
