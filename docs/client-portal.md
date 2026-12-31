@@ -9,8 +9,12 @@ time, sees every decision on one page, changes any of them later, and adds pictu
 a stand-in store. **For now the portal is built with no backend** (the owner, 2026-12-30): what is kept,
 what is parked and what slice 2 adds is in [client-portal-sign-in.md](client-portal-sign-in.md). Slice 2c
 follows his answers of 2026-12-31: the answers stay on the client's device until removed, and
-"Your decisions" can forget them or send them by email. Every slice stays off for visitors until the
-owner says launch.
+"Your decisions" can forget them or send them by email. **A server is planned from 2026-12-31:** the owner
+asked for a dashboard where he sends clients messages and forms, tracks their projects and reads and
+changes their answers, and chose a database at Neon on its free plan with one-time codes, sign-in by
+company with an admin for each, and phone-first screens. That plan is
+[client-portal-server.md](client-portal-server.md); nothing of it is built or switched on. Every slice
+stays off for visitors until the owner says launch.
 
 This repo is public. No client's name, answer or picture is ever committed here. Every client in an
 example or a test is made up.
@@ -33,9 +37,13 @@ example or a test is made up.
 | How the answers reach us with no server | The download, and a "Send by email" button that opens the client's own mail app. The site sends nothing. The owner, 2026-12-31: "A + calendly maybe?", where A was the download plus that button. The Calendly part is [proposed, not built](#book-a-call-proposed-not-built) |
 | Whether answers outlast the browser tab | Yes. The owner, 2026-12-31, chose "Keep them on the device until removed": a client can come back another day on the same device, and a "Forget my answers" button removes them |
 | Pictures, the server store, the builders' file | Parked, not dropped. The owner, 2026-12-31: "option A for now we can document and have it as potential future additions". They are [written down below](#possible-future-additions) and their issues stay open |
+| How the owner and a client share data | Later on 2026-12-31 the owner asked for a dashboard and chose "Neon free tier, invite codes (Recommended)": a database at Neon on its free plan, a one-time code for each client, no mail service. This brings the server store and sign-in back. The browser-only portal stays, as the way it runs with no server |
+| How a client learns of a message or a new form | "A for now we will add B later if easy and cheap" (the owner, 2026-12-31). A: it waits in their portal and he tells them himself. B: also a mail |
+| Who signs in | A person of a company: "login by company (required)", with a code of their own. The company's first person is its admin and invites and removes teammates; the owner sets each company's seats (the owner, 2026-12-31) |
+| Which screen comes first | The phone's: "make sure its mobile first designed as most will likely be using mobile" (the owner, 2026-12-31). Rule 8 in [architecture.md](architecture.md) |
 
-A backend would plug in behind the store interface below and a second one for sign-in. Why it is parked,
-and what it would cost, is in [client-portal-sign-in.md](client-portal-sign-in.md).
+The server plugs in behind the store interface below and a second one for sign-in. Its plan, and what it
+costs, is in [client-portal-server.md](client-portal-server.md).
 
 ## Screens
 
@@ -134,7 +142,7 @@ interface PortalStore {
 | Store | Where the answers are | Slice |
 |---|---|---|
 | Stand-in | The browser's local storage: they stay on the device, in that browser, until the client removes them. In slice 1 it was the session storage, and they ended with the tab | 1, 2c |
-| Server | A database, behind route handlers that read the session | 3 |
+| Server | A database, behind route handlers that read the session | Planned: [client-portal-server.md](client-portal-server.md), slice 2 |
 
 ## The download
 
@@ -235,18 +243,18 @@ question for him.
 
 ## Possible future additions
 
-Parked, not dropped (the owner, 2026-12-31). Each needs a server, and none is built or set up. The seams
-they would plug into are in the code already.
+Written down as parked on the morning of 2026-12-31. Later that day the owner chose a server, so three of
+the four are planned again, in [client-portal-server.md](client-portal-server.md). None is built or set up.
 
-| Addition | Issue | Plugs into | Needs |
+| Addition | Issue | Plugs into | State |
 |---|---|---|---|
-| Answers kept on a server, one client apart from another | [#145](https://github.com/XYIAN/xyian-nextjs/issues/145) | `PortalStore`: the same three calls, behind route handlers that read the session | A backend, and the owner's yes to its cost |
-| Real sign-in at the host | [#144](https://github.com/XYIAN/xyian-nextjs/issues/144) | `PortalAuth` | The host's sign-in switched on, on the owner's yes |
-| Pictures | [#146](https://github.com/XYIAN/xyian-nextjs/issues/146) | A question kind of its own, and a private place for the files | The server store first |
-| A file the builders fetch | [#147](https://github.com/XYIAN/xyian-nextjs/issues/147) | The same two files the client downloads, served to a signed-in builder | The server store first |
+| Answers kept on a server, one client apart from another | [#145](https://github.com/XYIAN/xyian-nextjs/issues/145) | `PortalStore`: the same three calls, behind route handlers that read the session | **Planned again:** slice 2 of the server plan |
+| Real sign-in | [#144](https://github.com/XYIAN/xyian-nextjs/issues/144) | `PortalAuth` | **Planned again,** with a one-time code and not at the host: slice 2 of the server plan |
+| A file the builders fetch | [#147](https://github.com/XYIAN/xyian-nextjs/issues/147) | The same two files the client downloads | **Half planned again:** the owner downloads it from his dashboard, slice 3. A key that lets an agent fetch it stays parked |
+| Pictures | [#146](https://github.com/XYIAN/xyian-nextjs/issues/146) | A question kind of its own, and a private place for the files | **Still parked.** The storage would be free; the work is not small |
 
-What a backend at the host would cost is in the record at the foot of
-[client-portal-sign-in.md](client-portal-sign-in.md).
+What a backend at the host itself would cost is in the record at the foot of
+[client-portal-sign-in.md](client-portal-sign-in.md). It was not chosen.
 
 ## What is private, and how it is kept
 
@@ -282,11 +290,10 @@ and how to have it deleted.
 
 ## Out of scope
 
-- Messages or chat between a client and us.
 - Quotes, invoices, payments and signatures.
-- Several people sharing one client's account, and roles among them.
-- A screen for the owner to write questions or manage clients. To start, he does that in the database.
+- Roles within a company beyond its admin and its teammates.
 - Files that are not pictures.
+- Chat that updates by itself. Messages wait until the page is opened.
 - AI help, at run time or to read the answers.
 - Sending anything to a client. Nobody is invited until the owner asks for it.
 
@@ -297,11 +304,12 @@ and how to have it deleted.
 | 1 | [#143](https://github.com/XYIAN/xyian-nextjs/issues/143) | Questions, "your decisions", the download, the stand-in store | Nothing |
 | 2 | [#144](https://github.com/XYIAN/xyian-nextjs/issues/144) | Sign-in at `/portal/sign-in`, behind one setting: off, or an invitation and a password on a stand-in | Nothing. Real sign-in at the host is parked |
 | 2c | [#160](https://github.com/XYIAN/xyian-nextjs/issues/160) | Answers stay on the device until removed, "Forget my answers", "Send by email" | Nothing |
-| 3 | [#145](https://github.com/XYIAN/xyian-nextjs/issues/145) | A store on a server, one client apart from another | Parked: a backend |
-| 4 | [#146](https://github.com/XYIAN/xyian-nextjs/issues/146) | Pictures | Parked: slice 3 |
-| 5 | [#147](https://github.com/XYIAN/xyian-nextjs/issues/147) | The intake file for the people who build the site | Parked: slice 3. Until then the client's own download is that file |
+| 3 | [#145](https://github.com/XYIAN/xyian-nextjs/issues/145) | A store on a server, one client apart from another | Planned again on 2026-12-31, with sign-in by a one-time code |
+| 4 | [#146](https://github.com/XYIAN/xyian-nextjs/issues/146) | Pictures | Parked |
+| 5 | [#147](https://github.com/XYIAN/xyian-nextjs/issues/147) | The intake file for the people who build the site | The owner's download is planned again; a key for agents is parked |
 
-Each slice is one pull request, with tests written first.
+Each slice is one pull request, with tests written first. The slices of the server, the owner's dashboard,
+and messages and forms are numbered afresh in [client-portal-server.md](client-portal-server.md#slices).
 
 ### Files, slice 1
 
@@ -371,15 +379,17 @@ portal test through sign-in, and `npm run test:e2e:portal-open` builds with sign
 
 ## What only the owner can do
 
-- Say yes to a backend, if one is ever wanted, and to each setting that is switched on at the host. No
-  agent makes an account, handles a key or changes a plan.
-- Invite each client, once there is a real sign-in: the addresses are his clients'.
+- Make the database and paste the two settings, when the code is ready for them:
+  [client-portal-setup.md](client-portal-setup.md). No agent makes an account, handles a key or changes a
+  plan, and he says yes to each setting that is switched on at the host.
+- Make each company and hand its first person their code. The portal sends nothing.
 - Decide when a client moves from their shared document to the portal.
 
 ## Open
 
 - The wording of the five questions, and whether five is the right number to start with.
-- Whether sign-in ships off or on. It is built both ways: off, or an invitation and a password.
+- Whether the browser-only portal ships at all before the server, and then with sign-in off or on. It is
+  built both ways: off, or an invitation and a password on a stand-in.
 - Whether a "Book a call" link joins "Send by email", and the address it opens. Asked of the owner.
 - How long answers and pictures are kept after a project ends.
 - Whether a client should see when we have read their answers.
