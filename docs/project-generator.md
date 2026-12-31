@@ -326,13 +326,17 @@ address or an event.
 | After slice 3 | 247.9 kB | 89.4 kB |
 | After slice 4 | 248.4 kB | 89.8 kB |
 | After slice 5 | 250.6 kB | 90.1 kB |
-| Added so far | 9.9 kB | 2.7 kB |
+| Slice 5 with the client portal's first slice merged in | 251.6 kB | 90.5 kB |
+| Added so far, by the showcase | 9.9 kB | 2.7 kB |
 
 Measured as every script and stylesheet the page's HTML names, each compressed with gzip: the first two
 rows on 2026-12-29, slices 2 to 5 on 2026-12-30. Nearly all of it is the site's shared code: the privacy
 page loads 236.8 kB of script. Five slices have used a third of the limit for script and a third of
 the limit for styles, with four questions, the flow, ten parts in two stages, four tasks, the name,
-four colour moods, the section switches and four extras in place.
+four colour moods, the section switches and four extras in place. The portal's first slice shares the
+question step with this page and adds its styles to the site's one stylesheet: 1.0 kB of script and
+0.4 kB of styles here, which are the portal's and not counted against this page's limit. The next
+slice is measured against that row.
 Each later slice adds a row.
 
 ## What can go wrong
