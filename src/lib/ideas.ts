@@ -185,7 +185,7 @@ const sentence = (text: string) => `${text[0].toUpperCase()}${text.slice(1)}.`;
 const NAMED: Record<string, (choice: IdeaChoice) => string | undefined> = {
     kind: ({ id }) => IDEA_KINDS.find((kind) => kind.id === id)?.name,
     subject: ({ label }) => label,
-    mood: ({ label }) => `colour mood: ${label}`,
+    mood: ({ label }) => `color mood: ${label}`,
     pages: ({ label }) => label,
 };
 

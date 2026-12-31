@@ -47,7 +47,7 @@ const FOUR = [
     { question: 'What should someone be able to do first?', answer: BOOKING.answer, param: 'kind=booking', part: 'time-picker', says: BOOKING.says },
     { question: 'What do you work with?', answer: /^Health and movement/, param: 'subject=health', part: 'first-screen', says: 'Health and movement. The first screen is inked in. The card row is inked in.' },
     { question: 'What do customers ask you most?', answer: /^What does it cost/, param: 'ask=cost', part: 'prices', says: 'The price list is inked in.' },
-    { question: 'How should it feel?', answer: /^Calm/, param: 'mood=calm', part: undefined, says: 'Colour mood: Calm.' },
+    { question: 'How should it feel?', answer: /^Calm/, param: 'mood=calm', part: undefined, says: 'Color mood: Calm.' },
 ] as const;
 /** The address of that idea, and the parts it draws, from the top of the frame down. */
 const FINISHED = `/showcase?${FOUR.map(({ param }) => param).join('&')}`;
@@ -728,7 +728,7 @@ test('nothing can be picked before the page is ready to keep it', async ({ brows
 const NAME = 'Example Bakery';
 const MOODS = ['Calm', 'Fresh', 'Warm', 'Soft'] as const;
 const nameField = (page: Page) => page.getByRole('textbox', { name: 'Business name' });
-const moodGroup = (page: Page) => page.getByRole('radiogroup', { name: 'Colour mood' });
+const moodGroup = (page: Page) => page.getByRole('radiogroup', { name: 'Color mood' });
 const brand = (page: Page) => page.locator('.idea-sketch .idea-sketch__brand');
 /** Where every part of the mockup sits and how large it is, and the colours the window is drawn in. */
 const drawing = (page: Page) =>
@@ -826,7 +826,7 @@ for (const width of [390, 1280]) {
             await moodGroup(page).getByRole('radio', { name: mood }).check();
             await expect(page.locator('.idea-sketch')).toHaveAttribute('data-mood', mood.toLowerCase());
             await expect(page).toHaveURL(FINISHED.replace('mood=calm', `mood=${mood.toLowerCase()}`));
-            if (mood !== 'Calm') await expect(page.getByRole('status')).toHaveText(`Colour mood: ${mood}.`);
+            if (mood !== 'Calm') await expect(page.getByRole('status')).toHaveText(`Color mood: ${mood}.`);
             // Judged at rest, in this mood's own colours.
             expect(await axeViolations(page)).toEqual([]);
             seen.push(await drawing(page));
@@ -862,7 +862,7 @@ test('the name and the colour mood work from the keyboard', async ({ page, brows
     await expect(moodGroup(page).getByRole('radio', { name: 'Fresh' })).toBeChecked();
     await expect(moodGroup(page).getByRole('radio', { name: 'Fresh' })).toBeFocused();
     await expect(page.locator('.idea-sketch')).toHaveAttribute('data-mood', 'fresh');
-    await expect(page.getByRole('status')).toHaveText('Colour mood: Fresh.');
+    await expect(page.getByRole('status')).toHaveText('Color mood: Fresh.');
     // Focus stays in the panel: a change of colour moves nothing.
     await page.keyboard.press('ArrowLeft');
     await expect(moodGroup(page).getByRole('radio', { name: 'Calm' })).toBeFocused();
