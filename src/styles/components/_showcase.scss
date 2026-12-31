@@ -977,6 +977,11 @@
         border: 0;
         cursor: pointer;
 
+        // The last word and the arrow never part: the arrow would stand alone under the name.
+        .idea-card__last {
+            white-space: nowrap;
+        }
+
         // A small arrow, which turns over while the card is open.
         .idea-card__mark {
             display: inline-block;

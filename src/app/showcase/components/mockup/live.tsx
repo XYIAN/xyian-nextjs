@@ -33,6 +33,9 @@ interface ThingsProps {
  * line about the thing, under the row, and closes it again. One card is open at a time. Which one
  * lives here, in the page's memory.
  */
+/** Where the last word of a name starts. That word and the arrow are kept on one line. */
+const lastWord = (name: string) => name.lastIndexOf(' ') + 1;
+
 const Things = ({ things, onSay, action }: ThingsProps) => {
     const [open, setOpen] = useState<number>();
     const about = useId();
@@ -52,10 +55,13 @@ const Things = ({ things, onSay, action }: ThingsProps) => {
                                 onSay(cardSaid(thing.name, open !== at));
                             }}
                         >
-                            {thing.name}
-                            <svg className='idea-card__mark' viewBox='0 0 10 10' aria-hidden='true' focusable='false'>
-                                <path d='M2 3.5l3 3 3-3' />
-                            </svg>
+                            {thing.name.slice(0, lastWord(thing.name))}
+                            <span className='idea-card__last'>
+                                {thing.name.slice(lastWord(thing.name))}
+                                <svg className='idea-card__mark' viewBox='0 0 10 10' aria-hidden='true' focusable='false'>
+                                    <path d='M2 3.5l3 3 3-3' />
+                                </svg>
+                            </span>
                         </button>
                         <span>{price(thing.price)}</span>
                         {action?.(thing, at)}
