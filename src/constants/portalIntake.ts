@@ -59,13 +59,35 @@ export const PORTAL_INTAKE: Intake = {
 
 /** What the portal pages say. */
 export const PORTAL_WORDS = {
-    /** Where the answers are kept. True of the stand-in store only; a store on a server gets its own line. */
-    demo: 'Demo: your answers stay in this browser tab and are sent nowhere.',
+    /** Where the answers are kept. True of the store in the browser only; a store on a server gets its own line. */
+    kept: 'Your answers are kept in this browser, on this device, until you remove them. The site sends them nowhere.',
     loading: 'Reading your answers.',
     saved: 'Saved.',
     skipped: 'Left for later.',
     unread: 'Your answers could not be read. Reload the page to try again.',
     unsaved: 'That could not be saved. Try again.',
+    forgotten: 'Your answers are removed from this device.',
+    unforgotten: 'Your answers could not be removed. Try again.',
     none: 'No answer yet',
     done: 'That is all the questions',
+    /** "Send by email": the client's own mail app does the sending, and the page says so first. */
+    send: {
+        title: 'Send your answers',
+        about: (to: string) =>
+            `This opens your own mail app with your answers in a new message to ${to}. Nothing is sent until you press send there.`,
+        button: 'Send by email',
+        none: 'There is nothing to send yet.',
+        long: 'Your answers are too long for a mail link. Download the Markdown file and attach it to the message.',
+    },
+    /** "Forget my answers": where they are kept, and the one step that asks first. */
+    device: {
+        title: 'On this device',
+        about: 'Your answers are kept in this browser, on this device. Closing the browser does not remove them. On a shared computer, remove them when you are done.',
+        none: 'Nothing is kept yet.',
+        forget: 'Forget my answers',
+        ask: (count: number) =>
+            `${count === 1 ? 'Remove your answer' : `Remove all ${count} answers`} from this device? This cannot be undone.`,
+        yes: 'Yes, remove them',
+        no: 'Keep them',
+    },
 };

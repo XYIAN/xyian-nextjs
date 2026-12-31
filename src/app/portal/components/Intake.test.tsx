@@ -120,6 +120,7 @@ describe('Intake', () => {
             save: async () => {
                 throw new PortalStoreError('That is longer than 20 characters.');
             },
+            clear: async () => ({ intake: 'test', answers: {} }),
         };
         render(<Intake intake={TEST_INTAKE} open={() => refusing} />);
         await user.type(await screen.findByRole('textbox', { name: 'What is it called?' }), 'Example');

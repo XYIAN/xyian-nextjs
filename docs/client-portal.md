@@ -320,6 +320,18 @@ Each slice is one pull request, with tests written first.
 
 To see it: `NEXT_PUBLIC_PORTAL=on npm run dev`, then open `/portal`.
 
+### Files, slice 2c
+
+| File | Holds |
+|---|---|
+| `src/lib/portalStore.ts` | `clear()` in the store interface; the store in the browser removes its own key and no other |
+| `src/test/portalStore.contract.ts` | The tests every store must pass, now with removing everything |
+| `src/lib/portal.ts` | `intakeEmail`: the mail link, its limit, and what it says past the limit |
+| `src/constants/portalIntake.ts` | The words for sending and forgetting, and the line that says where the answers are kept |
+| `src/app/portal/components/usePortal.ts` | Opens the store on the browser's local storage; `clear` beside `save` |
+| `src/app/portal/components/Decisions.tsx` | "Send your answers", "Keep a copy", "On this device" under the list |
+| `e2e/store/portal.spec.ts`, `portal-sign-in.spec.ts` | Another tab has the answers, another browser has none; forgetting; the mail link; signing out leaves them |
+
 ### Sign-in, off or on
 
 Sign-in is chosen by one setting, read when the site is built, so that the owner can decide later

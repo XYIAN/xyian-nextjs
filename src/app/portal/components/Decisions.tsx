@@ -1,11 +1,21 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { Button } from 'primereact/button';
 import QuestionStep from '@/components/questions/QuestionStep';
 import { PORTAL_WORDS, type Intake } from '@/constants/portalIntake';
-import { answerWords, answeredCount, intakeExport, intakeJson, intakeMarkdown, keptValue } from '@/lib/portal';
+import { SITE } from '@/constants/site';
+import {
+    answerWords,
+    answeredCount,
+    intakeAnswers,
+    intakeEmail,
+    intakeExport,
+    intakeJson,
+    intakeMarkdown,
+    keptValue,
+} from '@/lib/portal';
 import { download } from './download';
 import { openBrowserStore, usePortal, type OpenStore } from './usePortal';
 
@@ -17,16 +27,23 @@ interface DecisionsProps {
 
 /**
  * "Your decisions": every question with its answer. "Change" opens one question in place, and its
- * answer is a draft until "Save". The two downloads are made in the page from the same answers.
+ * answer is a draft until "Save". Under the list, the same answers can be sent from the client's own
+ * mail, downloaded, or removed from the device. All of it is made in the page.
  */
 const Decisions = ({ intake, open = openBrowserStore }: DecisionsProps) => {
     const { questions } = intake;
-    const { record, said, save } = usePortal(open);
+    const { record, said, save, clear } = usePortal(open);
     // The question being changed, and its answer so far.
     const [editing, setEditing] = useState<{ question: string; value: string }>();
     const list = useRef<HTMLOListElement>(null);
     // The question whose "Change" button gets the keyboard back once it closes.
     const closed = useRef<string>(undefined);
+    // "Forget my answers" asks once, in place, before anything is removed.
+    const [asking, setAsking] = useState(false);
+    const device = useRef<HTMLDivElement>(null);
+    const askId = useId();
+    // Where the keyboard goes once the asking is over: back to the button, or to the heading when it is gone.
+    const after = useRef<'button' | 'heading'>(undefined);
 
     const changing = editing?.question;
     useEffect(() => {
@@ -40,6 +57,15 @@ const Decisions = ({ intake, open = openBrowserStore }: DecisionsProps) => {
         }
     }, [changing, questions]);
 
+    const kept = record ? answeredCount(intake, record) : 0;
+    useEffect(() => {
+        if (asking) device.current?.querySelector<HTMLElement>('[role="group"]')?.focus();
+        else if (after.current) {
+            device.current?.querySelector<HTMLElement>(after.current === 'button' ? 'button' : 'h2')?.focus();
+            after.current = undefined;
+        }
+    }, [asking, kept]);
+
     if (!record) {
         return (
             <section className='portal-decisions' data-portal='decisions'>
@@ -48,7 +74,14 @@ const Decisions = ({ intake, open = openBrowserStore }: DecisionsProps) => {
         );
     }
 
-    const answered = answeredCount(intake, record);
+    const answered = kept;
+    const mail = intakeEmail(intakeAnswers(intake, record), SITE.email);
+    const forget = async () => {
+        if (!(await clear())) return;
+        setEditing(undefined);
+        after.current = 'heading';
+        setAsking(false);
+    };
     const close = () => {
         closed.current = changing;
         setEditing(undefined);
@@ -107,7 +140,26 @@ const Decisions = ({ intake, open = openBrowserStore }: DecisionsProps) => {
                 })}
             </ol>
 
-            <div className='portal-downloads'>
+            <div className='portal-more portal-send'>
+                <h2>{PORTAL_WORDS.send.title}</h2>
+                {answered ? (
+                    <>
+                        <p>{PORTAL_WORDS.send.about(SITE.email)}</p>
+                        {!mail.whole && <p className='portal-send__long'>{PORTAL_WORDS.send.long}</p>}
+                        <div className='portal-actions'>
+                            {/* A link, because that is what it is: the browser hands it to the client's mail app. */}
+                            <a className='p-button p-component p-button-outlined portal-mail' href={mail.href}>
+                                <span className='p-button-icon p-button-icon-left pi pi-envelope' aria-hidden='true' />
+                                <span className='p-button-label'>{PORTAL_WORDS.send.button}</span>
+                            </a>
+                        </div>
+                    </>
+                ) : (
+                    <p>{PORTAL_WORDS.send.none}</p>
+                )}
+            </div>
+
+            <div className='portal-more portal-downloads'>
                 <h2>Keep a copy</h2>
                 <p>Both files hold the same answers. They are made here, in your browser.</p>
                 <div className='portal-actions'>
@@ -126,6 +178,45 @@ const Decisions = ({ intake, open = openBrowserStore }: DecisionsProps) => {
                         onClick={() => download('intake.json', 'application/json', intakeJson(exported()))}
                     />
                 </div>
+            </div>
+
+            <div ref={device} className='portal-more portal-device'>
+                <h2 tabIndex={-1}>{PORTAL_WORDS.device.title}</h2>
+                {answered ? (
+                    <>
+                        <p>{PORTAL_WORDS.device.about}</p>
+                        {asking ? (
+                            <div role='group' aria-labelledby={askId} tabIndex={-1} className='portal-forget'>
+                                <p id={askId} className='portal-forget__ask'>
+                                    {PORTAL_WORDS.device.ask(answered)}
+                                </p>
+                                <div className='portal-actions'>
+                                    <Button type='button' label={PORTAL_WORDS.device.yes} outlined onClick={forget} />
+                                    <Button
+                                        type='button'
+                                        label={PORTAL_WORDS.device.no}
+                                        onClick={() => {
+                                            after.current = 'button';
+                                            setAsking(false);
+                                        }}
+                                    />
+                                </div>
+                            </div>
+                        ) : (
+                            <div className='portal-actions'>
+                                <Button
+                                    type='button'
+                                    label={PORTAL_WORDS.device.forget}
+                                    icon='pi pi-trash'
+                                    outlined
+                                    onClick={() => setAsking(true)}
+                                />
+                            </div>
+                        )}
+                    </>
+                ) : (
+                    <p>{PORTAL_WORDS.device.none}</p>
+                )}
             </div>
 
             <p role='status' className='portal-status'>
