@@ -74,7 +74,7 @@ for (const width of [320, 390, 768, 1280]) {
         await page.setViewportSize({ width, height: 900 });
         await expect(page.getByRole('heading', { level: 1, name: 'Your questions' })).toBeVisible();
         await expect(page.getByText('Question 1 of 5')).toBeVisible();
-        await expect(page.getByText('Demo: your answers stay in this browser tab and are sent nowhere.')).toBeVisible();
+        await expect(page.getByText(PORTAL_KEPT)).toBeVisible();
         expect(await axeViolations(page)).toEqual([]);
         expect(await pageWidth(page)).toBeLessThanOrEqual(width);
 
@@ -444,7 +444,7 @@ test('the two pages lead to each other', async ({ page }) => {
     await portal.getByRole('link', { name: 'Your decisions' }).click();
     await expect(page.getByRole('heading', { level: 1, name: 'Your decisions' })).toBeVisible();
     await expect(portal.getByRole('link', { name: 'Your decisions' })).toHaveAttribute('aria-current', 'page');
-    await expect(page.getByText('Demo: your answers stay in this browser tab and are sent nowhere.')).toBeVisible();
+    await expect(page.getByText(PORTAL_KEPT)).toBeVisible();
 });
 
 test('the portal works by touch, on controls big enough to hit', async ({ browser, baseURL }) => {
