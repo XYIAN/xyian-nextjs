@@ -796,6 +796,19 @@ test('a reload forgets the name, and nothing about it is kept in the browser or 
     expect(await parts(page)).toEqual(FINISHED_PARTS);
 });
 
+/**
+ * The boxes of one drawing that are not where the other has them. Firefox lays out in sixtieths of a
+ * pixel, so a box can sit exactly on a rounding edge and read 126 in one mood and 126.1 in the next.
+ * A fifth of a pixel is allowed; a part that moved or grew is far more than that.
+ */
+const movedBoxes = (one: string[], other: string[]) =>
+    one.length !== other.length
+        ? [`${one.length} boxes against ${other.length}`]
+        : one.filter((box, at) => {
+              const there = other[at].split(' ').map(Number);
+              return box.split(' ').some((n, i) => Math.abs(Number(n) - there[i]) > 0.2);
+          });
+
 for (const width of [390, 1280]) {
     test(`a colour mood changes the colours and nothing else (${width}px)`, async ({ page }) => {
         await page.setViewportSize({ width, height: 900 });
@@ -817,7 +830,7 @@ for (const width of [390, 1280]) {
 
         const [calm, ...others] = seen;
         for (const other of others) {
-            expect(other.boxes).toEqual(calm.boxes);
+            expect(movedBoxes(other.boxes, calm.boxes)).toEqual([]);
             expect(other.words).toBe(calm.words);
             expect(other.font).toBe(calm.font);
         }
@@ -941,11 +954,11 @@ for (const width of [320, 390, 768, 1280]) {
         await expect(sectionGroup(page)).toBeHidden();
         await expect(extraGroup(page)).toBeHidden();
 
-        // Folded away until asked for, so the mockup under the panel is in view when the questions end.
+        // Folded away until asked for. That the mockup is then in view when the questions end is the
+        // "four answers finish the mockup" test's to say.
         await openShowcase(page, FINISHED);
         await expect(fold(page).locator('summary')).toHaveText('Sections and extras');
         await expect(sectionGroup(page)).toBeHidden();
-        await expect(page.locator('.idea-sketch')).toBeInViewport();
         await openSwitches(page);
         const switches = sectionGroup(page).getByRole('checkbox');
         await expect(switches).toHaveCount(3);
