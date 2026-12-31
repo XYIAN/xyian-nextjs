@@ -717,3 +717,193 @@ test('nothing can be picked before the page is ready to keep it', async ({ brows
     await expect(page.locator('[inert] .idea')).toHaveCount(1);
     await page.close();
 });
+
+// The name and the colour mood: what a visitor changes by hand once the questions are done.
+
+const NAME = 'Example Bakery';
+const MOODS = ['Calm', 'Fresh', 'Warm', 'Soft'] as const;
+const nameField = (page: Page) => page.getByRole('textbox', { name: 'Business name' });
+const moodGroup = (page: Page) => page.getByRole('radiogroup', { name: 'Colour mood' });
+const brand = (page: Page) => page.locator('.idea-sketch .idea-sketch__brand');
+/** Where every part of the mockup sits and how large it is, and the colours the window is drawn in. */
+const drawing = (page: Page) =>
+    page.locator('.idea-sketch').evaluate((sketch) => {
+        const box = (el: Element) => {
+            const { x, y, width, height } = el.getBoundingClientRect();
+            const top = sketch.getBoundingClientRect();
+            return [x - top.x, y - top.y, width, height].map((n) => Math.round(n * 10) / 10).join(' ');
+        };
+        const look = getComputedStyle(sketch);
+        // What is not drawn has no box: the small drawings wait, unseen, for the pinned mockup.
+        const seen = [...sketch.querySelectorAll('[data-part], [data-part] *')].filter((el) => el.getClientRects().length > 0);
+        return {
+            boxes: [box(sketch), ...seen.map(box)],
+            words: sketch.textContent,
+            window: look.backgroundColor,
+            ink: getComputedStyle(sketch.querySelector('.idea-button') ?? sketch).backgroundColor,
+            font: `${look.fontFamily} ${look.fontSize}`,
+        };
+    });
+
+for (const width of [320, 390, 768, 1280]) {
+    test(`a typed name shows in the mockup and stays out of the address, the link and the email (${width}px)`, async ({ page }) => {
+        await page.setViewportSize({ width, height: 900 });
+        // Nothing to tune until the questions are done.
+        await expect(nameField(page)).toBeHidden();
+        await expect(moodGroup(page)).toBeHidden();
+
+        await openShowcase(page, FINISHED);
+        await expect(brand(page)).toBeHidden();
+        await nameField(page).fill(NAME);
+        await expect(brand(page)).toHaveText(NAME);
+        await expect(nameField(page)).toHaveAccessibleDescription(/not in the link/i);
+
+        await expect(page).toHaveURL(FINISHED);
+        await page.evaluate(() => {
+            navigator.clipboard.writeText = async (text) => void document.body.setAttribute('data-copied', text);
+        });
+        await button(page, 'Copy link').click();
+        await expect(page.locator('body')).toHaveAttribute('data-copied', page.url());
+        const email = await page.getByRole('link', { name: 'Email us this idea' }).getAttribute('href');
+        for (const out of [page.url(), await page.title(), decodeURIComponent(email!)]) {
+            expect(out).not.toMatch(/example|bakery/i);
+        }
+        // The status line says what answers did, not what is typed.
+        await expect(page.getByRole('status')).not.toContainText(NAME);
+
+        expect(await axeViolations(page)).toEqual([]);
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+    });
+}
+
+test('a reload forgets the name, and nothing about it is kept in the browser or sent', async ({ page, context }) => {
+    await openShowcase(page, FINISHED);
+    const sent: string[] = [];
+    page.on('request', (request) => sent.push(`${request.url()} ${request.postData() ?? ''}`));
+    await nameField(page).fill(NAME);
+    await expect(brand(page)).toHaveText(NAME);
+
+    expect(await page.evaluate(() => [window.localStorage.length, window.sessionStorage.length])).toEqual([0, 0]);
+    expect((await context.cookies()).filter(({ value }) => /example|bakery/i.test(decodeURIComponent(value)))).toEqual([]);
+    expect(sent.filter((request) => /example|bakery/i.test(decodeURIComponent(request)))).toEqual([]);
+
+    await page.reload();
+    await expect(page.locator('[inert] .idea')).toHaveCount(0);
+    await expect(nameField(page)).toHaveValue('');
+    await expect(brand(page)).toBeHidden();
+    // The answers are in the address, so they are still there.
+    expect(await parts(page)).toEqual(FINISHED_PARTS);
+});
+
+for (const width of [390, 1280]) {
+    test(`a colour mood changes the colours and nothing else (${width}px)`, async ({ page }) => {
+        await page.setViewportSize({ width, height: 900 });
+        await openShowcase(page, FINISHED);
+        await nameField(page).fill(NAME);
+        await expect(moodGroup(page).getByRole('radio')).toHaveCount(MOODS.length);
+        await expect(moodGroup(page).getByRole('radio', { name: 'Calm' })).toBeChecked();
+
+        const seen = [];
+        for (const mood of MOODS) {
+            await moodGroup(page).getByRole('radio', { name: mood }).check();
+            await expect(page.locator('.idea-sketch')).toHaveAttribute('data-mood', mood.toLowerCase());
+            await expect(page).toHaveURL(FINISHED.replace('mood=calm', `mood=${mood.toLowerCase()}`));
+            if (mood !== 'Calm') await expect(page.getByRole('status')).toHaveText(`Colour mood: ${mood}.`);
+            // Judged at rest, in this mood's own colours.
+            expect(await axeViolations(page)).toEqual([]);
+            seen.push(await drawing(page));
+        }
+
+        const [calm, ...others] = seen;
+        for (const other of others) {
+            expect(other.boxes).toEqual(calm.boxes);
+            expect(other.words).toBe(calm.words);
+            expect(other.font).toBe(calm.font);
+        }
+        // Four windows and four inks, no two alike.
+        expect(new Set(seen.map(({ window }) => window)).size).toBe(MOODS.length);
+        expect(new Set(seen.map(({ ink }) => ink)).size).toBe(MOODS.length);
+        expect(calm.words).toContain(NAME);
+
+        // The mood is the answer to question 4, so the question shows the same choice.
+        await swatch(page, 4).click();
+        await expect(page.getByRole('radio', { name: /^Soft/ })).toBeChecked();
+    });
+}
+
+test('the name and the colour mood work from the keyboard', async ({ page, browserName }) => {
+    await openShowcase(page, FINISHED);
+    await nameField(page).focus();
+    await page.keyboard.type(NAME);
+    await expect(brand(page)).toHaveText(NAME);
+
+    // The four moods are one stop: Tab lands on the chosen one, and the arrows move on from it.
+    await page.keyboard.press(nextControl(browserName));
+    await expect(moodGroup(page).getByRole('radio', { name: 'Calm' })).toBeFocused();
+    await page.keyboard.press('ArrowRight');
+    await expect(moodGroup(page).getByRole('radio', { name: 'Fresh' })).toBeChecked();
+    await expect(moodGroup(page).getByRole('radio', { name: 'Fresh' })).toBeFocused();
+    await expect(page.locator('.idea-sketch')).toHaveAttribute('data-mood', 'fresh');
+    await expect(page.getByRole('status')).toHaveText('Colour mood: Fresh.');
+    // Focus stays in the panel: a change of colour moves nothing.
+    await page.keyboard.press('ArrowLeft');
+    await expect(moodGroup(page).getByRole('radio', { name: 'Calm' })).toBeFocused();
+    await expect(brand(page)).toHaveText(NAME);
+});
+
+test('a long name stops at 40 characters and stays inside the window, and typed markup is shown as text', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 900 });
+    await openShowcase(page, FINISHED);
+    await nameField(page).focus();
+    await page.keyboard.type('W'.repeat(60));
+    await expect(nameField(page)).toHaveValue('W'.repeat(40));
+    await expect(brand(page)).toHaveText('W'.repeat(40));
+    const [window, name] = await Promise.all([page.locator('.idea-sketch').boundingBox(), brand(page).boundingBox()]);
+    expect(name!.x).toBeGreaterThanOrEqual(window!.x);
+    expect(name!.x + name!.width).toBeLessThanOrEqual(window!.x + window!.width);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+
+    let alerted = false;
+    page.on('dialog', (dialog) => {
+        alerted = true;
+        void dialog.dismiss();
+    });
+    await nameField(page).fill('<img src=x onerror=alert(1)>');
+    await expect(brand(page)).toHaveText('<img src=x onerror=alert(1)>');
+    await expect(brand(page).locator('img')).toHaveCount(0);
+    expect(alerted).toBe(false);
+});
+
+test('"Start over" forgets the name, and a surprise keeps it', async ({ page }) => {
+    await openShowcase(page, FINISHED);
+    await nameField(page).fill(NAME);
+    await button(page, 'Surprise me').click();
+    await expect(brand(page)).toHaveText(NAME);
+    // "example" is also the name of an answer, and a surprise may pick it.
+    await expect(page).not.toHaveURL(/bakery/i);
+
+    await button(page, 'Start over').click();
+    await expect(page).toHaveURL('/showcase');
+    await expect(brand(page)).toBeHidden();
+    await expect(nameField(page)).toBeHidden();
+});
+
+test('the name and the colour mood work by touch, on controls large enough for a finger', async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, hasTouch: true, viewport: { width: 390, height: 844 } });
+    const page = await context.newPage();
+    await openShowcase(page, FINISHED);
+    for (const radio of await moodGroup(page).getByRole('radio').all()) {
+        // A radio is small; its label, which is what a finger lands on, is not.
+        const box = await radio.locator('xpath=ancestor::label').boundingBox();
+        expect(Math.min(box!.width, box!.height)).toBeGreaterThanOrEqual(24);
+    }
+    const field = await nameField(page).boundingBox();
+    expect(field!.height).toBeGreaterThanOrEqual(24);
+
+    await moodGroup(page).getByText('Warm', { exact: true }).tap();
+    await expect(page.locator('.idea-sketch')).toHaveAttribute('data-mood', 'warm');
+    await nameField(page).tap();
+    await page.keyboard.type(NAME);
+    await expect(brand(page)).toHaveText(NAME);
+    await context.close();
+});

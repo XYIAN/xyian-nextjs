@@ -52,6 +52,8 @@ const NOTHING: readonly number[] = [];
 
 interface MockupProps {
     mockup: MockupModel;
+    /** The business name the visitor typed, tidied. Shown in the window; missing until there is one. */
+    name?: string;
     /** Drawn in the frame beside the parts: the pieces a visitor adds. */
     children?: ReactNode;
 }
@@ -60,10 +62,13 @@ interface MockupProps {
  * The frame of the visitor's project: a small window with a place for each part. A place is a
  * blueprint until an answer inks its part. What goes where is decided by `buildMockup`, not here.
  *
+ * The visitor's business name is shown in the window when there is one. It comes in as it is typed and
+ * is kept nowhere here.
+ *
  * It also holds what the visitor picks in the kind's task. That lives here and nowhere else: it is
  * never in the address, an email or a request, and it starts afresh when the kind changes.
  */
-const Mockup = ({ mockup, children }: MockupProps) => {
+const Mockup = ({ mockup, name, children }: MockupProps) => {
     const [tried, setTried] = useState<{ kind?: string; picked: readonly number[] }>({ picked: NOTHING });
     const frame = useRef<HTMLDivElement>(null);
 
@@ -100,6 +105,8 @@ const Mockup = ({ mockup, children }: MockupProps) => {
                     <span />
                     <span />
                 </div>
+                {/* The visitor's own business name, where a site carries its name. Text, never markup. */}
+                {name && <p className='idea-sketch__brand'>{name}</p>}
                 {mockup.tabs > 0 && (
                     <div className='idea-sketch__tabs' aria-hidden='true'>
                         {Array.from({ length: mockup.tabs }, (_, tab) => (

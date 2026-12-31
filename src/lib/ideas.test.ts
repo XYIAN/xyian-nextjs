@@ -3,11 +3,13 @@ import { IDEA_KINDS, IDEA_PARTS, IDEA_SLOTS, IDEA_STAGES, IDEA_TABS } from '@/co
 import { IDEA_EXTRAS_PROMPT, IDEA_PIECES } from '@/constants/ideaPieces';
 import { IDEA_DEEPER_QUESTIONS, IDEA_QUESTIONS } from '@/constants/ideaQuestions';
 import { PROJECT_LIST } from '@/constants/projectList';
+import { IDEA_NAME_LIMIT } from '@/constants/ideaTune';
 import {
     answersFromParams,
     buildMockup,
     ideaEmail,
     ideaHref,
+    ideaName,
     ideaSummary,
     matchProjects,
     mockupStatus,
@@ -401,5 +403,50 @@ describe('idea addresses', () => {
         expect(answers('/showcase?mood=calm&kind=shop')).toEqual({ kind: 'shop', mood: 'calm' });
         // Only names from the lists can reach the address, so nothing a visitor types ever does.
         expect(ideaHref([], { kind: 'nope', name: 'Acme Ltd' })).toBe('/showcase');
+    });
+});
+
+describe('the typed business name', () => {
+    it('is shown as typed, without spaces at the ends or runs of them inside', () => {
+        expect(ideaName('Example Bakery')).toBe('Example Bakery');
+        expect(ideaName('  Example \t  Bakery \n')).toBe('Example Bakery');
+        expect(ideaName('   ')).toBe('');
+        expect(ideaName('')).toBe('');
+    });
+
+    it('stops at its limit', () => {
+        expect(IDEA_NAME_LIMIT).toBe(40);
+        expect(ideaName('x'.repeat(100))).toHaveLength(IDEA_NAME_LIMIT);
+        // Cut first, then tidied: a name never ends on a space.
+        expect(ideaName(`${'x'.repeat(39)} y`)).toBe('x'.repeat(39));
+    });
+
+    it('is kept as text, whatever is typed', () => {
+        expect(ideaName('<b>Bold & Co</b>')).toBe('<b>Bold & Co</b>');
+    });
+
+    it('has no way into an address: an answer that is not on the lists is dropped', () => {
+        const smuggled = { ...FOUR, name: 'Example Bakery', kind: 'Example Bakery' } as IdeaAnswers;
+        expect(ideaHref(IDEA_PIECES, smuggled)).not.toMatch(/example|bakery/i);
+        expect(ideaEmail(IDEA_PIECES, smuggled)).not.toMatch(/example|bakery/i);
+    });
+});
+
+describe('the colour moods', () => {
+    const moods = IDEA_QUESTIONS.find(({ id }) => id === 'mood')!.choices.map(({ id }) => id);
+
+    it('are four', () => {
+        expect(moods).toEqual(['calm', 'fresh', 'warm', 'soft']);
+    });
+
+    it('change the colour and nothing else, for every kind', () => {
+        for (const { id: kind } of IDEA_KINDS) {
+            const { subject, ask } = FOUR;
+            // Without a mood the mockup is not finished yet: that is the missing answer, not a colour.
+            const plain = { ...buildMockup({ kind, subject, ask }), finished: true };
+            for (const mood of moods) {
+                expect(buildMockup({ ...FOUR, kind, mood })).toEqual({ ...plain, mood });
+            }
+        }
     });
 });
