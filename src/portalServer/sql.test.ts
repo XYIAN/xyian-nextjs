@@ -12,6 +12,12 @@ import { makeCode, makeSession, readSession, type NewCode } from './tokens';
 // Everything here is made up: two companies that do not exist, and settings that open nothing.
 const OWNER_KEY = 'a made-up passphrase of forty characters!';
 const keys = portalKeys({ PORTAL_DATABASE_URL: 'postgresql://portal:npg_madeUpForTests01@db.example.test/portal', PORTAL_OWNER_KEY: OWNER_KEY })!;
+
+/** Who a cookie is from, where the tables are there. */
+const from = async (run: Run, cookie: string, at: Date) => {
+    const found = await whoAsks(run, keys, cookie, at);
+    return found === 'no tables' ? undefined : found;
+};
 const NOW = new Date('2027-03-01T10:00:00.000Z');
 const later = (days: number, from = NOW) => new Date(from.getTime() + days * 86_400_000);
 const NO_SUCH = '00000000-0000-4000-8000-000000000000';
@@ -40,7 +46,7 @@ describe.each(engines)('the portal on $name', ({ open, twice }) => {
         ownerCookie = (await ownerSignIn(db.run, keys, OWNER_KEY, NOW))!.cookie;
         const first = await firstOwner(db.run, readSession(keys.tagKey, ownerCookie, NOW)!);
         await setUp(db.run, first!, NOW);
-        owner = (await whoAsks(db.run, keys, ownerCookie, NOW))!.who as Owner;
+        owner = (await from(db.run, ownerCookie, NOW))!.who as Owner;
     };
     beforeEach(async () => {
         await db.reset();
@@ -64,9 +70,9 @@ describe.each(engines)('the portal on $name', ({ open, twice }) => {
     const signIn = async (code: NewCode, at = NOW, run = db.run) => {
         const session = await codeSignIn(run, keys, code.code, at);
         if (!session) return undefined;
-        return { cookie: session.cookie, who: (await whoAsks(run, keys, session.cookie, at))!.who as Person };
+        return { cookie: session.cookie, who: (await from(run, session.cookie, at))!.who as Person };
     };
-    const asks = async (cookie: string, at = NOW) => (await whoAsks(db.run, keys, cookie, at))?.who;
+    const asks = async (cookie: string, at = NOW) => (await from(db.run, cookie, at))?.who;
     const count = async (table: string, where = 'true') => Number((await db.run(`SELECT count(*)::int AS n FROM ${table} WHERE ${where}`))[0].n);
     /** Two made-up companies, each with a project, a form and somebody signed in. */
     const two = async () => {
@@ -324,7 +330,7 @@ describe.each(engines)('the portal on $name', ({ open, twice }) => {
             const { robin } = await two();
             const read = readSession(keys.tagKey, robin.cookie, NOW)!;
             expect(await whoIs(db.run, { role: 'owner', hash: read.hash }, NOW)).toBeUndefined();
-            expect((await whoIs(db.run, read, NOW))?.who.role).toBe('person');
+            expect(await whoIs(db.run, read, NOW)).toMatchObject({ who: { role: 'person' } });
             await db.run(`UPDATE portal_session SET expires_at = $1::text::timestamptz WHERE hash = $2`, [later(1).toISOString(), read.hash]);
             expect((await asks(robin.cookie, later(0.9)))?.role).toBe('person');
             expect(await asks(robin.cookie, later(1.1))).toBeUndefined();
@@ -334,7 +340,7 @@ describe.each(engines)('the portal on $name', ({ open, twice }) => {
             const { robin } = await two();
             let cookie = robin.cookie;
             for (let day = 5; day < 60; day += 5) {
-                const asked = await whoAsks(db.run, keys, cookie, later(day));
+                const asked = await from(db.run, cookie, later(day));
                 expect(asked?.who.role, `day ${day}`).toBe('person');
                 expect(asked?.renewed, `day ${day}`).toBeDefined();
                 cookie = asked!.renewed!.value;
@@ -369,6 +375,56 @@ describe.each(engines)('the portal on $name', ({ open, twice }) => {
             await db.run(`UPDATE portal_company SET off_at = now() WHERE id = $1::text::uuid`, [robin.who.company]);
             expect(await asks(robin.cookie, later(1))).toBeUndefined();
             expect(String(await seen())).toBe(after);
+        });
+    });
+
+    describe('the indexes', () => {
+        it('has an index on every column that points at another table', async () => {
+            const made = (await db.run(`SELECT indexname FROM pg_indexes WHERE schemaname = current_schema() AND indexname LIKE 'portal%'`)).map((row) => String(row.indexname));
+            // Without one, removing a person or a company reads every row of the table that points at it.
+            expect(made).toEqual(
+                expect.arrayContaining([
+                    'portal_person_company',
+                    'portal_code_person',
+                    'portal_code_made_by',
+                    'portal_session_person',
+                    'portal_session_code',
+                    'portal_project_company',
+                    'portal_form_project',
+                    'portal_answer_person',
+                ])
+            );
+        });
+    });
+
+    describe('before there are tables', () => {
+        it('says so about a session, and not that the session is gone', async () => {
+            const session = makeSession(keys.tagKey, 'owner', NOW);
+            await db.reset();
+            expect(await whoIs(db.run, { role: 'owner', hash: session.hash }, NOW)).toBe('no tables');
+            expect(await whoAsks(db.run, keys, session.value, NOW)).toBe('no tables');
+            // A cookie with a wrong tag is nobody's, tables or not, and asks the database nothing.
+            const before = db.asked();
+            expect(await whoAsks(db.run, keys, `${session.value}x`, NOW)).toBeUndefined();
+            expect(db.asked() - before).toBe(0);
+        });
+    });
+
+    describe('text that is not text', () => {
+        // Half of a pair of characters, alone. Postgres refuses it; so does the function, before it gets there.
+        const HALF = 'Example \ud800 Bakery';
+
+        it('is refused in a name, a question and an answer, and nothing is asked of the database for it', async () => {
+            const { bakery, bread, robin } = await two();
+            const before = db.asked();
+            expect(await makeCompany(db.run, owner, { name: HALF, seats: 3, first: 'Robin' }, makeCode(keys.tagKey, NOW), NOW)).toBeUndefined();
+            expect(await makeCompany(db.run, owner, { name: 'Example Florist', seats: 3, first: HALF }, makeCode(keys.tagKey, NOW), NOW)).toBeUndefined();
+            const questions = [{ ...PORTAL_INTAKE.questions[0], prompt: HALF }];
+            expect(await makeProject(db.run, owner, { company: bakery.company, name: 'Website', title: 'Intake', questions }, NOW)).toBeUndefined();
+            expect(db.asked() - before).toBe(0);
+            const name = PORTAL_INTAKE.questions[0].id;
+            expect(await addAnswer(db.run, robin.who, { form: bread.form, question: name, seen: 0, value: HALF }, NOW)).toMatchObject({ ok: false, why: 'invalid' });
+            expect(await count('portal_answer')).toBe(0);
         });
     });
 

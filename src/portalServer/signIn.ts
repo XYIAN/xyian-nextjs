@@ -1,3 +1,4 @@
+import 'server-only';
 import type { Run } from './db';
 import { ownerKeyMatches, type PortalKeys } from './settings';
 import { ownerSignedIn, tradeCode, whoIs, type Who } from './sql';
@@ -39,10 +40,10 @@ export const whoAsks = async (
     keys: PortalKeys,
     cookie: string,
     now: Date
-): Promise<{ who: Who; renewed?: { value: string; until: Date } } | undefined> => {
+): Promise<{ who: Who; renewed?: { value: string; until: Date } } | 'no tables' | undefined> => {
     const read = readSession(keys.tagKey, cookie, now);
     if (!read) return undefined;
     const found = await whoIs(run, read, now);
-    if (!found) return undefined;
+    if (!found || found === 'no tables') return found;
     return { who: found.who, renewed: renewSession(keys.tagKey, cookie, now, found.ends) };
 };
