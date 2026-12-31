@@ -49,7 +49,7 @@ store and the builders' file are parked or dropped.
 
 | Slice | What | Size | Needs |
 |---|---|---|---|
-| 2a | Sign-in behind `PortalAuth`, chosen by one setting: off, or the invitation and the password on a stand-in. A sign-in page in the portal, the portal's check, the tests | One pull request. Two small files of logic, one form, one check, and the tests | Nothing |
+| 2a | Sign-in behind `PortalAuth`, chosen by one setting: off, or the invitation and the password on a stand-in. A sign-in page in the portal, the portal's check, the tests | One pull request. Two small files of logic, one form, one check, and the tests | Nothing. **Built:** in `development` since pull request 157, behind the portal's flag |
 | 2c, if the owner wants it | Answers that outlast the tab, a "Forget my answers" button, and a button that opens the client's own mail with the answers | One small pull request | His answer |
 | 2b | Real sign-in at the host | Parked | The owner's yes to a route |
 | 3, 4, 5 | The server store, pictures, the builders' file | Parked | A backend |
