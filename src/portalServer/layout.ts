@@ -50,6 +50,7 @@ export const LAYOUT: readonly string[] = [
         void_at timestamptz
     )`,
     `CREATE INDEX IF NOT EXISTS portal_code_person ON portal_code (person)`,
+    `CREATE INDEX IF NOT EXISTS portal_code_made_by ON portal_code (made_by)`,
     // An owner's session names no person, and a person's names one and the code it came from. A row
     // that breaks this cannot be stored, so a missing person can never read as the owner.
     `CREATE TABLE IF NOT EXISTS portal_session (
@@ -65,6 +66,7 @@ export const LAYOUT: readonly string[] = [
         )
     )`,
     `CREATE INDEX IF NOT EXISTS portal_session_person ON portal_session (person)`,
+    `CREATE INDEX IF NOT EXISTS portal_session_code ON portal_session (code)`,
     `CREATE TABLE IF NOT EXISTS portal_project (
         id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
         company uuid NOT NULL REFERENCES portal_company (id) ON DELETE CASCADE,
@@ -98,6 +100,7 @@ export const LAYOUT: readonly string[] = [
         PRIMARY KEY (form, question, version),
         CHECK ((role = 'owner' AND person IS NULL) OR (role = 'person' AND person IS NOT NULL))
     )`,
+    `CREATE INDEX IF NOT EXISTS portal_answer_person ON portal_answer (person)`,
     `INSERT INTO portal_meta (version) VALUES (${LAYOUT_VERSION})
         ON CONFLICT (one) DO UPDATE SET version = GREATEST(portal_meta.version, EXCLUDED.version)`,
 ];

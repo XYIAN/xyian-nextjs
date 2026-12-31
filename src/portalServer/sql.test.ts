@@ -2,6 +2,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { PORTAL_INTAKE } from '@/constants/portalIntake';
 import { pgliteDb, postgresDb, type TestDb } from '@/test/portalDb';
+import type { Run } from './db';
 import { LAYOUT, LAYOUT_VERSION } from './layout';
 import { portalKeys } from './settings';
 import { codeSignIn, ownerSignIn, whoAsks } from './signIn';
@@ -103,7 +104,7 @@ describe.each(engines.map((open) => [open] as const))('the portal on a database 
         });
 
         it('cannot store a session that names the owner and a person, or a person and nobody', async () => {
-            const { bakery } = await two();
+            const { bakery, bread } = await two();
             const row = (role: string, person: string | null, code: string | null) =>
                 db.run(
                     `INSERT INTO portal_session (hash, role, person, code, made_at, expires_at) VALUES ($1, $2, $3::text::uuid, $4, now(), now())`,
@@ -114,6 +115,14 @@ describe.each(engines.map((open) => [open] as const))('the portal on a database 
             await expect(row('person', null, null)).rejects.toThrow();
             await expect(row('person', bakery.person, null)).rejects.toThrow();
             await expect(row('admin', null, null)).rejects.toThrow();
+            // A hash is a hash, and an answer is the owner's or a person's.
+            await expect(db.run(`INSERT INTO portal_session (hash, role, made_at, expires_at) VALUES ('not a hash', 'owner', now(), now())`)).rejects.toThrow();
+            await expect(db.run(`INSERT INTO portal_code (hash, person, made_at, expires_at) VALUES ('not a hash', $1::text::uuid, now(), now())`, [bakery.person])).rejects.toThrow();
+            const answer = (role: string, person: string | null) =>
+                db.run(`INSERT INTO portal_answer (form, question, version, value, given_at, role, person) VALUES ($1::text::uuid, 'name', 1, 'x', now(), $2, $3::text::uuid)`, [bread.form, role, person]);
+            await expect(answer('owner', bakery.person)).rejects.toThrow();
+            await expect(answer('person', null)).rejects.toThrow();
+            await expect(answer('admin', null)).rejects.toThrow();
         });
 
         it('takes everything of a company with it when the company is deleted, and nothing of another', async () => {
@@ -172,10 +181,26 @@ describe.each(engines.map((open) => [open] as const))('the portal on a database 
             expect(await makeCompany(db.run, owner, { name: 'x'.repeat(81), seats: 3, first: 'Robin' }, code(), NOW)).toBeUndefined();
             expect(await makeCompany(db.run, owner, { name: 'Example Bakery', seats: 0, first: 'Robin' }, code(), NOW)).toBeUndefined();
             expect(await makeCompany(db.run, owner, { name: 'Example Bakery', seats: 3, first: '' }, code(), NOW)).toBeUndefined();
+            expect(await makeCompany(db.run, owner, { name: 'Example Bakery', seats: 51, first: 'Robin' }, code(), NOW)).toBeUndefined();
+            expect(await makeCompany(db.run, owner, { name: 'Example\u0000Bakery', seats: 3, first: 'Robin' }, code(), NOW)).toBeUndefined();
+            expect(await makeCompany(db.run, owner, { name: 7 as never, seats: 3, first: 'Robin' }, code(), NOW)).toBeUndefined();
             expect(await count('portal_company')).toBe(0);
             const { company: to } = await company('Example Bakery', 'Robin');
             const ask = (questions: unknown) => makeProject(db.run, owner, { company: to, name: 'Website', title: 'Website intake', questions: questions as never }, NOW);
-            for (const bad of [[], 'name', [{ id: 'a', kind: 'text', prompt: 'A?', limit: 5000 }], [{ id: 'a', prompt: 'A?', choices: [] }], [{ id: '', kind: 'text', prompt: 'A?', limit: 80 }], [PORTAL_INTAKE.questions[0], PORTAL_INTAKE.questions[0]], [{ id: 'a', kind: 'text', prompt: 'A?', limit: 80, markup: '<b>' }]]) {
+            const options = PORTAL_INTAKE.questions[1] as { id: string; prompt: string; choices: Array<Record<string, string>> };
+            const withOption = (option: Record<string, string>) => [{ ...options, choices: [options.choices[0], option] }];
+            const long = (id: string) => ({ id, prompt: 'A?', choices: Array.from({ length: 12 }, (_, at) => ({ id: `c${at}`, label: 'x'.repeat(120), hint: 'y'.repeat(300), icon: 'pi-star' })) });
+            const more = [
+                withOption({ ...options.choices[1], icon: 'star' }),
+                withOption({ ...options.choices[1], id: options.choices[0].id }),
+                withOption({ ...options.choices[1], markup: '<b>' }),
+                Array.from({ length: 41 }, (_, at) => ({ id: `q${at}`, kind: 'text', prompt: 'A?', limit: 80 })),
+                [{ id: 'constructor', kind: 'text', prompt: 'A?', limit: 80 }],
+                [{ id: 'a', kind: 'text', prompt: 'A\u0000?', limit: 80 }],
+                // Each question is allowed; together they are more than the table takes.
+                Array.from({ length: 40 }, (_, at) => long(`q${at}`)),
+            ];
+            for (const bad of [...more, [], 'name', [{ id: 'a', kind: 'text', prompt: 'A?', limit: 5000 }], [{ id: 'a', prompt: 'A?', choices: [] }], [{ id: '', kind: 'text', prompt: 'A?', limit: 80 }], [PORTAL_INTAKE.questions[0], PORTAL_INTAKE.questions[0]], [{ id: 'a', kind: 'text', prompt: 'A?', limit: 80, markup: '<b>' }]]) {
                 expect(await ask(bad), JSON.stringify(bad)).toBeUndefined();
             }
             expect(await makeProject(db.run, owner, { company: NO_SUCH, name: 'Website', title: 'Website intake', questions: PORTAL_INTAKE.questions }, NOW)).toBeUndefined();
@@ -184,13 +209,25 @@ describe.each(engines.map((open) => [open] as const))('the portal on a database 
         });
 
         it("refuses a person who calls what is the owner's", async () => {
-            const { robin, bakery } = await two();
+            const { robin, bakery, garage, bread } = await two();
             const asOwner = robin.who as unknown as Owner;
             await expect(makeCompany(db.run, asOwner, { name: 'Example Florist', seats: 3, first: 'Kim' }, makeCode(keys.tagKey, NOW), NOW)).rejects.toThrow();
             await expect(makeProject(db.run, asOwner, { company: bakery.company, name: 'Shop', title: 'Shop', questions: PORTAL_INTAKE.questions }, NOW)).rejects.toThrow();
             await expect(mine(db.run, owner as unknown as Person)).rejects.toThrow();
             // Somebody a handler made up, and not this module, is nobody.
             await expect(mine(db.run, { ...robin.who })).rejects.toThrow();
+            await expect(addAnswer(db.run, { ...robin.who }, { form: bread.form, question: 'name', seen: 0, value: 'x' }, NOW)).rejects.toThrow();
+            await expect(addAnswer(db.run, { role: 'owner' }, { form: bread.form, question: 'name', seen: 0, value: 'x' }, NOW)).rejects.toThrow();
+            await expect(signOutEverywhere(db.run, { role: 'owner' })).rejects.toThrow();
+            await expect(setUp(db.run, asOwner, NOW)).rejects.toThrow();
+            await expect(setUp(db.run, { role: 'owner' }, NOW)).rejects.toThrow();
+            // Who somebody is cannot be changed once it is read.
+            expect(() => {
+                (robin.who as { company: string }).company = garage.company;
+            }).toThrow();
+            expect(robin.who.company).toBe(bakery.company);
+            expect(await count('portal_answer')).toBe(0);
+            expect(await count('portal_session', `role = 'owner'`)).toBe(1);
             expect(await count('portal_company')).toBe(2);
             expect(await count('portal_project')).toBe(2);
         });
@@ -322,7 +359,12 @@ describe.each(engines.map((open) => [open] as const))('the portal on a database 
             await asks(robin.cookie, new Date(NOW.getTime() + 30 * 60_000));
             expect(String(await seen())).toBe(before);
             await asks(robin.cookie, new Date(NOW.getTime() + 90 * 60_000));
-            expect(String(await seen())).not.toBe(before);
+            const after = String(await seen());
+            expect(after).not.toBe(before);
+            // Nobody of a company that is switched off is noted as there.
+            await db.run(`UPDATE portal_company SET off_at = now() WHERE id = $1::text::uuid`, [robin.who.company]);
+            expect(await asks(robin.cookie, later(1))).toBeUndefined();
+            expect(String(await seen())).toBe(after);
         });
     });
 
@@ -355,6 +397,51 @@ describe.each(engines.map((open) => [open] as const))('the portal on a database 
             expect(await addAnswer(db.run, sam.who, { form: "'; DROP TABLE portal_answer; --", question: 'name', seen: 0, value: 'x' }, NOW)).toEqual(theirs);
             expect(await count('portal_answer')).toBe(1);
             expect((await mine(db.run, robin.who)).projects[0].forms[0].answers.name.value).toBe('Example Bakery');
+        });
+
+        it('are not taken or shown once the person is removed or the company switched off, even for somebody read a moment before', async () => {
+            const { bakery, bread, robin, sam } = await two();
+            const kim = (await signIn(await teammate(bakery.company, 'Kim')))!;
+            const add = (who: Person | Owner, seen: number) => addAnswer(db.run, who, { form: bread.form, question: 'name', seen, value: 'Example Bakery' }, NOW);
+            await db.run(`UPDATE portal_person SET removed_at = now() WHERE id = $1::text::uuid`, [kim.who.person]);
+            expect(await add(kim.who, 0)).toEqual({ ok: false, why: 'not found' });
+            expect(await mine(db.run, kim.who)).toEqual({ projects: [] });
+            expect(await add(robin.who, 0)).toEqual({ ok: true, version: 1 });
+            await db.run(`UPDATE portal_company SET off_at = now() WHERE id = $1::text::uuid`, [bakery.company]);
+            expect(await add(robin.who, 1)).toEqual({ ok: false, why: 'not found' });
+            expect(await add(owner, 1)).toEqual({ ok: false, why: 'not found' });
+            expect(await mine(db.run, robin.who)).toEqual({ projects: [] });
+            expect(await count('portal_answer')).toBe(1);
+            expect((await mine(db.run, sam.who)).projects).toHaveLength(1);
+        });
+
+        it('that are far too long are refused before any work is done on them', async () => {
+            const { bread, robin } = await two();
+            const started = Date.now();
+            const long = await addAnswer(db.run, robin.who, { form: bread.form, question: 'name', seen: 0, value: `a${' '.repeat(200_000)}b` }, NOW);
+            expect(long).toMatchObject({ ok: false, why: 'invalid' });
+            expect(Date.now() - started).toBeLessThan(2000);
+        });
+
+        it('let nothing typed or kept out in an error', async () => {
+            const { bread, robin } = await two();
+            // A character Postgres cannot store is refused as an answer, not thrown.
+            expect(await addAnswer(db.run, robin.who, { form: bread.form, question: 'name', seen: 0, value: 'Example\u0000Bakery' }, NOW)).toMatchObject({ ok: false, why: 'invalid' });
+            const secret = 'f'.repeat(64);
+            const whole = (problem: unknown) => JSON.stringify(problem, Object.getOwnPropertyNames(problem as object));
+            const failing: Run = () => Promise.reject(Object.assign(new Error(`the engine quotes ${secret}`), { code: 'XX000', params: [secret], detail: secret }));
+            const problem = await signOut(failing, { hash: secret }).catch((thrown: unknown) => thrown);
+            expect(problem).toBeInstanceOf(Error);
+            expect(whole(problem)).not.toContain(secret);
+            expect((problem as { code?: string }).code).toBe('XX000');
+            // A fault that is not "no tables yet" is not taken for it.
+            await expect(ownerSignIn(failing, keys, OWNER_KEY, NOW)).rejects.toThrow();
+            // The same from a real engine: with no tables, signing out fails, and says only the code.
+            await db.reset();
+            const real = await signOut(db.run, { hash: secret }).catch((thrown: unknown) => thrown);
+            expect(real).toBeInstanceOf(Error);
+            expect(whole(real)).not.toContain(secret);
+            expect((real as { code?: string }).code).toBe('42P01');
         });
 
         it('are not taken for a form that is still a draft', async () => {

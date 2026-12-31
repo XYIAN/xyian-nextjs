@@ -28,7 +28,13 @@ export const portalMetadata = ({ title, path }: { title: string; path: string })
 /** An answer as it is kept: no space at the ends, one kind of line break, and one line where one is asked for. */
 export const cleanAnswer = (question: Question, value: string): string => {
     const text = value.replace(/\r\n?/g, '\n').trim();
-    return question.kind === 'text' && !question.long ? text.replace(/\s*\n\s*/g, ' ') : text;
+    if (question.kind !== 'text' || question.long) return text;
+    // Line by line. One expression over the whole text takes time with the square of a long run of spaces.
+    return text
+        .split('\n')
+        .map((line) => line.trim())
+        .filter(Boolean)
+        .join(' ');
 };
 
 /** Why an answer cannot be kept, in words a client can read. No answer at all is fine. */

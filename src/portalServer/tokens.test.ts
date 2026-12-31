@@ -93,6 +93,12 @@ describe('a one-time code', () => {
         }
     });
 
+    it('is not read when it is padded past any way of typing it', () => {
+        const { code } = makeCode(keys.tagKey, NOW);
+        expect(readCode(keys.tagKey, [...code].join(' '), NOW)).toBeDefined();
+        expect(readCode(keys.tagKey, [...code].join('     '), NOW)).toBeUndefined();
+    });
+
     it('is void under another database password', () => {
         expect(readCode(other.tagKey, makeCode(keys.tagKey, NOW).code, NOW)).toBeUndefined();
     });
@@ -109,6 +115,17 @@ describe('a one-time code', () => {
         // alone would pass again; the table, which holds the exact moment, refuses it then.
         expect(readCode(keys.tagKey, code, later(1016))).toBeUndefined();
         expect(readCode(keys.tagKey, code, later(1024))).toBeDefined();
+    });
+});
+
+describe('what is given in place of text', () => {
+    it('is refused, not thrown at', () => {
+        for (const given of [null, undefined, 7, {}, ['x']] as unknown as string[]) {
+            expect(readCode(keys.tagKey, given, NOW)).toBeUndefined();
+            expect(readSession(keys.tagKey, given, NOW)).toBeUndefined();
+            expect(renewSession(keys.tagKey, given, NOW, later(30))).toBeUndefined();
+            expect(ownerKeyMatches(keys, given)).toBe(false);
+        }
     });
 });
 

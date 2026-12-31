@@ -40,5 +40,5 @@ export const portalKeys = (env: Record<string, string | undefined>): PortalKeys 
 /** Whether this is the owner key. Both sides are hashed first, so the comparison takes the same time for any guess. */
 export const ownerKeyMatches = ({ ownerKey }: PortalKeys, given: string): boolean => {
     const hashed = (text: string) => createHash('sha256').update(text, 'utf8').digest();
-    return timingSafeEqual(hashed(ownerKey), hashed(given));
+    return typeof given === 'string' && timingSafeEqual(hashed(ownerKey), hashed(given));
 };
