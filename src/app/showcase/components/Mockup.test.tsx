@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { IDEA_EXTRA_WORDS, IDEA_EXTRAS, IDEA_HELPER_QUESTIONS } from '@/constants/ideaExtras';
+import { IDEA_PAGE_WORDS, IDEA_REVIEWS } from '@/constants/ideaPages';
 import { IDEA_KINDS, IDEA_PARTS, type IdeaPart } from '@/constants/ideaParts';
 import { IDEA_PIECES } from '@/constants/ideaPieces';
 import { IDEA_QUESTIONS } from '@/constants/ideaQuestions';
@@ -26,6 +27,11 @@ const ideaWith = ({ id, inkedBy }: IdeaPart) => ({
 });
 const taskOf = (kind: string) =>
     IDEA_TASKS.find(({ part }) => IDEA_KINDS.find(({ id }) => id === kind)!.parts.includes(part))!;
+/** What a task is done with: tick boxes in the work queue, buttons in the others. A shop's are "Add" and "Remove". */
+const controls = (group: HTMLElement, kind: string) =>
+    kind === 'dashboard'
+        ? within(group).getAllByRole('checkbox')
+        : within(group).getAllByRole('button', kind === 'shop' ? { name: /^(Add|Remove) / } : undefined);
 
 describe('Mockup', () => {
     it('is a blueprint until an answer inks a part, and inks only that part', () => {
@@ -95,10 +101,9 @@ describe('Mockup', () => {
         const result = group.querySelector('[aria-live="polite"]')!;
         expect(result).toHaveTextContent(task.idle);
 
-        const [first] = within(group).getAllByRole(id === 'dashboard' ? 'checkbox' : 'button');
-        fireEvent.click(first);
+        fireEvent.click(controls(group, id)[0]);
         expect(result).not.toHaveTextContent(task.idle);
-        fireEvent.click(within(group).getAllByRole(id === 'dashboard' ? 'checkbox' : 'button')[0]);
+        fireEvent.click(controls(group, id)[0]);
         expect(result).toHaveTextContent(task.idle);
     });
 
@@ -212,8 +217,7 @@ describe('Mockup: the four extras', () => {
         ]);
 
         const task = screen.getByRole('group', { name: taskOf(kind).label });
-        const control = within(task).getAllByRole(kind === 'dashboard' ? 'checkbox' : 'button')[0];
-        fireEvent.click(control);
+        fireEvent.click(controls(task, kind)[0]);
         expect(task.querySelector('[aria-live]')).not.toHaveTextContent(taskOf(kind).idle);
     });
 
@@ -274,5 +278,158 @@ describe('Mockup: the four extras', () => {
             'helper',
         ]);
         expect(container.querySelector('button, input')).toBeNull();
+    });
+});
+
+const FEW = { ...FOUR, pages: 'few' };
+const pageButtons = () => within(screen.getByRole('group', { name: IDEA_PAGE_WORDS.group })).getAllByRole('button');
+const pageButton = (name: string) => within(screen.getByRole('group', { name: IDEA_PAGE_WORDS.group })).getByRole('button', { name });
+/** The places that can be seen on the open page, from the top down. */
+const onPage = (container: HTMLElement) =>
+    [...container.querySelectorAll<HTMLElement>('.idea-sketch__parts > [data-part], .idea-sketch__parts > [data-extra]')]
+        .filter((place) => !place.hidden)
+        .map((place) => place.getAttribute('data-part') ?? place.getAttribute('data-extra'));
+
+describe('Mockup: pages', () => {
+    it('has nothing to switch with one page, or before pages are chosen', () => {
+        const { rerender } = render(<Mockup mockup={buildMockup(FOUR)} />);
+        expect(screen.queryByRole('group', { name: IDEA_PAGE_WORDS.group })).not.toBeInTheDocument();
+        rerender(<Mockup mockup={buildMockup({ ...FOUR, pages: 'one' })} />);
+        expect(screen.queryByRole('group', { name: IDEA_PAGE_WORDS.group })).not.toBeInTheDocument();
+    });
+
+    it('opens on the first page, and a tab shows the parts of its page and says so', () => {
+        const said = vi.fn();
+        const { container } = render(<Mockup mockup={buildMockup(FEW)} onSay={said} />);
+        expect(pageButtons().map((tab) => tab.textContent)).toEqual(['Home', 'Book', 'More']);
+        expect(pageButton('Home')).toHaveAttribute('aria-current', 'page');
+        expect(onPage(container)).toEqual(['first-screen', 'cards']);
+
+        fireEvent.click(pageButton('Book'));
+        expect(onPage(container)).toEqual(['time-picker']);
+        expect(pageButton('Book')).toHaveAttribute('aria-current', 'page');
+        expect(pageButton('Home')).not.toHaveAttribute('aria-current');
+        expect(said).toHaveBeenLastCalledWith('Page 2 of 3: Book.');
+
+        fireEvent.click(pageButton('More'));
+        expect(onPage(container)).toEqual(['prices']);
+    });
+
+    it('keeps what was picked in the task on the way to another page and back', () => {
+        render(<Mockup mockup={buildMockup(FEW)} />);
+        fireEvent.click(pageButton('Book'));
+        const group = () => screen.getByRole('group', { name: taskOf('booking').label });
+        fireEvent.click(within(group()).getAllByRole('button')[1]);
+        const picked = group().querySelector('[aria-live="polite"]')!.textContent;
+        expect(picked).toContain('Sample ticket');
+
+        fireEvent.click(pageButton('Home'));
+        expect(screen.queryByRole('group', { name: taskOf('booking').label })).not.toBeInTheDocument();
+        fireEvent.click(pageButton('Book'));
+        expect(group().querySelector('[aria-live="polite"]')).toHaveTextContent(picked!);
+        expect(within(group()).getAllByRole('button')[1]).toHaveAttribute('aria-pressed', 'true');
+    });
+
+    it("follows the first screen's button to the page that holds the task", () => {
+        const { container } = render(<Mockup mockup={buildMockup(FEW)} />);
+        fireEvent.click(within(container.querySelector<HTMLElement>("[data-part='first-screen']")!).getByRole('button'));
+        expect(pageButton('Book')).toHaveAttribute('aria-current', 'page');
+        expect(screen.getByRole('group', { name: taskOf('booking').label })).toHaveFocus();
+    });
+
+    it('shows the page of a part or an extra that has just been added', () => {
+        const ACCOUNTS = IDEA_PIECES.filter(({ id }) => id === 'accounts');
+        const { container, rerender } = render(<Mockup mockup={buildMockup(FEW)} />);
+        expect(onPage(container)).toEqual(['first-screen', 'cards']);
+        rerender(<Mockup mockup={buildMockup(FEW, { pieces: ACCOUNTS })} />);
+        expect(pageButton('More')).toHaveAttribute('aria-current', 'page');
+        expect(onPage(container)).toEqual(['prices', 'account']);
+
+        // Back home, then another answer to question 3: its part is on the last page.
+        fireEvent.click(pageButton('Home'));
+        rerender(<Mockup mockup={buildMockup({ ...FEW, ask: 'where' }, { pieces: ACCOUNTS })} />);
+        expect(onPage(container)).toEqual(['map', 'account']);
+    });
+
+    it('says so on a page with nothing on it', () => {
+        render(<Mockup mockup={buildMockup({ ...FOUR, kind: 'shop', pages: 'many' })} />);
+        expect(pageButtons().map((tab) => tab.textContent)).toEqual(['Home', 'Shop', 'Details', 'Extras', 'Page 5']);
+        expect(screen.queryByText(IDEA_PAGE_WORDS.empty)).not.toBeInTheDocument();
+        fireEvent.click(pageButton('Page 5'));
+        expect(screen.getByText(IDEA_PAGE_WORDS.empty)).toBeVisible();
+    });
+
+    it('keeps the drawn tabs for the small mockup, out of a screen reader\'s way', () => {
+        const { container } = render(<Mockup mockup={buildMockup(FEW)} />);
+        const drawnTabs = container.querySelector('.idea-sketch__tabs')!;
+        expect(drawnTabs).toHaveAttribute('aria-hidden', 'true');
+        expect(drawnTabs.querySelector('button')).toBeNull();
+        expect(drawnTabs.children).toHaveLength(3);
+        fireEvent.click(pageButton('More'));
+        expect([...drawnTabs.children].map((tab) => tab.hasAttribute('data-open'))).toEqual([false, false, true]);
+    });
+});
+
+describe('Mockup: a card opens', () => {
+    it.each(['website', 'booking', 'shop'])('opens a card of %s to sample lines about it, and closes it again', (kind) => {
+        const said = vi.fn();
+        const { container } = render(<Mockup mockup={buildMockup({ ...FOUR, kind })} onSay={said} />);
+        const [first, second] = IDEA_WORDS.health.things;
+        // A website offers the same three as topics to ask about: the card is the one in the row of cards.
+        const row = container.querySelector<HTMLElement>('.idea-cards')!;
+        const card = (name: string) => within(row).getByRole('button', { name });
+        expect(card(first.name)).toHaveAttribute('aria-expanded', 'false');
+        expect(screen.queryByText(first.about)).not.toBeInTheDocument();
+
+        fireEvent.click(card(first.name));
+        expect(card(first.name)).toHaveAttribute('aria-expanded', 'true');
+        const about = document.getElementById(card(first.name).getAttribute('aria-controls')!)!;
+        expect(about).toBeVisible();
+        expect(about).toHaveTextContent(first.about);
+        expect(about).toHaveTextContent('Sample details');
+        expect(said).toHaveBeenLastCalledWith(`${first.name} is open.`);
+
+        // One at a time: another card takes its place.
+        fireEvent.click(card(second.name));
+        expect(card(first.name)).toHaveAttribute('aria-expanded', 'false');
+        expect(about).toHaveTextContent(second.about);
+
+        fireEvent.click(card(second.name));
+        expect(card(second.name)).toHaveAttribute('aria-expanded', 'false');
+        expect(about).not.toBeVisible();
+        expect(said).toHaveBeenLastCalledWith(`${second.name} is closed.`);
+    });
+
+    it('leaves the basket as it was when a card is opened', () => {
+        render(<Mockup mockup={buildMockup({ ...FOUR, kind: 'shop' })} />);
+        const group = screen.getByRole('group', { name: taskOf('shop').label });
+        fireEvent.click(within(group).getByRole('button', { name: IDEA_WORDS.health.things[0].name }));
+        expect(group.querySelector('[aria-live="polite"]')).toHaveTextContent(taskOf('shop').idle);
+    });
+
+    it('has a line about every thing on offer, each of its own', () => {
+        const lines = Object.values(IDEA_WORDS).flatMap(({ things }) => things.map(({ about }) => about));
+        for (const line of lines) expect(line.length).toBeGreaterThan(10);
+        expect(new Set(lines).size).toBe(lines.length);
+    });
+});
+
+describe('Mockup: the review moves on', () => {
+    it('shows the next sample review, round to the first, and says which one', () => {
+        const said = vi.fn();
+        const { container } = render(<Mockup mockup={buildMockup({ ...FOUR, ask: 'example' })} onSay={said} />);
+        const review = container.querySelector<HTMLElement>('.idea-review')!;
+        const next = screen.getByRole('button', { name: 'Next review' });
+        expect(review).toHaveTextContent(IDEA_REVIEWS[0]);
+
+        IDEA_REVIEWS.slice(1).forEach((words, at) => {
+            fireEvent.click(next);
+            expect(review).toHaveTextContent(words);
+            expect(review).toHaveTextContent('Sample review');
+            expect(said).toHaveBeenLastCalledWith(`Sample review ${at + 2} of ${IDEA_REVIEWS.length}.`);
+        });
+        fireEvent.click(next);
+        expect(review).toHaveTextContent(IDEA_REVIEWS[0]);
+        expect(said).toHaveBeenLastCalledWith(`Sample review 1 of ${IDEA_REVIEWS.length}.`);
     });
 });

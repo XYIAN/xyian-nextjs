@@ -57,11 +57,16 @@ const finishedAs = (kind: string) => FINISHED.replace('kind=booking', `kind=${ki
 /** The task in the mockup, and the line in it that says what the last pick did. */
 const taskGroup = (page: Page, name: string) => page.getByRole('group', { name, exact: true });
 const taskResult = (page: Page, name: string) => taskGroup(page, name).locator('[aria-live="polite"]');
-/** The first thing to press in a task: a tick box in the work queue, a button in the others. */
-const firstControl = (page: Page, { kind, task }: (typeof KINDS)[number]) =>
-    taskGroup(page, task)
-        .getByRole(kind === 'dashboard' ? 'checkbox' : 'button')
-        .first();
+/**
+ * What a task is done with: tick boxes in the work queue, buttons in the others. In a shop they are
+ * "Add" and "Remove"; a product's name is a button too, and opens its card.
+ */
+const taskControls = (page: Page, { kind, task }: Pick<(typeof KINDS)[number], 'kind' | 'task'>) =>
+    kind === 'dashboard'
+        ? taskGroup(page, task).getByRole('checkbox')
+        : taskGroup(page, task).getByRole('button', kind === 'shop' ? { name: /^(Add|Remove) / } : undefined);
+/** The first thing to press in a task. */
+const firstControl = (page: Page, kind: (typeof KINDS)[number]) => taskControls(page, kind).first();
 /** One question at a time: the groups in the panel that asks. The mockup has a group of its own, the task. */
 const asked = (page: Page) => page.locator('.idea-panel').locator('fieldset.idea-question, fieldset.idea-pieces');
 
@@ -243,8 +248,7 @@ test('each task works by touch, on controls large enough for a finger', async ({
     const page = await context.newPage();
     for (const kind of KINDS) {
         await openShowcase(page, finishedAs(kind.kind));
-        const controls = taskGroup(page, kind.task).getByRole(kind.kind === 'dashboard' ? 'checkbox' : 'button');
-        for (const control of await controls.all()) {
+        for (const control of await taskControls(page, kind).all()) {
             // A tick box is small; its label, which is what a finger lands on, is not.
             const target = kind.kind === 'dashboard' ? control.locator('xpath=ancestor::label') : control;
             const box = await target.boundingBox();
@@ -281,15 +285,15 @@ test('the sample words follow the subject, and made-up reviews and tickets are m
     await openShowcase(page, '/showcase?kind=shop&subject=food&ask=example&mood=warm');
     const sketch = page.locator('.idea-sketch');
     await expect(sketch.locator("[data-part='first-screen']")).toContainText('Fresh every morning');
-    await expect(taskGroup(page, SHOP.task).getByRole('button')).toHaveText(['Add', 'Add', 'Add']);
-    await expect(taskGroup(page, SHOP.task).getByRole('button').first()).toHaveAccessibleName('Add Sourdough loaf');
+    await expect(taskControls(page, SHOP)).toHaveText(['Add', 'Add', 'Add']);
+    await expect(firstControl(page, SHOP)).toHaveAccessibleName('Add Sourdough loaf');
     await expect(sketch.locator("[data-part='examples']")).toContainText('Sample review');
 
     await swatch(page, 2).click();
     await page.getByRole('radio', { name: /^Creative work/ }).check();
     await button(page, 'See it now').click();
     await expect(sketch.locator("[data-part='first-screen']")).toContainText('Made by hand');
-    await expect(taskGroup(page, SHOP.task).getByRole('button').first()).toHaveAccessibleName('Add Portrait session');
+    await expect(firstControl(page, SHOP)).toHaveAccessibleName('Add Portrait session');
 });
 
 test('on a phone the mockup is a small drawing while a question is open, and can be tried once it is shown whole', async ({
@@ -1222,4 +1226,283 @@ test('on a phone, while a question is open, an extra is a piece in the small moc
     await button(page, 'See it now').click();
     await expect(extraPart(page, 'helper')).toBeVisible();
     await expect(extraPart(page, 'helper').getByRole('button')).toHaveCount(3);
+});
+
+// Three parts answer a touch: the tabs switch pages, a card opens, and the review moves on.
+const FEW_PAGES = `${FINISHED}&pages=few`;
+const pageTabs = (page: Page) => page.getByRole('group', { name: 'Pages of the sketch', exact: true });
+const pageTab = (page: Page, name: string) => pageTabs(page).getByRole('button', { name, exact: true });
+/** The parts and extras that can be seen on the open page, from the top down. */
+const onPage = (page: Page) =>
+    page
+        .locator('.idea-sketch__parts > [data-part], .idea-sketch__parts > [data-extra]')
+        .evaluateAll((all) =>
+            all
+                .filter((place) => place.getClientRects().length > 0)
+                .map((place) => place.getAttribute('data-part') ?? place.getAttribute('data-extra'))
+        );
+/** A card by its name. A website offers the same three as topics to ask about, so the row of cards is named. */
+const card = (page: Page, name: string) => page.locator('.idea-sketch .idea-cards').getByRole('button', { name, exact: true });
+const review = (page: Page) => page.locator('.idea-sketch .idea-review');
+/** Everything the page asks the network for from now on. */
+const requestsFrom = async (page: Page) => {
+    // Once the page has finished loading, anything it asks for would be the mockup's doing.
+    await page.waitForLoadState('networkidle');
+    const sent: string[] = [];
+    page.on('request', (request) => sent.push(request.url()));
+    return sent;
+};
+
+// Found in a still, not by a test: with an arrow beside it, a card's name had too little room on a phone.
+for (const width of [320, 344, 360, 375, 390, 412]) {
+    test(`a card's name breaks between words, never inside one (${width}px)`, async ({ page }) => {
+        await page.setViewportSize({ width, height: 900 });
+        // Food and drink has the longest word of the sample names.
+        await openShowcase(page, FEW_PAGES.replace('subject=health', 'subject=food'));
+        await expect(card(page, 'Sourdough loaf')).toBeVisible();
+        const broken = await page.locator('.idea-sketch .idea-cards .idea-card__name').evaluateAll((names) =>
+            names.flatMap((name) => {
+                const texts = document.createTreeWalker(name, NodeFilter.SHOW_TEXT);
+                const words: string[] = [];
+                for (let text = texts.nextNode() as Text | null; text; text = texts.nextNode() as Text | null) {
+                    for (const word of text.data.matchAll(/\S+/g)) {
+                        const range = document.createRange();
+                        range.setStart(text, word.index);
+                        range.setEnd(text, word.index + word[0].length);
+                        // A word on one line is one box. Broken in the middle, it is two.
+                        if (range.getClientRects().length > 1) words.push(word[0]);
+                    }
+                }
+                return words;
+            })
+        );
+        expect(broken).toEqual([]);
+    });
+}
+
+// Found in a still as well: the arrow follows the last word, and where the name just filled the line the
+// arrow stood alone on the next one.
+for (const width of [320, 390, 1280]) {
+    test(`a card's arrow stays beside the last word of its name, inside the card (${width}px)`, async ({ page }) => {
+        await page.setViewportSize({ width, height: 900 });
+        for (const subject of ['homes', 'health', 'food', 'creative', 'other']) {
+            await openShowcase(page, FEW_PAGES.replace('subject=health', `subject=${subject}`));
+            await expect(page.locator('.idea-sketch .idea-cards .idea-card__name').first()).toBeVisible();
+            const wrong = await page.locator('.idea-sketch .idea-cards .idea-card__name').evaluateAll((names) =>
+                names.flatMap((name) => {
+                    const texts = document.createTreeWalker(name, NodeFilter.SHOW_TEXT);
+                    let last: Text | null = null;
+                    for (let text = texts.nextNode() as Text | null; text; text = texts.nextNode() as Text | null) {
+                        if (text.data.trim()) last = text;
+                    }
+                    if (!last) return [`${name.textContent}: no name`];
+                    const range = document.createRange();
+                    range.setStart(last, last.data.search(/\S+\s*$/));
+                    range.setEnd(last, last.data.length);
+                    const word = range.getBoundingClientRect();
+                    const mark = name.querySelector('.idea-card__mark')!.getBoundingClientRect();
+                    const card = name.closest('.idea-card')!.getBoundingClientRect();
+                    const middle = (mark.top + mark.bottom) / 2;
+                    return [
+                        ...(middle > word.top && middle < word.bottom ? [] : [`${name.textContent}: the arrow is on another line`]),
+                        ...(mark.right <= card.right && word.right <= card.right ? [] : [`${name.textContent}: wider than its card`]),
+                    ];
+                })
+            );
+            expect(wrong, subject).toEqual([]);
+        }
+    });
+}
+
+for (const width of [320, 390, 1280]) {
+    test(`a tab shows the parts of its page, and the task keeps its pick on the way back (${width}px)`, async ({ page }) => {
+        await page.setViewportSize({ width, height: 900 });
+        await openShowcase(page, FEW_PAGES);
+        const sent = await requestsFrom(page);
+        await expect(pageTabs(page).getByRole('button')).toHaveText(['Home', 'Book', 'More']);
+        await expect(pageTab(page, 'Home')).toHaveAttribute('aria-current', 'page');
+        expect(await onPage(page)).toEqual(['first-screen', 'cards']);
+        // The tabs start at the frame's edge, and the page around the sketch has not taken a tab's look.
+        const edge = await page.locator('.idea-sketch').boundingBox();
+        const first = await pageTab(page, 'Home').boundingBox();
+        expect(first!.x - edge!.x).toBeLessThan(24);
+        expect(
+            await page.locator('main').evaluate((main) => [getComputedStyle(main).borderTopWidth, getComputedStyle(main).cursor])
+        ).toEqual(['0px', 'auto']);
+
+        // With a pointer.
+        await pageTab(page, 'Book').click();
+        expect(await onPage(page)).toEqual(['time-picker']);
+        await expect(page.getByRole('status')).toHaveText('Page 2 of 3: Book.');
+        await firstControl(page, BOOKING).click();
+        await expect(taskResult(page, BOOKING.task)).toHaveText(BOOKING.done);
+        await pageTab(page, 'More').click();
+        expect(await onPage(page)).toEqual(['prices']);
+        await expect(taskGroup(page, BOOKING.task)).toBeHidden();
+
+        // From the keyboard, with focus that stays on the tab.
+        await pageTab(page, 'Home').focus();
+        await page.keyboard.press('Enter');
+        expect(await onPage(page)).toEqual(['first-screen', 'cards']);
+        await expect(page.getByRole('status')).toHaveText('Page 1 of 3: Home.');
+        await expect(pageTab(page, 'Home')).toBeFocused();
+        await pageTab(page, 'Book').focus();
+        await page.keyboard.press('Space');
+        await expect(pageTab(page, 'Book')).toHaveAttribute('aria-current', 'page');
+        await expect(pageTab(page, 'Book')).toBeFocused();
+
+        // The pick is as it was left.
+        await expect(taskResult(page, BOOKING.task)).toHaveText(BOOKING.done);
+        await expect(firstControl(page, BOOKING)).toHaveAttribute('aria-pressed', 'true');
+        expect(await axeViolations(page)).toEqual([]);
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+
+        // Nothing left the page, and the idea's address is as it was.
+        await expect(page).toHaveURL(FEW_PAGES);
+        expect(sent).toEqual([]);
+    });
+}
+
+test('with many pages each place has a page of its own, and a page with nothing on it says so', async ({ page }) => {
+    await openShowcase(page, `${finishedAs('shop')}&pages=many${WITH_EXTRAS}`);
+    await expect(pageTabs(page).getByRole('button')).toHaveText(['Home', 'Shop', 'Details', 'Extras', 'Page 5']);
+    const shown = [['first-screen'], ['basket'], ['prices'], ['account', 'chart', 'receipt', 'helper'], []];
+    for (const [at, name] of ['Home', 'Shop', 'Details', 'Extras', 'Page 5'].entries()) {
+        await pageTab(page, name).click();
+        expect(await onPage(page)).toEqual(shown[at]);
+        await expect(page.getByRole('status')).toHaveText(`Page ${at + 1} of 5: ${name}.`);
+    }
+    await expect(page.locator('.idea-sketch').getByText('Nothing on this page yet.')).toBeVisible();
+    expect(await axeViolations(page)).toEqual([]);
+});
+
+test('with one page, or none chosen, there is nothing to switch', async ({ page }) => {
+    await openShowcase(page, FINISHED);
+    await expect(pageTabs(page)).toHaveCount(0);
+    await openShowcase(page, `${FINISHED}&pages=one`);
+    await expect(pageTabs(page)).toHaveCount(0);
+    expect(await onPage(page)).toEqual(FINISHED_PARTS);
+});
+
+test("the first screen's button leads to the task's page, and an extra that is switched on shows its page", async ({ page }) => {
+    await openShowcase(page, FEW_PAGES);
+    await page.locator(".idea-sketch [data-part='first-screen']").getByRole('button').click();
+    await expect(pageTab(page, 'Book')).toHaveAttribute('aria-current', 'page');
+    await expect(taskGroup(page, BOOKING.task)).toBeFocused();
+
+    await pageTab(page, 'Home').click();
+    await openSwitches(page);
+    await extraGroup(page).getByRole('checkbox', { name: /^Payments/ }).check();
+    await expect(pageTab(page, 'More')).toHaveAttribute('aria-current', 'page');
+    await expect(extraPart(page, 'receipt')).toBeVisible();
+    expect(await onPage(page)).toEqual(['prices', 'receipt']);
+});
+
+for (const kind of [WEBSITE, SHOP]) {
+    test(`a card of ${kind.kind} opens to sample lines about it and closes again, by pointer and keyboard`, async ({ page }) => {
+        await openShowcase(page, finishedAs(kind.kind));
+        const sent = await requestsFrom(page);
+        const about = page.locator('.idea-sketch .idea-card-about');
+        await expect(card(page, 'First visit')).toHaveAttribute('aria-expanded', 'false');
+        await expect(about).toBeHidden();
+
+        // With a pointer.
+        await card(page, 'First visit').click();
+        await expect(card(page, 'First visit')).toHaveAttribute('aria-expanded', 'true');
+        await expect(about).toBeVisible();
+        await expect(about).toContainText('A calm first talk and a plan to start from.');
+        await expect(about.locator('.idea-sample')).toHaveText('Sample details');
+        await expect(page.getByRole('status')).toHaveText('First visit is open.');
+
+        // From the keyboard: another card takes its place, and the same key closes it.
+        await card(page, 'Sports massage').focus();
+        await page.keyboard.press('Enter');
+        await expect(card(page, 'First visit')).toHaveAttribute('aria-expanded', 'false');
+        await expect(about).toContainText('An hour for tired legs and a stiff back.');
+        await expect(card(page, 'Sports massage')).toBeFocused();
+        expect(await axeViolations(page)).toEqual([]);
+        await page.keyboard.press('Space');
+        await expect(about).toBeHidden();
+        await expect(page.getByRole('status')).toHaveText('Sports massage is closed.');
+
+        // The task beside it is as it was, and still works.
+        await expect(taskResult(page, kind.task)).toHaveText(kind.idle);
+        await firstControl(page, kind).click();
+        await expect(taskResult(page, kind.task)).toHaveText(kind.done);
+        await expect(page).toHaveURL(finishedAs(kind.kind));
+        expect(sent).toEqual([]);
+    });
+}
+
+test('the review moves to the next sample review and round to the first, by pointer and keyboard', async ({ page }) => {
+    const address = '/showcase?kind=website&subject=health&ask=example&mood=calm';
+    await openShowcase(page, address);
+    const sent = await requestsFrom(page);
+    const next = page.locator('.idea-sketch').getByRole('button', { name: 'Next review', exact: true });
+    await expect(review(page)).toContainText('Just what we needed.');
+
+    await next.click();
+    await expect(review(page)).toContainText('Quick, kind and clear.');
+    await expect(review(page).locator('.idea-sample')).toHaveText('Sample review');
+    await expect(page.getByRole('status')).toHaveText('Sample review 2 of 3.');
+
+    await next.focus();
+    await page.keyboard.press('Enter');
+    await expect(review(page)).toContainText('We would come back any day.');
+    await expect(page.getByRole('status')).toHaveText('Sample review 3 of 3.');
+    await expect(next).toBeFocused();
+    expect(await axeViolations(page)).toEqual([]);
+    await page.keyboard.press('Space');
+    await expect(review(page)).toContainText('Just what we needed.');
+    await expect(page.getByRole('status')).toHaveText('Sample review 1 of 3.');
+
+    await expect(page).toHaveURL(address);
+    expect(sent).toEqual([]);
+});
+
+test('the tabs, a card and the review work by touch, on controls large enough for a finger', async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, hasTouch: true, viewport: { width: 390, height: 844 } });
+    const page = await context.newPage();
+    await openShowcase(page, '/showcase?kind=website&subject=health&ask=example&mood=calm&pages=few');
+    const large = async (control: ReturnType<typeof card>) => {
+        const box = await control.boundingBox();
+        expect(Math.min(box!.width, box!.height)).toBeGreaterThanOrEqual(24);
+    };
+    for (const tab of await pageTabs(page).getByRole('button').all()) await large(tab);
+    for (const name of ['First visit', 'Sports massage', 'Group class']) await large(card(page, name));
+
+    await card(page, 'Group class').tap();
+    await expect(page.locator('.idea-sketch .idea-card-about')).toContainText('Small classes, with all levels welcome.');
+    await pageTab(page, 'More').tap();
+    expect(await onPage(page)).toEqual(['examples']);
+    const next = page.locator('.idea-sketch').getByRole('button', { name: 'Next review', exact: true });
+    await large(next);
+    await next.tap();
+    await expect(review(page)).toContainText('Quick, kind and clear.');
+    // Back home, the card is as it was left.
+    await pageTab(page, 'Home').tap();
+    await expect(card(page, 'Group class')).toHaveAttribute('aria-expanded', 'true');
+    await context.close();
+});
+
+test('on a phone, while a question is open, the small mockup has no tab, card or review to press', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await openShowcase(page, '/showcase?kind=website&subject=health&ask=example&mood=calm&pages=few');
+    await pageTab(page, 'More').click();
+    expect(await onPage(page)).toEqual(['examples']);
+
+    await swatch(page, 2).click();
+    const sketch = page.locator('.idea-sketch');
+    // Small and pinned: the whole site as drawings, whichever page was open, and a drawn tab for each page.
+    await expect(sketch.locator('.idea-drawing').filter({ visible: true })).toHaveCount(4);
+    await expect(sketch.locator('.idea-sketch__tabs > *').filter({ visible: true })).toHaveCount(3);
+    await expect(pageTabs(page)).toBeHidden();
+    await expect(sketch.locator('button, a[href], input, [tabindex]').filter({ visible: true })).toHaveCount(0);
+    await expect(sketch.locator('.idea-live').filter({ visible: true })).toHaveCount(0);
+    expect(await axeViolations(page)).toEqual([]);
+
+    // Shown whole again, it is on the page it was left on.
+    await button(page, 'See it now').click();
+    await expect(pageTab(page, 'More')).toHaveAttribute('aria-current', 'page');
+    expect(await onPage(page)).toEqual(['examples']);
 });

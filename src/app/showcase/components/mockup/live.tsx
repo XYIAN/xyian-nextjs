@@ -1,6 +1,8 @@
-import { useId, type ReactNode } from 'react';
+import { useId, useState, type ReactNode } from 'react';
+import { IDEA_REVIEWS } from '@/constants/ideaPages';
 import type { IdeaTask } from '@/constants/ideaTasks';
 import { IDEA_PART_WORDS, IDEA_TIMELINE, type IdeaThing } from '@/constants/ideaWords';
+import { cardSaid, nextReview, reviewSaid } from '@/lib/ideaPages';
 import { taskOptions, taskResult } from '@/lib/ideaTask';
 import { SubjectPicture } from './FirstScreen';
 import { MapPicture } from './PlaceMap';
@@ -19,18 +21,65 @@ export const Title = ({ children, sample }: { children: ReactNode; sample?: stri
     </p>
 );
 
-/** The three things on offer, side by side. `action` adds a control to each card. */
-const Things = ({ things, action }: { things: IdeaThing[]; action?: (thing: IdeaThing, at: number) => ReactNode }) => (
-    <ul className='idea-cards'>
-        {things.map((thing, at) => (
-            <li key={thing.name} className='idea-card'>
-                <span className='idea-card__name'>{thing.name}</span>
-                <span>{price(thing.price)}</span>
-                {action?.(thing, at)}
-            </li>
-        ))}
-    </ul>
-);
+interface ThingsProps {
+    things: IdeaThing[];
+    onSay: (said: string) => void;
+    /** Adds a control to each card. */
+    action?: (thing: IdeaThing, at: number) => ReactNode;
+}
+
+/**
+ * The three things on offer, side by side. A card's name is a button: it opens the card to a sample
+ * line about the thing, under the row, and closes it again. One card is open at a time. Which one
+ * lives here, in the page's memory.
+ */
+/** Where the last word of a name starts. That word and the arrow are kept on one line. */
+const lastWord = (name: string) => name.lastIndexOf(' ') + 1;
+
+const Things = ({ things, onSay, action }: ThingsProps) => {
+    const [open, setOpen] = useState<number>();
+    const about = useId();
+    const shown = open === undefined ? undefined : things[open];
+    return (
+        <>
+            <ul className='idea-cards'>
+                {things.map((thing, at) => (
+                    <li key={thing.name} className='idea-card'>
+                        <button
+                            type='button'
+                            className='idea-card__name'
+                            aria-expanded={open === at}
+                            aria-controls={about}
+                            onClick={() => {
+                                setOpen(open === at ? undefined : at);
+                                onSay(cardSaid(thing.name, open !== at));
+                            }}
+                        >
+                            {thing.name.slice(0, lastWord(thing.name))}
+                            <span className='idea-card__last'>
+                                {thing.name.slice(lastWord(thing.name))}
+                                <svg className='idea-card__mark' viewBox='0 0 10 10' aria-hidden='true' focusable='false'>
+                                    <path d='M2 3.5l3 3 3-3' />
+                                </svg>
+                            </span>
+                        </button>
+                        <span>{price(thing.price)}</span>
+                        {action?.(thing, at)}
+                    </li>
+                ))}
+            </ul>
+            <div className='idea-card-about' id={about} hidden={!shown}>
+                {shown && (
+                    <>
+                        <Title sample={IDEA_PART_WORDS.sampleDetails}>{shown.name}</Title>
+                        <p>{shown.about}</p>
+                        <p className='idea-note'>{IDEA_PART_WORDS.cardNote}</p>
+                    </>
+                )}
+            </div>
+        </>
+    );
+};
 
 /** A task's controls, named as a group, and a line that says what the last pick did. */
 const Task = ({ task, result, children }: { task: IdeaTask; result: string; children: ReactNode }) => {
@@ -64,10 +113,10 @@ export const FirstScreenLive = ({ mockup, words, kindWords, task, onStart }: Par
     </div>
 );
 
-export const CardsLive = ({ words, kindWords }: PartProps) => (
+export const CardsLive = ({ words, kindWords, onSay }: PartProps) => (
     <>
         <Title sample={IDEA_PART_WORDS.samplePrices}>{kindWords?.cards}</Title>
-        <Things things={words.things} />
+        <Things things={words.things} onSay={onSay} />
     </>
 );
 
@@ -95,13 +144,14 @@ export const OptionsLive = ({ words, kindWords, task, picked, onPick }: PartProp
     ) : null;
 
 /** The products, each with a button that adds it to the basket or takes it out again. */
-export const BasketLive = ({ words, kindWords, task, picked, onPick }: PartProps) =>
+export const BasketLive = ({ words, kindWords, task, picked, onPick, onSay }: PartProps) =>
     task ? (
         <>
             <Title sample={IDEA_PART_WORDS.samplePrices}>{kindWords?.main}</Title>
             <Task task={task} result={taskResult(task, words, picked)}>
                 <Things
                     things={words.things}
+                    onSay={onSay}
                     action={({ name }, at) => {
                         const verb = picked.includes(at) ? 'Remove' : 'Add';
                         return (
@@ -179,24 +229,41 @@ export const MapLive = () => (
     </>
 );
 
-export const ExamplesLive = ({ words }: PartProps) => (
-    <>
-        <Title>{IDEA_PART_WORDS.examples}</Title>
-        <ul className='idea-examples'>
-            {words.things.map(({ name }) => (
-                <li key={name}>
-                    <svg className='idea-picture' viewBox='0 0 23 16' aria-hidden='true' focusable='false'>
-                        <rect className='ink-soft' width='23' height='16' rx='3' />
-                        <path className='ink-accent' d='M3 13.5l5-7 4 4 3-2.5 4.5 5.5z' />
-                        <circle className='ink-bright' cx='17' cy='4.5' r='2' />
-                    </svg>
-                    {name}
-                </li>
-            ))}
-        </ul>
-        <p className='idea-review'>
-            &ldquo;{IDEA_PART_WORDS.review}&rdquo;
-            <span className='idea-sample'>{IDEA_PART_WORDS.sampleReview}</span>
-        </p>
-    </>
-);
+export const ExamplesLive = ({ words, onSay }: PartProps) => {
+    // Which sample review is shown. It lives here, in the page's memory.
+    const [review, setReview] = useState(0);
+    return (
+        <>
+            <Title>{IDEA_PART_WORDS.examples}</Title>
+            <ul className='idea-examples'>
+                {words.things.map(({ name }) => (
+                    <li key={name}>
+                        <svg className='idea-picture' viewBox='0 0 23 16' aria-hidden='true' focusable='false'>
+                            <rect className='ink-soft' width='23' height='16' rx='3' />
+                            <path className='ink-accent' d='M3 13.5l5-7 4 4 3-2.5 4.5 5.5z' />
+                            <circle className='ink-bright' cx='17' cy='4.5' r='2' />
+                        </svg>
+                        {name}
+                    </li>
+                ))}
+            </ul>
+            <div className='idea-review'>
+                <p>
+                    &ldquo;{IDEA_REVIEWS[review]}&rdquo;
+                    <span className='idea-sample'>{IDEA_PART_WORDS.sampleReview}</span>
+                </p>
+                <button
+                    type='button'
+                    className='idea-option'
+                    onClick={() => {
+                        const next = nextReview(review, IDEA_REVIEWS.length);
+                        setReview(next);
+                        onSay(reviewSaid(next, IDEA_REVIEWS.length));
+                    }}
+                >
+                    {IDEA_PART_WORDS.nextReview}
+                </button>
+            </div>
+        </>
+    );
+};

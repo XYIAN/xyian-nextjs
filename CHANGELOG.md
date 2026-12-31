@@ -20,6 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 -   Showcase prototype: each kind of project now has parts of its own, with sample words that follow the subject, and one small task that works: pick a topic, pick a time, add to the basket or tick a task. A pick can be undone and never leaves the page. The frame is labelled "Interactive sketch" and made-up prices, tickets and reviews are marked as samples.
 -   Showcase prototype: once the questions are done, a visitor can type a business name, which shows in the mockup and is kept nowhere, and choose one of four colour moods. A mood is now two colours, an ink and a window colour, and changes nothing else.
 -   Showcase prototype: once the questions are done, a visitor can switch sections of the mockup off and on, and add four extras: a sample account, a sample chart, a sample receipt and AI help as a scripted demo with three prepared questions. A kind's main part cannot be switched off, every extra is marked as a sample, and none has anything to type into. Sections that are off travel in the link as `without=`.
+-   Showcase prototype: three more parts of the mockup answer a touch. With more than one page chosen, the tabs switch pages and keep what was picked on the way back; a service or product card opens to a few sample lines; and the review moves to the next sample review. Each is said in the page's status line, and nothing leaves the page.
 
 ## [6.7.0] - 2026-12-23
 
