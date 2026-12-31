@@ -1,8 +1,9 @@
+import 'server-only';
 import type { Run } from './db';
 import { openNeon } from './engine';
 import type { Setting } from './http';
 
-let opened: { url: string; run: Run } | undefined;
+let opened: { url: string; within: (budget: AbortSignal) => Run } | undefined;
 
 /**
  * What the addresses run with on the site. Whether they are there at all is worked out from the two
@@ -12,6 +13,6 @@ let opened: { url: string; run: Run } | undefined;
 export const LIVE: Setting = {
     on: process.env.PORTAL_ADDRESSES === 'on',
     env: process.env,
-    open: (url) => (opened?.url === url ? opened : (opened = { url, run: openNeon(url) })).run,
+    open: (url, budget) => (opened?.url === url ? opened : (opened = { url, within: openNeon(url) })).within(budget),
     now: () => new Date(),
 };

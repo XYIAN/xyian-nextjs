@@ -1,3 +1,4 @@
+import 'server-only';
 import { SITE } from '@/constants/site';
 import { DbProblem, type Run } from './db';
 import { portalKeys, type PortalKeys } from './settings';
@@ -19,8 +20,11 @@ export interface Setting {
     on: boolean;
     /** The server's settings. */
     env: Record<string, string | undefined>;
-    /** Opens the database. Called at most once a request, and only for somebody past the tag. */
-    open: (url: string) => Run;
+    /**
+     * Opens the database. Called at most once a request, and only for somebody past the tag. Every
+     * statement of the request stops when `budget` does.
+     */
+    open: (url: string, budget: AbortSignal) => Run;
     now: () => Date;
     /** A company's answers in a day, where a test wants fewer. */
     daily?: number;
@@ -28,6 +32,11 @@ export interface Setting {
 
 /** The longest body an address reads, in bytes. The longest answer is 4,000 characters. */
 const BODY_MOST = 40_000;
+/**
+ * How long all the statements of one request may take together, in milliseconds. A database that was
+ * asleep wakes well within it, and the function still has time to answer.
+ */
+export const REQUEST_BUDGET = 8_000;
 
 const LIVE_HOST = new URL(SITE.url).host;
 /** This machine and nothing that only looks like it. */
@@ -91,15 +100,18 @@ const past = (request: Request, setting: Setting, changes: boolean): Past => {
     }
 
     const { name, ends } = cookieOf(local);
-    const cookie = (request.headers.get('cookie') ?? '')
+    // Plain spaces and tabs only are taken off a name: a browser holds a name padded with any other
+    // space to none of the `__Host-` rules, so any subdomain could set one. And two cookies of the
+    // name are no cookie: which of them a browser sends first is not ours to rely on.
+    const sent = (request.headers.get('cookie') ?? '')
         .split(';')
-        .map((part) => part.trim())
-        .find((part) => part.startsWith(`${name}=`))
-        ?.slice(name.length + 1);
+        .map((part) => part.replace(/^[ \t]+|[ \t]+$/g, ''))
+        .filter((part) => part.startsWith(`${name}=`));
+    const cookie = sent.length === 1 ? sent[0].slice(name.length + 1) : '';
     let opened: Run | undefined;
     return {
         keys,
-        run: (text, values) => (opened ??= setting.open(keys.url))(text, values),
+        run: (text, values) => (opened ??= setting.open(keys.url, AbortSignal.timeout(REQUEST_BUDGET)))(text, values),
         now: setting.now(),
         cookie: cookie || undefined,
         setCookie: (value, until) => `${name}=${value}; Path=/; Expires=${until.toUTCString()}; ${ends}`,
@@ -135,15 +147,30 @@ const bodyOf = async (request: Request, allowed: string[]): Promise<Record<strin
     return body as Record<string, unknown>;
 };
 
-/** Who is asking, by the cookie and nothing else, and the cookie to send back when one is due. */
-const asker = async ({ keys, run, now, cookie, setCookie }: Past): Promise<{ who: Who; cookie?: string } | undefined> => {
-    if (!cookie) return undefined;
+/**
+ * Who is asking, by the cookie and nothing else, and the cookie to send back: a longer-lived one when
+ * it is due, and for nobody the one that takes a dead cookie away. While there are no tables, nothing
+ * is taken away: the owner's first cookie is from before them, and it is what opens their setup.
+ */
+const asker = async ({ keys, run, now, cookie, setCookie, clearCookie }: Past): Promise<{ who?: Who; cookie?: string }> => {
+    if (!cookie) return {};
     const found = await whoAsks(run, keys, cookie, now);
-    return found && { who: found.who, cookie: found.renewed && setCookie(found.renewed.value, found.renewed.until) };
+    if (found === 'no tables') return {};
+    if (!found) return { cookie: clearCookie };
+    return { who: found.who, cookie: found.renewed && setCookie(found.renewed.value, found.renewed.until) };
 };
 
 /** Somebody who is signed in, or a 401 that also takes away a cookie that no longer counts. */
-const signedIn = async (through: Past) => (await asker(through)) ?? stop(401, 'signed out', through.cookie && through.clearCookie);
+const signedIn = async (through: Past): Promise<{ who: Who; cookie?: string }> => {
+    const { who, cookie } = await asker(through);
+    return who ? { who, cookie } : stop(401, 'signed out', cookie);
+};
+
+/** The reply to a statement the database refused, and its code in the log: nothing of its words. */
+const unavailable = (problem: DbProblem, cookie?: string): Response => {
+    console.error(`portal: the database refused a statement (${problem.code ?? 'no code'})`);
+    return reply(503, { error: 'unavailable' }, cookie);
+};
 
 /** Runs an address, and makes sure that nothing from inside gets out when it fails. */
 const answered = async (work: () => Promise<Response>): Promise<Response> => {
@@ -151,10 +178,7 @@ const answered = async (work: () => Promise<Response>): Promise<Response> => {
         return await work();
     } catch (problem) {
         if (problem instanceof Stop) return problem.reply;
-        if (problem instanceof DbProblem) {
-            console.error(`portal: the database refused a statement (${problem.code ?? 'no code'})`);
-            return reply(503, { error: 'unavailable' });
-        }
+        if (problem instanceof DbProblem) return unavailable(problem);
         const kind = problem instanceof Error && /^[A-Za-z]{1,40}$/.test(problem.name) ? problem.name : 'unknown';
         console.error(`portal: an address failed (${kind})`);
         return reply(500, { error: 'failed' });
@@ -165,11 +189,10 @@ const answered = async (work: () => Promise<Response>): Promise<Response> => {
 export const sessionGet = (request: Request, setting: Setting): Promise<Response> =>
     answered(async () => {
         const through = past(request, setting, false);
-        const found = await asker(through);
-        if (!found) return reply(200, { signedIn: null }, through.cookie && through.clearCookie);
-        const { who } = found;
+        const { who, cookie } = await asker(through);
+        if (!who) return reply(200, { signedIn: null }, cookie);
         const signedIn = who.role === 'owner' ? { role: who.role } : { role: who.role, name: who.name, company: who.companyName, admin: who.admin };
-        return reply(200, { signedIn }, found.cookie);
+        return reply(200, { signedIn }, cookie);
     });
 
 /** Trades a code for a session. Whatever is wrong with the code, the reply is the same. */
@@ -183,12 +206,22 @@ export const sessionPost = (request: Request, setting: Setting): Promise<Respons
         return reply(200, { ok: true }, through.setCookie(session.cookie, session.until));
     });
 
-/** Signs out: the session's row is removed and the cookie taken away. */
+/**
+ * Signs out: the session's row is removed and the cookie taken away. The cookie goes even when the
+ * database cannot be reached, and the reply still says so: a page's scripts cannot take it away, and on
+ * a shared computer the session would otherwise work again once the database is back. Its row then
+ * lasts until it runs out.
+ */
 export const sessionDelete = (request: Request, setting: Setting): Promise<Response> =>
     answered(async () => {
         const through = past(request, setting, true);
         const read = through.cookie && readSession(through.keys.tagKey, through.cookie, through.now);
-        if (read) await signOut(through.run, read);
+        try {
+            if (read) await signOut(through.run, read);
+        } catch (problem) {
+            if (problem instanceof DbProblem) return unavailable(problem, through.clearCookie);
+            throw problem;
+        }
         return reply(200, { ok: true }, through.clearCookie);
     });
 

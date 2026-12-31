@@ -14,7 +14,7 @@ failed=0
 
 serve() { # serve <mode> <settings...>
     mode="$1"; shift
-    env -u NEXT_PUBLIC_PORTAL -u NEXT_PUBLIC_PORTAL_SIGN_IN -u PORTAL_DATABASE_URL -u PORTAL_OWNER_KEY -u PORTAL_HOST "$@" npx next start -p "$PORT" > /dev/null 2>&1 &
+    env -u NEXT_PUBLIC_PORTAL -u NEXT_PUBLIC_PORTAL_SIGN_IN -u PORTAL_ADDRESSES -u PORTAL_DATABASE_URL -u PORTAL_OWNER_KEY -u PORTAL_HOST "$@" npx next start -p "$PORT" > /dev/null 2>&1 &
     server=$!
     tries=0
     until curl -s -o /dev/null "http://localhost:$PORT/api/portal/session"; do
@@ -24,10 +24,17 @@ serve() { # serve <mode> <settings...>
     kill "$server" 2> /dev/null; wait "$server" 2> /dev/null
 }
 
+# Words that only the server's code holds: its tags and settings, its tables, its cookie, the driver's header.
+SERVER_WORDS='portal-code-v1|portal-session-v1|tags-v1|PORTAL_DATABASE_URL|PORTAL_OWNER_KEY|portal_session|portal_company|__Host-xyian-portal|Neon-Connection-String'
+
 browser_scripts() { # nothing of the server's code may be in a script a browser loads
-    # Three words that only the server's code holds. They are in the build, or this check could not fail.
-    grep -rlE 'portal-code-v1|portal-session-v1|tags-v1' .next/server > /dev/null || { echo "the server's code is not in this build at all: the check below proves nothing"; failed=1; }
-    if grep -rlE 'portal-code-v1|portal-session-v1|tags-v1|PORTAL_DATABASE_URL|PORTAL_OWNER_KEY' .next/static; then
+    # They are in the server's part of the build, or this check could not fail. Each kind is looked for apart.
+    for word in portal-code-v1 portal_session __Host-xyian-portal Neon-Connection-String; do
+        grep -rlF -e "$word" .next/server > /dev/null || { echo "\"$word\" is not in this build's server code: the check below proves less than it says"; failed=1; }
+    done
+    # And there are browser scripts to look through: a missing folder must not read as "nothing found".
+    [ -n "$(find .next/static -name '*.js' 2> /dev/null | head -1)" ] || { echo "this build has no browser scripts to look through"; failed=1; return; }
+    if grep -rlE -e "$SERVER_WORDS" .next/static; then
         echo "the server's code is in a script a browser loads (files above)"; failed=1
     else
         echo "browser scripts: nothing of the server's code"
@@ -36,12 +43,12 @@ browser_scripts() { # nothing of the server's code may be in a script a browser 
 
 LOG="$(mktemp)"
 echo "== 1. a build without the switches"
-env -u NEXT_PUBLIC_PORTAL -u NEXT_PUBLIC_PORTAL_SIGN_IN npx next build > "$LOG" 2>&1 || { echo "the build failed"; tail -40 "$LOG"; exit 1; }
-serve absent NEXT_PUBLIC_PORTAL=on NEXT_PUBLIC_PORTAL_SIGN_IN=codes PORTAL_HOST="localhost:$PORT" PORTAL_DATABASE_URL="$ADDRESS" PORTAL_OWNER_KEY="$KEY"
+env -u NEXT_PUBLIC_PORTAL -u NEXT_PUBLIC_PORTAL_SIGN_IN -u PORTAL_ADDRESSES npx next build > "$LOG" 2>&1 || { echo "the build failed"; tail -40 "$LOG"; exit 1; }
+serve absent NEXT_PUBLIC_PORTAL=on NEXT_PUBLIC_PORTAL_SIGN_IN=codes PORTAL_ADDRESSES=on PORTAL_HOST="localhost:$PORT" PORTAL_DATABASE_URL="$ADDRESS" PORTAL_OWNER_KEY="$KEY"
 browser_scripts
 
 echo "== 2. a build with the switches, run without the server's settings"
-env NEXT_PUBLIC_PORTAL=on NEXT_PUBLIC_PORTAL_SIGN_IN=codes npx next build > "$LOG" 2>&1 || { echo "the build failed"; tail -40 "$LOG"; exit 1; }
+env -u PORTAL_ADDRESSES NEXT_PUBLIC_PORTAL=on NEXT_PUBLIC_PORTAL_SIGN_IN=codes npx next build > "$LOG" 2>&1 || { echo "the build failed"; tail -40 "$LOG"; exit 1; }
 serve unset PORTAL_HOST="localhost:$PORT"
 
 echo "== 3. the same build with made-up settings"

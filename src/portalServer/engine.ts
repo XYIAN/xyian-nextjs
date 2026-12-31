@@ -1,8 +1,6 @@
+import 'server-only';
 import { neon } from '@neondatabase/serverless';
 import type { Row, Run } from './db';
-
-/** How long one statement may take, in milliseconds. A database that was asleep wakes well within it. */
-const WAIT = 8_000;
 
 /**
  * The real database: Neon, asked over HTTPS. Opening it sends nothing; each statement is one request
@@ -10,8 +8,14 @@ const WAIT = 8_000;
  *
  * Values go as they are given, and the SQL module gives text or nothing. What comes back is whatever
  * the driver makes of each column; the SQL module asks for text and whole numbers only.
+ *
+ * Every statement of one request stops at that request's `budget`, so that the function can still
+ * answer. Stopping ends the wait, not always the statement: see "A reply that never came" in
+ * docs/client-portal-server.md.
  */
-export const openNeon = (url: string): Run => {
+export const openNeon = (url: string): ((budget: AbortSignal) => Run) => {
     const sql = neon(url);
-    return async (text, values = []) => (await sql.query(text, values, { fetchOptions: { signal: AbortSignal.timeout(WAIT) } })) as Row[];
+    return (budget) =>
+        async (text, values = []) =>
+            (await sql.query(text, values, { fetchOptions: { signal: budget } })) as Row[];
 };

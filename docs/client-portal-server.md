@@ -353,12 +353,27 @@ In this order, and the same for all of them. Nothing before the last step opens 
    pages (its `Origin` is the site's, and a browser that says where a request came from says "same
    origin"), or it gets 403. A body must be JSON, no longer than 40,000 bytes, and an object.
 5. **Who is asking?** By the cookie and nothing else. Its tag and its day are checked before the
-   database is asked anything.
+   database is asked anything. Two cookies of the portal's name are no cookie, and a name padded with
+   anything but a plain space or tab is another name: a browser holds such a name to none of the rules
+   that keep a subdomain from setting the portal's cookie.
 
 - **Every reply says `Cache-Control: no-store`** and is JSON.
 - **A reply never says why something failed inside.** A statement the database refused is logged by its
   five-character code and answered with 503; anything else unexpected is logged by its kind and answered
   with 500.
+- **One time for a whole request.** All the statements of one request share 8 seconds, so that the
+  function can still answer. See "A reply that never came" below.
+- **A cookie that no longer counts is taken away,** by whichever address finds it so. Two exceptions.
+  While the database has no tables, no cookie is taken away: the owner's first cookie is from before
+  them, and it is what opens their setup. And signing out takes the cookie away even when the database
+  cannot be reached; the reply is still 503, because the session's row is then still there until it
+  runs out.
+- **Next answers two things itself, before any of this:** `OPTIONS` (204 and the list of methods) and a
+  method an address does not have (405). None of the portal's code runs for them, on any host and in any
+  build.
+- **In a build, no browser script can reach this code.** Every file of it begins with `server-only`,
+  which makes Next refuse the build. The lint rule says the same earlier and in plainer words, and the
+  real-build check looks through the browser's scripts for the server's words.
 - **For runs on the developer's own machine and in the tests,** one more setting, `PORTAL_HOST`, names the
   host to serve in place of `xyian.com`. It is accepted only when it names this machine (`localhost` or
   `127.0.0.1`, with a port), so it can never open an older deploy's address. On such a host the cookie
@@ -373,6 +388,27 @@ In this order, and the same for all of them. Nothing before the last step opens 
 | `DELETE session` | 200. The session's row is removed and the cookie taken away |
 | `GET mine` | 200 with the company's projects, forms and newest answers. 401 for nobody, 403 for the owner |
 | `POST answers` with `{ "form", "question", "seen", "value" }` | 200 with the new version. 401 for nobody. 404: no such form for this person. 409: somebody changed the answer since `seen`. 422 with the reason in words: the answer does not fit the question. 429: the company's day is full |
+
+#### A reply that never came
+
+Stopping a statement at the request's time ends the wait, not always the statement. Two things follow,
+and the pages in the next pull request are written for both:
+
+- **A code can be spent without its session arriving.** The first try answers 503 and the second 401.
+  The sign-in page then says to ask for a new code, not only that this one failed.
+- **An answer can be kept without its reply arriving.** The next try answers 409, "somebody changed
+  it", and the page shows what is kept.
+
+A page also waits for its own earlier requests to end before it signs somebody in: a late reply that
+takes a dead cookie away would otherwise take the new one.
+
+#### Accepted, and why
+
+- **A used code and a made-up one can be told apart by time,** and with the database down by 503 against
+  401. Both tell something only to somebody who already holds a real code.
+- **A link on another site that opens `session` in a tab** carries the cookie, as any link to this site
+  does. It can renew the cookie and note that the person was seen. It cannot go past the session's
+  end, sign anybody in or out, or read the reply.
 
 The owner's key is not taken at `session` yet. It comes with the owner's pages in slice 3, so that no
 address accepts it before there is a page that needs it.
