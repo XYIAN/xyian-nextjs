@@ -116,7 +116,8 @@ jobs:
   store-e2e:
     name: Store E2E (test provider)
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    # The suite has grown to 13 minutes on a runner. At 15 the job was cut off before it could say pass or fail.
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
