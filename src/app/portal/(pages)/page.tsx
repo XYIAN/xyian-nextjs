@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { PORTAL_INTAKE } from '@/constants/portalIntake';
 import { portalMetadata } from '@/lib/portal';
-import Intake from './components/Intake';
+import Intake from '../components/Intake';
 
 export const metadata: Metadata = portalMetadata({ title: 'Your questions', path: '/portal' });
 

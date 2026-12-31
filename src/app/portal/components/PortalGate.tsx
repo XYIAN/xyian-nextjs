@@ -1,0 +1,63 @@
+'use client';
+
+import { useRouter } from 'next/navigation';
+import { useEffect, useRef, useState } from 'react';
+import { SIGN_IN_WORDS } from '@/constants/portalSignIn';
+import { openStandInAuth, type OpenAuth, type PortalAuth, type PortalClient } from '@/lib/portalAuth';
+
+/**
+ * Asks who is signed in before it shows a portal page, and sends everybody else to sign-in.
+ *
+ * This runs in the browser, so it is a courtesy and not a lock: with the stand-in there is nothing to
+ * protect, and a store on a server must ask again for every request.
+ */
+const PortalGate = ({ open = openStandInAuth, children }: { open?: OpenAuth; children: React.ReactNode }) => {
+    const router = useRouter();
+    // The sign-in a page opens with is the one it keeps.
+    const opener = useRef(open);
+    const auth = useRef<PortalAuth | null>(null);
+    const [client, setClient] = useState<PortalClient | null>(null);
+
+    useEffect(() => {
+        let wanted = true;
+        Promise.resolve()
+            .then(() => (auth.current = opener.current()).client())
+            // A sign-in that cannot be asked has nobody signed in.
+            .catch(() => null)
+            .then((found) => {
+                if (!wanted) return;
+                if (found) setClient(found);
+                else router.replace('/portal/sign-in');
+            });
+        return () => {
+            wanted = false;
+        };
+    }, [router]);
+
+    const signOut = async () => {
+        await auth.current?.signOut();
+        setClient(null);
+        router.replace('/portal/sign-in');
+    };
+
+    if (!client) {
+        return (
+            <p role='status' className='portal-status'>
+                {SIGN_IN_WORDS.checking}
+            </p>
+        );
+    }
+    return (
+        <>
+            {children}
+            <p className='portal-who'>
+                {SIGN_IN_WORDS.who(client.name)}
+                <button type='button' onClick={signOut}>
+                    {SIGN_IN_WORDS.signOut}
+                </button>
+            </p>
+        </>
+    );
+};
+
+export default PortalGate;

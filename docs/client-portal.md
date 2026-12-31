@@ -234,6 +234,43 @@ Each slice is one pull request, with tests written first.
 
 To see it: `NEXT_PUBLIC_PORTAL=on npm run dev`, then open `/portal`.
 
+### Sign-in, off or on
+
+Sign-in is chosen by one setting, read when the site is built, so that the owner can decide later
+whether the portal asks for it.
+
+| `NEXT_PUBLIC_PORTAL_SIGN_IN` | The portal | `/portal/sign-in` | `/login`, with the portal on |
+|---|---|---|---|
+| Not set, or `off` | Opens without sign-in | Leads to the portal | The page it always was |
+| `standin` | Asks who is signed in, and sends everyone else to sign-in | An invitation and a password, with a line that says it is a demo | Leads to `/portal/sign-in` |
+| Anything else | "The portal is not available right now." It never opens without sign-in by mistake | The same line | Leads to `/portal/sign-in` |
+
+The stand-in has one made-up client, sends no mail and **keeps nobody out**: it runs in the browser, so
+whoever has the browser has the portal. It shows the steps a client would take: follow the invitation,
+choose a password of 8 characters or more, sign in with the address and that password, sign out. Five
+wrong tries lock sign-in for 10 minutes, and a wrong address reads the same as a wrong password. A real
+sign-in takes its place behind `PortalAuth` later, and the pages do not change.
+
+The form is a page of the portal, so that a build without the portal carries none of it. With the portal
+off, as in production today, nothing changes: `/login` is the page it was, script for script, and
+`/portal/sign-in` answers 404 like every portal page.
+
+To see it: `NEXT_PUBLIC_PORTAL=on NEXT_PUBLIC_PORTAL_SIGN_IN=standin npm run dev`, then open `/portal/sign-in`.
+
+| File | Holds |
+|---|---|
+| `src/lib/portalAuth.ts` | The sign-in interface, the setting and the stand-in |
+| `src/constants/portalSignIn.ts` | What sign-in says, and the made-up client |
+| `src/test/portalAuth.contract.ts` | The tests every sign-in must pass |
+| `src/app/portal/sign-in/page.tsx`, `components/PortalSignIn.tsx` | The sign-in page and its form |
+| `src/app/portal/(pages)/` | The pages a client works in, behind `components/PortalGate.tsx`, which asks who is signed in |
+| `src/app/portal/components/PortalFrame.tsx`, `PortalPages.tsx` | What is around the whole portal, and around its pages |
+| `src/app/login/page.tsx` | Leads to the portal's sign-in when the portal asks for one |
+| `e2e/store/portal-sign-in.spec.ts`, `e2e/store/portal.ts` | The browser tests, and what they share with the portal's own |
+
+The browser tests follow the build: `npm run test:e2e:store` builds with the stand-in and takes every
+portal test through sign-in, and `npm run test:e2e:portal-open` builds with sign-in off.
+
 ## What only the owner can do
 
 - Say yes to a backend, if one is ever wanted, and to each setting that is switched on at the host. No
