@@ -92,6 +92,24 @@ jobs:
           PORTAL_TEST_POSTGRES_URL: postgresql://postgres:only-inside-this-job@localhost:5432/portal_test
           PORTAL_TEST_POSTGRES_NEEDED: 'yes'
 
+  portal-addresses:
+    name: Portal addresses in a real build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # Builds the site without the portal's switches and with them, starts each, and asks the
+    # addresses under /api/portal as far as a stranger gets: not there without the switches whatever
+    # is set at run time, "unavailable" without the server's settings, and the first checks with
+    # made-up ones. It also looks through the scripts a browser loads for the server's code.
+    # No database, no account, no secret: the address in the script is made up.
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run check:portal-addresses
+
   e2e:
     name: E2E smoke + accessibility (Playwright)
     needs: verify
