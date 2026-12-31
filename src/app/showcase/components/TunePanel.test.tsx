@@ -150,5 +150,16 @@ describe('TunePanel', () => {
     it('shows no group of sections when there is none to switch', () => {
         render(<TunePanel name='' onName={() => {}} onMood={() => {}} {...NO_SWITCHES} />);
         expect(screen.queryByRole('group', { name: IDEA_TUNE_WORDS.sections })).toBeNull();
+        expect(screen.queryByText(IDEA_TUNE_WORDS.more)).toBeNull();
+    });
+
+    it('keeps the switches folded away under one line until it is opened', () => {
+        const { container } = render(<Held />);
+        const fold = container.querySelector('details')!;
+        expect(fold).not.toHaveAttribute('open');
+        expect(fold.querySelector('summary')).toHaveTextContent(IDEA_TUNE_WORDS.more);
+        // Both groups are inside it, and the name and the mood are not.
+        expect(fold.querySelectorAll('fieldset')).toHaveLength(2);
+        expect(fold.querySelector('input[type="text"], input[type="radio"]')).toBeNull();
     });
 });

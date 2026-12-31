@@ -40,6 +40,50 @@ const TunePanel = ({ name, onName, mood, onMood, sections, kept, onSection, extr
     // button, so `:focus-visible` alone would leave the mood in use without an outline there.
     const [byKeyboard, setByKeyboard] = useState(false);
 
+    const switches = (
+        <>
+            {sections.length > 0 && (
+                <fieldset className='idea-switches' aria-describedby={kept ? `${id}-kept` : undefined}>
+                    <legend>{IDEA_TUNE_WORDS.sections}</legend>
+                    <div className='idea-switches__row'>
+                        {sections.map(({ part, on }) => (
+                            <label key={part.id} className='idea-switch'>
+                                <input
+                                    type='checkbox'
+                                    checked={on}
+                                    onChange={() => onSection(part.id)}
+                                    onFocus={revealOnKeyboardFocus}
+                                />
+                                <span>{part.label}</span>
+                            </label>
+                        ))}
+                    </div>
+                    {kept && <p id={`${id}-kept`}>{kept}</p>}
+                </fieldset>
+            )}
+
+            {extras.length > 0 && (
+                <fieldset className='idea-switches' aria-describedby={`${id}-extras`}>
+                    <legend>{IDEA_TUNE_WORDS.extras}</legend>
+                    <div className='idea-switches__row'>
+                        {extras.map(({ extra, piece, on }) => (
+                            <label key={extra.id} className='idea-switch'>
+                                <input
+                                    type='checkbox'
+                                    checked={on}
+                                    onChange={() => onExtra(piece)}
+                                    onFocus={revealOnKeyboardFocus}
+                                />
+                                <span>{piece.label}</span> <span className='idea-switch__adds'>{extra.adds}</span>
+                            </label>
+                        ))}
+                    </div>
+                    <p id={`${id}-extras`}>{IDEA_TUNE_WORDS.extrasHint}</p>
+                </fieldset>
+            )}
+        </>
+    );
+
     return (
         <section className='idea-tune' aria-labelledby={`${id}-title`}>
             <h3 id={`${id}-title`}>{IDEA_TUNE_WORDS.title}</h3>
@@ -88,44 +132,12 @@ const TunePanel = ({ name, onName, mood, onMood, sections, kept, onSection, extr
                 </div>
             </div>
 
-            {sections.length > 0 && (
-                <fieldset className='idea-switches' aria-describedby={kept ? `${id}-kept` : undefined}>
-                    <legend>{IDEA_TUNE_WORDS.sections}</legend>
-                    <div className='idea-switches__row'>
-                        {sections.map(({ part, on }) => (
-                            <label key={part.id} className='idea-switch'>
-                                <input
-                                    type='checkbox'
-                                    checked={on}
-                                    onChange={() => onSection(part.id)}
-                                    onFocus={revealOnKeyboardFocus}
-                                />
-                                <span>{part.label}</span>
-                            </label>
-                        ))}
-                    </div>
-                    {kept && <p id={`${id}-kept`}>{kept}</p>}
-                </fieldset>
-            )}
-
-            {extras.length > 0 && (
-                <fieldset className='idea-switches' aria-describedby={`${id}-extras`}>
-                    <legend>{IDEA_TUNE_WORDS.extras}</legend>
-                    <div className='idea-switches__row'>
-                        {extras.map(({ extra, piece, on }) => (
-                            <label key={extra.id} className='idea-switch'>
-                                <input
-                                    type='checkbox'
-                                    checked={on}
-                                    onChange={() => onExtra(piece)}
-                                    onFocus={revealOnKeyboardFocus}
-                                />
-                                <span>{piece.label}</span> <span className='idea-switch__adds'>{extra.adds}</span>
-                            </label>
-                        ))}
-                    </div>
-                    <p id={`${id}-extras`}>{IDEA_TUNE_WORDS.extrasHint}</p>
-                </fieldset>
+            {/* Folded away until asked for, so that on a phone the mockup is still in view under the panel. */}
+            {sections.length + extras.length > 0 && (
+                <details className='idea-more'>
+                    <summary>{IDEA_TUNE_WORDS.more}</summary>
+                    {switches}
+                </details>
             )}
         </section>
     );

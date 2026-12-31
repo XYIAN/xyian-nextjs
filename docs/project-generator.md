@@ -171,7 +171,10 @@ offers two things to change by hand.
 
 Where the mockup is small and pinned, the name is left out with the other words.
 
-**Sections and extras (slice 5).** The same panel has two groups of tick boxes under the colour mood.
+**Sections and extras (slice 5).** Under the colour mood, the same panel has a line, "Sections and
+extras", that opens two groups of tick boxes. They are folded away until asked for: on a phone the
+mockup is under the panel, and with the switches open it would be out of view when the questions end.
+An existing browser test caught exactly that.
 
 - **Sections.** One switch for each part the mockup has, except the kind's main part: for a booking
   site the first screen, the card row and the part question 3 added. Off, a section is gone from the

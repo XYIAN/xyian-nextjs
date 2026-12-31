@@ -918,6 +918,14 @@ const EXTRAS = [
 ] as const;
 const WITH_EXTRAS = '&with=accounts,progress,payments,ai';
 const ALL_EXTRAS = `${FINISHED}${WITH_EXTRAS}`;
+/** The line in the panel that the switches are folded under. */
+const fold = (page: Page) => page.locator('.idea-tune details');
+/** Opens a finished idea, or any address, and unfolds the switches. */
+const openSwitches = async (page: Page, address?: string) => {
+    if (address) await openShowcase(page, address);
+    await fold(page).locator('summary').click();
+    await expect(fold(page)).toHaveAttribute('open', '');
+};
 const sectionGroup = (page: Page) => page.getByRole('group', { name: 'Sections', exact: true });
 const extraGroup = (page: Page) => page.getByRole('group', { name: 'Extras', exact: true });
 const extraPart = (page: Page, id: string) => page.locator(`.idea-sketch [data-extra='${id}']`);
@@ -933,7 +941,12 @@ for (const width of [320, 390, 768, 1280]) {
         await expect(sectionGroup(page)).toBeHidden();
         await expect(extraGroup(page)).toBeHidden();
 
+        // Folded away until asked for, so the mockup under the panel is in view when the questions end.
         await openShowcase(page, FINISHED);
+        await expect(fold(page).locator('summary')).toHaveText('Sections and extras');
+        await expect(sectionGroup(page)).toBeHidden();
+        await expect(page.locator('.idea-sketch')).toBeInViewport();
+        await openSwitches(page);
         const switches = sectionGroup(page).getByRole('checkbox');
         await expect(switches).toHaveCount(3);
         for (const box of await switches.all()) await expect(box).toBeChecked();
@@ -964,7 +977,7 @@ for (const width of [320, 390, 768, 1280]) {
 for (const width of [390, 768, 1280]) {
     test(`each extra appears when switched on, is marked as a sample, and takes no typing (${width}px)`, async ({ page }) => {
         await page.setViewportSize({ width, height: 900 });
-        await openShowcase(page, FINISHED);
+        await openSwitches(page, FINISHED);
         await expect(extraGroup(page).getByRole('checkbox')).toHaveCount(EXTRAS.length);
         await expect(extraGroup(page)).toHaveAccessibleDescription(/sample/i);
         expect(await extrasDrawn(page)).toEqual([]);
@@ -975,7 +988,7 @@ for (const width of [390, 768, 1280]) {
             await expect(extraPart(page, id)).toBeVisible();
             // Beside the panel, the page moves to show it. In one column the page stays under the finger.
             if (width >= 1280) await expect(extraPart(page, id)).toBeInViewport();
-            await expect(extraPart(page, id).getByText(title, { exact: true })).toBeVisible();
+            await expect(extraPart(page, id).locator('.idea-live__title')).toContainText(title);
             await expect(extraPart(page, id).locator('.idea-sample')).toHaveText(sample);
             await expect(page.getByRole('status')).toContainText(says);
         }
@@ -1068,7 +1081,7 @@ test('a link brings back the sections that are off and the extras that are on, a
     page,
     browser,
 }) => {
-    await openShowcase(page, finishedAs('website'));
+    await openSwitches(page, finishedAs('website'));
     await sectionGroup(page).getByRole('checkbox', { name: 'Card row' }).uncheck();
     await extraGroup(page).getByRole('checkbox', { name: /^Progress tracking/ }).check();
     await expect(page).toHaveURL(`${finishedAs('website')}&with=progress&without=cards`);
@@ -1078,6 +1091,7 @@ test('a link brings back the sections that are off and the extras that are on, a
     await expect(friend.locator('[inert] .idea')).toHaveCount(0);
     expect(await parts(friend)).toEqual(['first-screen', 'enquiry', 'prices']);
     expect(await extrasDrawn(friend)).toEqual(['chart']);
+    await openSwitches(friend);
     await expect(sectionGroup(friend).getByRole('checkbox', { name: 'Card row' })).not.toBeChecked();
     await expect(extraGroup(friend).getByRole('checkbox', { name: /^Progress tracking/ })).toBeChecked();
     await friend.context().close();
@@ -1089,6 +1103,7 @@ test('a link brings back the sections that are off and the extras that are on, a
     await button(page, 'See it now').click();
     expect(await parts(page)).toEqual([...SHOP.parts]);
     expect(await extrasDrawn(page)).toEqual(['chart']);
+    await openSwitches(page);
     await expect(sectionGroup(page).getByRole('checkbox')).toHaveCount(2);
     await firstControl(page, SHOP).click();
     await expect(taskResult(page, SHOP.task)).toHaveText(SHOP.done);
@@ -1099,6 +1114,7 @@ test('a link brings back the sections that are off and the extras that are on, a
     await swatch(page, 4).click();
     await button(page, 'See it now').click();
     expect(await parts(page)).toEqual(['first-screen', 'time-picker', 'prices']);
+    await openSwitches(page);
     await expect(sectionGroup(page).getByRole('checkbox', { name: 'Card row' })).not.toBeChecked();
 });
 
@@ -1106,12 +1122,18 @@ test('a link cannot switch off a main part, and unknown sections are ignored', a
     await openShowcase(page, `${FINISHED}&without=time-picker,nope,prices`);
     expect(await parts(page)).toEqual(['first-screen', 'cards', 'time-picker']);
     await expect(taskGroup(page, BOOKING.task)).toBeVisible();
+    await openSwitches(page);
     await sectionGroup(page).getByRole('checkbox', { name: 'Card row' }).uncheck();
     await expect(page).toHaveURL(`${FINISHED}&without=cards,prices`);
 });
 
 test('the switches work from the keyboard, and focus stays on the switch', async ({ page, browserName }) => {
     await openShowcase(page, FINISHED);
+    // The line that unfolds them is a control of its own, opened with the keyboard.
+    await fold(page).locator('summary').focus();
+    await page.keyboard.press('Enter');
+    await expect(fold(page)).toHaveAttribute('open', '');
+    await expect(fold(page).locator('summary')).toBeFocused();
     const first = sectionGroup(page).getByRole('checkbox', { name: 'First screen' });
     await first.focus();
     await page.keyboard.press('Space');
@@ -1133,7 +1155,7 @@ test('the switches work from the keyboard, and focus stays on the switch', async
 });
 
 test('"Start over" forgets the switches, and a surprise starts with every section on', async ({ page }) => {
-    await openShowcase(page, `${FINISHED}&without=cards`);
+    await openSwitches(page, `${FINISHED}&without=cards`);
     await expect(sectionGroup(page).getByRole('checkbox', { name: 'Card row' })).not.toBeChecked();
     expect(await parts(page)).toEqual(['first-screen', 'time-picker', 'prices']);
     await button(page, 'Surprise me').click();
@@ -1152,6 +1174,9 @@ test('the switches and AI help work by touch, on controls large enough for a fin
     const context = await browser.newContext({ baseURL, hasTouch: true, viewport: { width: 390, height: 844 } });
     const page = await context.newPage();
     await openShowcase(page, FINISHED);
+    const line = await fold(page).locator('summary').boundingBox();
+    expect(Math.min(line!.width, line!.height)).toBeGreaterThanOrEqual(24);
+    await fold(page).locator('summary').tap();
     for (const group of [sectionGroup(page), extraGroup(page)]) {
         for (const box of await group.getByRole('checkbox').all()) {
             // A tick box is small; its label, which is what a finger lands on, is not.

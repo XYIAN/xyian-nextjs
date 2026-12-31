@@ -395,6 +395,50 @@
     outline-offset: 2px;
 }
 
+// The switches are folded away until asked for: on a phone the mockup is under the panel, and must
+// still be in view when the questions end.
+.idea-more {
+    summary {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        width: fit-content;
+        min-height: 2.75rem;
+        font-weight: var(--font-semibold);
+        list-style: none;
+        cursor: pointer;
+
+        // Safari draws its own marker unless told not to.
+        &::-webkit-details-marker {
+            display: none;
+        }
+
+        &::before {
+            content: '+' / '';
+            display: grid;
+            place-items: center;
+            width: 1.5rem;
+            height: 1.5rem;
+            color: var(--color-accent);
+            border: 2px solid var(--color-panel-border-strong);
+            border-radius: 6px;
+        }
+
+        &:focus-visible {
+            outline: 2px solid var(--color-accent);
+            outline-offset: 2px;
+        }
+    }
+
+    &[open] summary::before {
+        content: '−' / '';
+    }
+
+    .idea-switches + .idea-switches {
+        margin-top: 1rem;
+    }
+}
+
 // Sections on or off, and the four extras: a group of tick boxes, each one a chip large enough for a finger.
 .idea-switches {
     display: grid;

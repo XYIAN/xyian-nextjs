@@ -12,6 +12,8 @@ export const IDEA_TUNE_WORDS = {
     name: 'Business name',
     nameHint: 'Shown in the mockup only. It is not in the link and is not saved.',
     mood: 'Colour mood',
+    /** The line that opens the two groups of switches. They are folded away until asked for. */
+    more: 'Sections and extras',
     sections: 'Sections',
     /** In the summary of the idea, before the sections that are switched off. */
     off: 'Sections switched off',
