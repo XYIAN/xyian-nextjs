@@ -1,6 +1,7 @@
 'use client';
 
 import { useRef, useState, type ComponentType, type ReactNode } from 'react';
+import type { IdeaExtraId } from '@/constants/ideaExtras';
 import type { IdeaPartId } from '@/constants/ideaParts';
 import { IDEA_TASKS } from '@/constants/ideaTasks';
 import { IDEA_KIND_WORDS, IDEA_PART_WORDS } from '@/constants/ideaWords';
@@ -11,6 +12,8 @@ import Blueprint from './mockup/Blueprint';
 import Cards from './mockup/Cards';
 import Enquiry from './mockup/Enquiry';
 import Examples from './mockup/Examples';
+import { AccountDrawing, ChartDrawing, HelperDrawing, ReceiptDrawing } from './mockup/ExtraDrawings';
+import { AccountLive, ChartLive, HelperLive, ReceiptLive, type ExtraProps } from './mockup/extras';
 import FirstScreen from './mockup/FirstScreen';
 import PlaceMap from './mockup/PlaceMap';
 import Prices from './mockup/Prices';
@@ -48,6 +51,14 @@ const PARTS: Record<IdeaPartId, { Drawing: ComponentType<{ mockup: MockupModel }
     examples: { Drawing: Examples, Inked: ExamplesLive },
 };
 
+/** Each extra twice, like a part: its drawing for the owner's blueprint view, and what it shows with words. */
+const EXTRAS: Record<IdeaExtraId, { Drawing: ComponentType; Inked: ComponentType<ExtraProps> }> = {
+    account: { Drawing: AccountDrawing, Inked: AccountLive },
+    chart: { Drawing: ChartDrawing, Inked: ChartLive },
+    receipt: { Drawing: ReceiptDrawing, Inked: ReceiptLive },
+    helper: { Drawing: HelperDrawing, Inked: HelperLive },
+};
+
 const NOTHING: readonly number[] = [];
 
 interface MockupProps {
@@ -67,6 +78,8 @@ interface MockupProps {
  *
  * It also holds what the visitor picks in the kind's task. That lives here and nowhere else: it is
  * never in the address, an email or a request, and it starts afresh when the kind changes.
+ *
+ * The extras that are switched on come after the parts. They are samples, and none replaces a part.
  */
 const Mockup = ({ mockup, name, children }: MockupProps) => {
     const [tried, setTried] = useState<{ kind?: string; picked: readonly number[] }>({ picked: NOTHING });
@@ -135,6 +148,21 @@ const Mockup = ({ mockup, name, children }: MockupProps) => {
                             ) : (
                                 <div key={slot} className='idea-blueprint' data-slot={slot} data-plan={planned.id}>
                                     <Drawing mockup={mockup} />
+                                </div>
+                            );
+                        })}
+                        {mockup.extras.map(({ extra, inked }) => {
+                            const { Drawing, Inked } = EXTRAS[extra.id];
+                            return inked ? (
+                                <div key={extra.id} className='idea-part' data-extra={extra.id}>
+                                    <Drawing />
+                                    <div className='idea-live'>
+                                        <Inked words={part.words} />
+                                    </div>
+                                </div>
+                            ) : (
+                                <div key={extra.id} className='idea-blueprint' data-slot='extra' data-plan={extra.id}>
+                                    <Drawing />
                                 </div>
                             );
                         })}

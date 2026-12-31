@@ -1,23 +1,31 @@
 import { describe, expect, it } from 'vitest';
 import { IDEA_KINDS, IDEA_PARTS, IDEA_SLOTS, IDEA_STAGES, IDEA_TABS } from '@/constants/ideaParts';
+import { IDEA_EXTRAS } from '@/constants/ideaExtras';
 import { IDEA_EXTRAS_PROMPT, IDEA_PIECES } from '@/constants/ideaPieces';
 import { IDEA_DEEPER_QUESTIONS, IDEA_QUESTIONS } from '@/constants/ideaQuestions';
 import { PROJECT_LIST } from '@/constants/projectList';
-import { IDEA_NAME_LIMIT } from '@/constants/ideaTune';
+import { IDEA_NAME_LIMIT, IDEA_TUNE_WORDS } from '@/constants/ideaTune';
 import {
     answersFromParams,
     buildMockup,
+    extraStatus,
+    extraSwitches,
     ideaEmail,
     ideaHref,
     ideaName,
+    ideaSections,
     ideaSummary,
+    keptSaid,
     matchProjects,
     mockupStatus,
+    offFromParams,
     pickAnswers,
     pickPieces,
     piecesFromParams,
+    sectionStatus,
     stageFromParams,
     stageMockup,
+    toggleOff,
     type IdeaAnswers,
 } from './ideas';
 
@@ -448,5 +456,171 @@ describe('the colour moods', () => {
                 expect(buildMockup({ ...FOUR, kind, mood })).toEqual({ ...plain, mood });
             }
         }
+    });
+});
+
+/** Every way to choose from a list: none, each alone, and so on up to all. */
+const subsets = <T,>(items: readonly T[]): T[][] =>
+    items.reduce<T[][]>((sets, item) => sets.flatMap((set) => [set, [...set, item]]), [[]]);
+const EXTRA_PIECES = pieces(...IDEA_EXTRAS.map(({ piece }) => piece));
+const extraIds = (mockup: { extras: { extra: { id: string } }[] }) => mockup.extras.map(({ extra }) => extra.id);
+
+describe('sections switched on or off', () => {
+    const off = (query: string) => offFromParams(new URL(query, 'https://xyian.com').searchParams);
+
+    it('offers every part of the layout but the main one', () => {
+        expect(ideaSections(FOUR).map(({ part, on }) => [part.id, on])).toEqual([
+            ['first-screen', true],
+            ['cards', true],
+            ['prices', true],
+        ]);
+        expect(ideaSections({ ...FOUR, kind: 'shop', ask: 'where' }).map(({ part }) => part.id)).toEqual(['first-screen', 'map']);
+        expect(ideaSections(FOUR, ['cards']).map(({ on }) => on)).toEqual([true, false, true]);
+        // Every part has a name a switch can carry.
+        for (const { label } of IDEA_PARTS) expect(label).toMatch(/^[A-Z]/);
+    });
+
+    it('takes a switched-off section out of the mockup, and only that one', () => {
+        expect(partIds(buildMockup(FOUR))).toEqual(['first-screen', 'cards', 'time-picker', 'prices']);
+        expect(partIds(buildMockup(FOUR, { off: ['cards'] }))).toEqual(['first-screen', 'time-picker', 'prices']);
+        expect(partIds(buildMockup(FOUR, { off: ['prices', 'first-screen'] }))).toEqual(['cards', 'time-picker']);
+        // Gone, not a blueprint in its place.
+        expect(buildMockup(FOUR, { off: ['cards'] }).places.map(({ slot }) => slot)).toEqual(['first', 'main', 'detail']);
+        // Still finished: nothing is left to ask.
+        expect(buildMockup(FOUR, { off: ['cards'] }).finished).toBe(true);
+    });
+
+    it("never takes out a kind's main part or its task, whatever is switched off and whichever extras are on", () => {
+        const sections = IDEA_PARTS.filter(({ slot }) => slot !== 'main').map(({ id }) => id);
+        const mains = IDEA_PARTS.filter(({ slot }) => slot === 'main').map(({ id }) => id);
+        // Every set of sections, each time with every main part asked off too, under every set of extras.
+        const everyOff = subsets(sections).map((hidden) => [...mains, ...hidden]);
+        const everyExtras = subsets(EXTRA_PIECES);
+        expect(everyOff).toHaveLength(64);
+        expect(everyExtras).toHaveLength(16);
+        const lost: string[] = [];
+        for (const { id: kind } of IDEA_KINDS) {
+            const main = mainPart(kind);
+            for (const hidden of everyOff) {
+                for (const picked of everyExtras) {
+                    const mockup = buildMockup({ ...FOUR, kind }, { off: hidden, pieces: picked });
+                    const kept =
+                        mockup.parts.includes(main) &&
+                        mockup.places.filter(({ part }) => part?.slot === 'main').length === 1 &&
+                        mockup.extras.length === picked.length &&
+                        mockup.parts.every(({ id }) => !hidden.includes(id) || id === main.id);
+                    if (!kept) lost.push(`${kind} without ${hidden.join(',')} with ${picked.map(({ id }) => id).join(',')}`);
+                }
+            }
+        }
+        expect(lost).toEqual([]);
+    });
+
+    it('switches one section and keeps the list in one order', () => {
+        expect(toggleOff([], 'cards')).toEqual(['cards']);
+        expect(toggleOff(['cards'], 'cards')).toEqual([]);
+        expect(toggleOff(['prices'], 'cards')).toEqual(['cards', 'prices']);
+        // A main part is no section: asking changes nothing.
+        expect(toggleOff(['cards'], 'time-picker')).toEqual(['cards']);
+    });
+
+    it('says in words what a switch did', () => {
+        const cards = IDEA_PARTS.find(({ id }) => id === 'cards')!;
+        expect(sectionStatus(cards, false)).toBe('The card row is switched off.');
+        expect(sectionStatus(cards, true)).toBe('The card row is back on.');
+    });
+
+    it('says which part stays, and why', () => {
+        expect(keptSaid(FOUR)).toBe('The time picker stays on. It is what a booking site is for.');
+        expect(keptSaid({ ...FOUR, kind: 'shop' })).toBe('The basket stays on. It is what an online shop is for.');
+        expect(keptSaid({})).toBe('');
+    });
+
+    it('travels in the address, after the pieces, and comes back', () => {
+        expect(ideaHref([], FOUR, [])).toBe('/showcase?kind=booking&subject=health&ask=cost&mood=calm');
+        const href = ideaHref(pieces('ai'), FOUR, ['prices', 'cards']);
+        expect(href).toBe('/showcase?kind=booking&subject=health&ask=cost&mood=calm&with=ai&without=cards,prices');
+        expect(off(href)).toEqual(['cards', 'prices']);
+        expect(off('/showcase?kind=booking')).toEqual([]);
+    });
+
+    it('reads only sections it knows from an address', () => {
+        expect(off('/showcase?without=cards,nope,cards,<script>,')).toEqual(['cards']);
+        // A main part cannot be switched off by a link either.
+        expect(off('/showcase?without=time-picker,basket,enquiry,work-queue,prices')).toEqual(['prices']);
+        expect(ideaHref([], FOUR, ['time-picker', 'Example Bakery'])).not.toMatch(/without|bakery/i);
+    });
+
+    it('keeps a switch through a change of kind, where the new kind has that section', () => {
+        const tuned = { off: ['cards'] };
+        expect(partIds(buildMockup({ ...FOUR, kind: 'shop' }, tuned))).toEqual(['first-screen', 'basket', 'prices']);
+        expect(partIds(buildMockup({ ...FOUR, kind: 'website' }, tuned))).toEqual(['first-screen', 'enquiry', 'prices']);
+        // The other answer to question 3 brings its own section, which is on.
+        expect(partIds(buildMockup({ ...FOUR, ask: 'where' }, { off: ['prices'] }))).toContain('map');
+    });
+
+    it('is listed in the summary when a section of this layout is off', () => {
+        expect(ideaSummary(FOUR, [], ['cards', 'prices']).at(-1)).toEqual({
+            question: IDEA_TUNE_WORDS.off,
+            answer: 'Card row, Price list',
+        });
+        expect(ideaSummary(FOUR, [], [])).toEqual(ideaSummary(FOUR, []));
+        // A shop has no card row, so there is nothing to say about it.
+        expect(ideaSummary({ ...FOUR, kind: 'shop' }, [], ['cards'])).toEqual(ideaSummary({ ...FOUR, kind: 'shop' }, []));
+    });
+});
+
+describe('the four extras', () => {
+    it('are a sample account, a chart, a payment receipt and AI help, each switched by a piece that exists', () => {
+        expect(IDEA_EXTRAS.map(({ id }) => id)).toEqual(['account', 'chart', 'receipt', 'helper']);
+        expect(EXTRA_PIECES.map(({ id }) => id).sort()).toEqual(['accounts', 'ai', 'payments', 'progress']);
+        expect(new Set(IDEA_EXTRAS.map(({ piece }) => piece)).size).toBe(IDEA_EXTRAS.length);
+    });
+
+    it('are off until their piece is picked', () => {
+        expect(extraIds(buildMockup(FOUR))).toEqual([]);
+        expect(extraIds(buildMockup(FOUR, { pieces: pieces('bookings', 'blog') }))).toEqual([]);
+        expect(extraIds(buildMockup(FOUR, { pieces: pieces('payments') }))).toEqual(['receipt']);
+        expect(buildMockup(FOUR, { pieces: pieces('payments') }).extras[0].inked).toBe(true);
+    });
+
+    it('come in one order, whatever order they were picked in, and change no part', () => {
+        const plain = buildMockup(FOUR);
+        for (const picked of orders(EXTRA_PIECES)) {
+            const mockup = buildMockup(FOUR, { pieces: picked });
+            expect(extraIds(mockup)).toEqual(['account', 'chart', 'receipt', 'helper']);
+            expect(mockup.places).toEqual(plain.places);
+            expect(mockup.parts).toEqual(plain.parts);
+        }
+    });
+
+    it('can be shown for any kind of project', () => {
+        for (const { id: kind } of IDEA_KINDS) {
+            expect(extraIds(buildMockup({ kind }, { pieces: EXTRA_PIECES }))).toHaveLength(4);
+        }
+    });
+
+    it('are offered as four switches that follow the picked pieces', () => {
+        const switches = extraSwitches(IDEA_PIECES, pieces('ai', 'blog'));
+        expect(switches.map(({ extra, piece, on }) => [extra.id, piece.id, on])).toEqual([
+            ['account', 'accounts', false],
+            ['chart', 'progress', false],
+            ['receipt', 'payments', false],
+            ['helper', 'ai', true],
+        ]);
+    });
+
+    it('says in words what a switch did', () => {
+        const receipt = IDEA_EXTRAS.find(({ id }) => id === 'receipt')!;
+        expect(extraStatus(receipt, true)).toBe('The sample receipt is added.');
+        expect(extraStatus(receipt, false)).toBe('The sample receipt is taken out.');
+        for (const { name, adds } of IDEA_EXTRAS) expect(`${name} ${adds}`).toMatch(/sample|scripted/i);
+    });
+
+    it("are blueprints in the owner's blueprint view, and inked in the inked one", () => {
+        const mockup = buildMockup(FOUR, { pieces: EXTRA_PIECES });
+        expect(stageMockup(mockup, 'blueprint').extras.map(({ inked }) => inked)).toEqual([false, false, false, false]);
+        expect(stageMockup(mockup, 'inked').extras.map(({ inked }) => inked)).toEqual([true, true, true, true]);
+        expect(stageMockup(mockup, 'answered')).toBe(mockup);
     });
 });

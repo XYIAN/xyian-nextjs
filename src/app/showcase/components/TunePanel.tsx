@@ -2,7 +2,10 @@
 
 import { useId, useState } from 'react';
 import { IDEA_QUESTIONS } from '@/constants/ideaQuestions';
+import type { IdeaPartId } from '@/constants/ideaParts';
+import type { IdeaPiece } from '@/constants/ideaPieces';
 import { IDEA_NAME_LIMIT, IDEA_TUNE_WORDS } from '@/constants/ideaTune';
+import type { ExtraSwitch, IdeaSection } from '@/lib/ideas';
 import { revealOnKeyboardFocus } from '@/components/questions/reveal';
 
 // The moods are the answers to "How should it feel?": one list, asked there and offered again here.
@@ -15,18 +18,71 @@ interface TunePanelProps {
     /** The id of the chosen mood, if there is one. */
     mood?: string;
     onMood: (mood: string) => void;
+    /** The sections of the mockup, each on or off. A kind's main part is not among them. */
+    sections: readonly IdeaSection[];
+    /** Which part has no switch, and why, in a line under the sections. */
+    kept?: string;
+    onSection: (part: IdeaPartId) => void;
+    /** The four extras, each on when its piece is picked. */
+    extras: readonly ExtraSwitch[];
+    onExtra: (piece: IdeaPiece) => void;
 }
 
 /**
- * What a visitor changes by hand once the questions are done: a business name and the colour mood.
- * It keeps neither. The name goes to the mockup and nowhere else; the mood is the answer to question 4,
- * so choosing one here changes that answer.
+ * What a visitor changes by hand once the questions are done: a business name, the colour mood, the
+ * sections of the mockup and the four extras. It keeps none of them. The name goes to the mockup and
+ * nowhere else; the mood is the answer to question 4, so choosing one here changes that answer; an
+ * extra is one of the pieces of "What else should it do?", so its switch picks that piece.
  */
-const TunePanel = ({ name, onName, mood, onMood }: TunePanelProps) => {
+const TunePanel = ({ name, onName, mood, onMood, sections, kept, onSection, extras, onExtra }: TunePanelProps) => {
     const id = useId();
     // Safari forgets that focus came from the keyboard once an arrow key moves it to the next radio
     // button, so `:focus-visible` alone would leave the mood in use without an outline there.
     const [byKeyboard, setByKeyboard] = useState(false);
+
+    const switches = (
+        <>
+            {sections.length > 0 && (
+                <fieldset className='idea-switches' aria-describedby={kept ? `${id}-kept` : undefined}>
+                    <legend>{IDEA_TUNE_WORDS.sections}</legend>
+                    <div className='idea-switches__row'>
+                        {sections.map(({ part, on }) => (
+                            <label key={part.id} className='idea-switch'>
+                                <input
+                                    type='checkbox'
+                                    checked={on}
+                                    onChange={() => onSection(part.id)}
+                                    onFocus={revealOnKeyboardFocus}
+                                />
+                                <span>{part.label}</span>
+                            </label>
+                        ))}
+                    </div>
+                    {kept && <p id={`${id}-kept`}>{kept}</p>}
+                </fieldset>
+            )}
+
+            {extras.length > 0 && (
+                <fieldset className='idea-switches' aria-describedby={`${id}-extras`}>
+                    <legend>{IDEA_TUNE_WORDS.extras}</legend>
+                    <div className='idea-switches__row'>
+                        {extras.map(({ extra, piece, on }) => (
+                            <label key={extra.id} className='idea-switch'>
+                                <input
+                                    type='checkbox'
+                                    checked={on}
+                                    onChange={() => onExtra(piece)}
+                                    onFocus={revealOnKeyboardFocus}
+                                />
+                                <span>{piece.label}</span> <span className='idea-switch__adds'>{extra.adds}</span>
+                            </label>
+                        ))}
+                    </div>
+                    <p id={`${id}-extras`}>{IDEA_TUNE_WORDS.extrasHint}</p>
+                </fieldset>
+            )}
+        </>
+    );
 
     return (
         <section className='idea-tune' aria-labelledby={`${id}-title`}>
@@ -75,6 +131,14 @@ const TunePanel = ({ name, onName, mood, onMood }: TunePanelProps) => {
                     ))}
                 </div>
             </div>
+
+            {/* Folded away until asked for, so that on a phone the mockup is still in view under the panel. */}
+            {sections.length + extras.length > 0 && (
+                <details className='idea-more'>
+                    <summary>{IDEA_TUNE_WORDS.more}</summary>
+                    {switches}
+                </details>
+            )}
         </section>
     );
 };

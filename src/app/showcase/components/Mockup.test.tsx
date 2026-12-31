@@ -1,9 +1,12 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
+import { IDEA_EXTRA_WORDS, IDEA_EXTRAS, IDEA_HELPER_QUESTIONS } from '@/constants/ideaExtras';
 import { IDEA_KINDS, IDEA_PARTS, type IdeaPart } from '@/constants/ideaParts';
+import { IDEA_PIECES } from '@/constants/ideaPieces';
 import { IDEA_QUESTIONS } from '@/constants/ideaQuestions';
 import { IDEA_TASKS } from '@/constants/ideaTasks';
 import { IDEA_WORDS } from '@/constants/ideaWords';
+import { helperAnswer } from '@/lib/ideaExtras';
 import { buildMockup, stageMockup } from '@/lib/ideas';
 import Mockup from './Mockup';
 
@@ -171,5 +174,105 @@ describe('Mockup', () => {
             expect(drawn(container)).toEqual(calm);
             expect(container.querySelector('.idea-sketch__parts')!.textContent).toBe(words);
         }
+    });
+
+    it('leaves out a section that is switched off, and keeps the rest in place', () => {
+        const { container } = render(<Mockup mockup={buildMockup(FOUR, { off: ['cards'] })} />);
+        expect(drawn(container)).toEqual(['first-screen', 'time-picker', 'prices']);
+        expect(container.querySelector('.idea-sketch')).toHaveAttribute('data-stage', 'finished');
+        expect(screen.getByRole('group', { name: taskOf('booking').label })).toBeInTheDocument();
+    });
+});
+
+const EXTRA_PIECES = IDEA_PIECES.filter(({ id }) => IDEA_EXTRAS.some(({ piece }) => piece === id));
+const extra = (container: HTMLElement, id: string) => container.querySelector<HTMLElement>(`[data-extra='${id}']`)!;
+/** Anything a visitor could type into or choose from, apart from a button. */
+const FIELDS = 'input, textarea, select, [contenteditable]';
+
+describe('Mockup: the four extras', () => {
+    it('draws none until a piece switches one on', () => {
+        const { container } = render(<Mockup mockup={buildMockup(FOUR)} />);
+        expect(container.querySelector('[data-extra]')).toBeNull();
+    });
+
+    it.each(IDEA_KINDS)('adds all four under the parts of $name, and its task is still there to use', ({ id: kind }) => {
+        const answers = { ...FOUR, kind };
+        const plain = render(<Mockup mockup={buildMockup(answers)} />);
+        const before = drawn(plain.container);
+        plain.unmount();
+
+        const { container } = render(<Mockup mockup={buildMockup(answers, { pieces: EXTRA_PIECES })} />);
+        const places = [...container.querySelectorAll('.idea-sketch__parts > *')];
+        expect(places.slice(0, before.length).map((place) => place.getAttribute('data-part'))).toEqual(before);
+        expect(places.slice(before.length).map((place) => place.getAttribute('data-extra'))).toEqual([
+            'account',
+            'chart',
+            'receipt',
+            'helper',
+        ]);
+
+        const task = screen.getByRole('group', { name: taskOf(kind).label });
+        const control = within(task).getAllByRole(kind === 'dashboard' ? 'checkbox' : 'button')[0];
+        fireEvent.click(control);
+        expect(task.querySelector('[aria-live]')).not.toHaveTextContent(taskOf(kind).idle);
+    });
+
+    it.each(IDEA_EXTRAS)('marks $id as made up, and gives it nothing to type into', ({ id }) => {
+        const { container } = render(<Mockup mockup={buildMockup(FOUR, { pieces: EXTRA_PIECES })} />);
+        const part = extra(container, id);
+        expect(within(part).getByText(IDEA_EXTRA_WORDS[id].title)).toBeInTheDocument();
+        expect(part.querySelector('.idea-sample')).toHaveTextContent(IDEA_EXTRA_WORDS[id].sample);
+        expect(part.querySelector(FIELDS)).toBeNull();
+        expect(within(part).queryByRole('textbox')).toBeNull();
+        for (const drawing of part.querySelectorAll('svg')) expect(drawing).toHaveAttribute('aria-hidden', 'true');
+    });
+
+    it('answers three prepared questions with written answers, and one more press takes the answer away', () => {
+        const { container } = render(<Mockup mockup={buildMockup(FOUR, { pieces: EXTRA_PIECES })} />);
+        const helper = within(extra(container, 'helper'));
+        const group = helper.getByRole('group', { name: IDEA_EXTRA_WORDS.helper.label });
+        const answer = group.querySelector('[aria-live="polite"]')!;
+        expect(answer).toHaveTextContent(IDEA_EXTRA_WORDS.helper.idle);
+        expect(helper.getByText(IDEA_EXTRA_WORDS.helper.note)).toBeInTheDocument();
+
+        const questions = within(group).getAllByRole('button');
+        expect(questions.map((question) => question.textContent)).toEqual(IDEA_HELPER_QUESTIONS);
+        questions.forEach((question, at) => {
+            fireEvent.click(question);
+            expect(question).toHaveAttribute('aria-pressed', 'true');
+            expect(answer).toHaveTextContent(`Written answer: ${helperAnswer(at, IDEA_WORDS.health)}`);
+            expect(within(group).getAllByRole('button', { pressed: true })).toHaveLength(1);
+        });
+        fireEvent.click(questions[2]);
+        expect(answer).toHaveTextContent(IDEA_EXTRA_WORDS.helper.idle);
+    });
+
+    it('shows a receipt with a sample total, and says that no card details are asked for', () => {
+        const { container } = render(<Mockup mockup={buildMockup(FOUR, { pieces: EXTRA_PIECES })} />);
+        const receipt = extra(container, 'receipt');
+        const [first, second] = IDEA_WORDS.health.things;
+        expect(receipt).toHaveTextContent(first.name);
+        expect(receipt).toHaveTextContent(`${IDEA_EXTRA_WORDS.receipt.total}$${first.price + second.price}`);
+        expect(receipt).toHaveTextContent(IDEA_EXTRA_WORDS.receipt.note);
+        expect(within(receipt).queryByRole('button')).toBeNull();
+    });
+
+    it('shows a chart whose numbers can be read as text', () => {
+        const { container } = render(<Mockup mockup={buildMockup(FOUR, { pieces: EXTRA_PIECES })} />);
+        expect(extra(container, 'chart')).toHaveTextContent(/Week 1\s*12/);
+        expect(extra(container, 'chart').querySelector('svg rect')).toBeInTheDocument();
+    });
+
+    it("has each extra as a blueprint in the owner's blueprint view", () => {
+        const mockup = buildMockup(FOUR, { pieces: EXTRA_PIECES });
+        const { container } = render(<Mockup mockup={stageMockup(mockup, 'blueprint')} />);
+        expect(container.querySelector('[data-extra]')).toBeNull();
+        expect([...container.querySelectorAll('.idea-blueprint[data-slot="extra"]')].map((place) => place.getAttribute('data-plan'))).toEqual([
+            'account',
+            'chart',
+            'receipt',
+            'helper',
+        ]);
+        expect(container.querySelector('button, input')).toBeNull();
     });
 });
