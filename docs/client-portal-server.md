@@ -375,6 +375,61 @@ dashboard is used on a phone too.
 The pages built so far were tested for controls of at least 24px, and for no sideways scroll from 320px
 up. Measuring them against 44px, and mending what falls short, is its own small pull request.
 
+## Starter parts
+
+The owner, 2026-12-31, asked for "starter components and tempalte dashabord stuff", shaped by what his
+first two clients still owe. Their real lists are private notes outside this repo. What is here is
+generic: kinds of question, and made-up sample content. A company's real questions are data. The owner
+types them into his dashboard, and they live in the database, never in a commit, a test or a picture.
+
+### The kinds of question
+
+| Kind | The person sees | Kept as | Checked | State |
+|---|---|---|---|---|
+| Short text | One line | The text | Its length | Built, slice 1 |
+| Long text | Several lines, with how much is left | The text | Its length | Built, slice 1 |
+| One of several | Radio buttons | The choice's id | A known choice | Built, slice 1 |
+| Several of several | Checkboxes | The chosen ids, in the question's order | Known choices, each once; at least and at most so many, if the question says | Planned |
+| Yes or no | Two radio buttons | `yes` or `no` | One of the two | Planned |
+| Link | One line, with the phone's keyboard for addresses | The address | Starts with `https://` or `http://`, has a host, within the length. Nothing else is taken, so no address can run a script | Planned |
+| Date | The browser's own date field | `2027-01-31` | A real day, within the earliest and latest the question gives | Planned |
+| Picture | Add, replace, remove | | | Parked: [#146](https://github.com/XYIAN/xyian-nextjs/issues/146) |
+
+- **A kind is one small set of things, and adding one touches no page:** what a question of that kind
+  holds, its field, its check, and how its answer reads on "Your decisions", in the two downloads and in
+  the mail.
+- **One check, used twice.** The same function checks an answer in the browser, for the person's sake, and
+  on the server, which does not rely on the browser.
+- **An answer is always text in the store.** The kind says how to read it. A kind the code does not know
+  is shown as "This question cannot be shown here." and never guessed at.
+- **A link is shown as a link only where it is safe:** with its address in full as the words, opening in a
+  new tab, and telling the other site nothing about where the click came from.
+- **Each kind works by touch, keyboard and screen reader:** a named group, controls of at least 44px, the
+  field in view with the on-screen keyboard open, and its mistakes said in words beside it.
+- **Tests that fail first, a kind:** it keeps what it was given and gives it back; it refuses what its
+  check refuses, in the browser and on the server alike; it reads the same in the page, the downloads and
+  the mail; and the browser tests answer it by keyboard and by touch at 375px.
+
+### The dashboard a new company starts with
+
+On a phone, from the top. Wider screens put the same parts side by side, in the same order.
+
+| # | Part | Shows | When there is nothing |
+|---|---|---|---|
+| 1 | What is owed | The forms not yet finished, each with how many questions are open, and the newest message not yet seen | "Nothing is waiting for you." |
+| 2 | Messages | The latest few, newest first, and a way to all of them | "No messages yet." |
+| 3 | Projects | Each project as a row of steps, with the one it is at marked, and the owner's note | "No project yet." |
+| 4 | Past answers | The forms already answered, each leading to "Your decisions" | "Nothing answered yet." |
+
+- **What somebody has to do comes first.** The rest is for looking things up.
+- **The order is one list in one file.** A person changing the order for themselves could be added on
+  top of it. Whether that should be buttons, dragging, or nothing for now is asked of the owner; it is not
+  built.
+- **A new company starts with the website intake of slice 1** as its first form, unless the owner picks
+  otherwise. The starter forms in this repo are generic and made up.
+- **The owner's own dashboard** follows the same order across all companies: what is waiting for *him*
+  first (replies not yet seen, forms come back), then the companies with their projects.
+
 ## Slices
 
 Each is one pull request into `development`, behind the portal's flag, documents first and failing tests
@@ -383,10 +438,10 @@ before code.
 | # | Issue | What | Shown by |
 |---|---|---|---|
 | 1 | [#162](https://github.com/XYIAN/xyian-nextjs/issues/162) | This plan, the data model, the setup steps | The documents |
-| 2 | [#144](https://github.com/XYIAN/xyian-nextjs/issues/144), [#145](https://github.com/XYIAN/xyian-nextjs/issues/145) | A person signs in with a code, the owner with his key, and a company's answers are kept on the server: the layout file, the SQL module, `session`, `mine`, `answers`, the third store and sign-in, the portal's own layout without outside scripts | Two made-up companies in a test: each sees only its own |
+| 2 | [#144](https://github.com/XYIAN/xyian-nextjs/issues/144), [#145](https://github.com/XYIAN/xyian-nextjs/issues/145) | A person signs in with a code, the owner with his key, and a company's answers are kept on the server: the layout file, the SQL module, `session`, `mine`, `answers`, the third store and sign-in, the portal's own layout without outside scripts, [the dashboard a company starts with](#the-dashboard-a-new-company-starts-with) | Two made-up companies in a test: each sees only its own |
 | 3 | [#163](https://github.com/XYIAN/xyian-nextjs/issues/163) | The owner's dashboard: companies with seats, people, projects with a state each, a company's answers, changing them, codes, the export ([#147](https://github.com/XYIAN/xyian-nextjs/issues/147), the owner's half), setting up the database | Stills with made-up companies, phone first |
 | 4 | [#165](https://github.com/XYIAN/xyian-nextjs/issues/165) | A company's team: the list in the menu, and the admin's invite, new code, remove and make admin | The same |
-| 5 | [#164](https://github.com/XYIAN/xyian-nextjs/issues/164) | The owner sends a message or a form; it waits in the company's portal; a person answers | The same |
+| 5 | [#164](https://github.com/XYIAN/xyian-nextjs/issues/164) | The owner sends a message or a form; it waits in the company's portal; a person answers. With it, the [kinds of question](#the-kinds-of-question) beyond the three built | The same |
 | 6 | | What is left: the privacy page's paragraph, deleting a company's data on request, the launch checks | |
 
 Beside these, as small pull requests of their own: the pages built so far against the 44px rule.
