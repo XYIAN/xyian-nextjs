@@ -288,3 +288,17 @@ describe('portalMetadata', () => {
         expect(metadata.alternates).toEqual({ canonical: '/portal/decisions' });
     });
 });
+
+describe('cleaning a long answer', () => {
+    it('takes time in step with its length, whatever it holds', () => {
+        const started = Date.now();
+        expect(cleanAnswer(NAME, `a${' '.repeat(200_000)}b`)).toHaveLength(200_002);
+        expect(cleanAnswer(NAME, `a${' \n'.repeat(100_000)}b`)).toBe('a b');
+        expect(Date.now() - started).toBeLessThan(2000);
+    });
+
+    it('makes one line of several, with one space where the lines met', () => {
+        expect(cleanAnswer(NAME, '  Example \r\n\n  Bakery\rand Cafe \n')).toBe('Example Bakery and Cafe');
+        expect(cleanAnswer(NAME, 'Example  Bakery')).toBe('Example  Bakery');
+    });
+});

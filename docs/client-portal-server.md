@@ -122,14 +122,24 @@ month are included; on the credit plans a function costs 10 credits a GB-hour an
 
 ### New packages
 
-Two, both in slice 2. Neither is in a script a browser loads.
+Three, all in slice 2. None is in a script a browser loads.
 
 | Package | For | Where it runs |
 |---|---|---|
 | `@neondatabase/serverless` | Sends SQL to Neon over HTTPS. Made by Neon for functions that start cold | The function |
 | `@electric-sql/pglite` | Postgres inside the test process: the same SQL runs in unit tests and behind the browser tests, with no database server, no account and no network | Tests only |
+| `postgres` | Opens two connections to the real Postgres that the CI job starts for itself, for the tests of two requests at once. It has no packages of its own under it | Tests only |
 
-- The SQL sits behind one small function type, `(text, values) => rows`, so that both fit.
+The third was not named when this plan was first written. The plan already said those tests run on a real
+Postgres in CI; Node has no way to talk to one without a package.
+
+- The SQL sits behind one small function type, `(text, values) => rows`, so that all three fit.
+- **One call is one statement.** Neon's driver over HTTPS has no conversation to hold a transaction open
+  in, so every rule that has to hold as a whole is written as a single statement. Postgres runs a
+  statement as a whole or not at all.
+- **Every value goes in as text and is cast in the statement,** and every moment comes back as text made
+  in the statement. Drivers differ in how they send and hand back a time or a number; this way they
+  cannot differ.
 - **The test database is chosen when a test build is made, never while the site runs.** The release build
   holds no switch for it. A check in CI fails if the release build's files contain the test database or
   its name.
@@ -206,6 +216,10 @@ from the random password in `PORTAL_DATABASE_URL`. The function checks the tag a
 first. A made-up or run-out code or cookie fails there and never reaches the database, so nobody who was
 never let in can keep the database awake. The owner's sign-in asks the database nothing either.
 
+Two things this does not cover, both small. A code's tag is 30 bits, so about one made-up code in a
+billion passes the check and costs one statement, which finds nothing. And a real code that is already
+used or void still has a good tag: typing it again costs a statement each time, until its week is over.
+
 Somebody who *was* let in and is then removed still holds a cookie with a good tag. It is refused, but
 each try costs a query, until its 7 days are over. That is at most 42 CU-hours of the month's 100. The
 new database password ends it at once.
@@ -257,6 +271,11 @@ code, so the server keeps no client's password and has none to lose.
   only its code, because its text can quote what was typed.
 - **Every change to a team locks the company's row:** inviting, removing, making or unmaking an admin. Two
   admins cannot unmake each other at the same moment and leave none.
+- **A failed statement says its code and nothing else.** A database's own error can quote the values it
+  was given or the row it refused, and an error nobody catches may be logged whole.
+- **Two limits are loose when requests arrive at the same moment,** and that is accepted: a person can
+  briefly hold six sessions in place of five, and a company can pass its day's share by as many requests
+  as were in flight. One code still works once, and one answer still gets one new version.
 - **Row-level security in Postgres is not used.** At this size, tests with two companies over every
   function of the SQL module do that work. The function connects as the project's one role.
 
@@ -319,7 +338,7 @@ All under `/api/portal/`.
 | `owner/database` | The owner | Says whether the layout matches; sets it up. With the key given again: updates it |
 
 The pages keep talking to `PortalStore` and `PortalAuth`. A third store and a third sign-in call these
-addresses and pass the tests that the stand-ins pass. `PortalAuth` gains `useCode(code)`.
+addresses and pass the tests that the stand-ins pass. `PortalAuth` gains a way to sign in with a code.
 
 ## Limits, and what they protect
 
@@ -539,6 +558,16 @@ before code.
 | 7 | [#167](https://github.com/XYIAN/xyian-nextjs/issues/167) | [A look at the company's site](#a-look-at-the-companys-site), in the way the owner picks | Stills with a made-up site, phone first |
 
 Beside these, as small pull requests of their own: the pages built so far against the 44px rule.
+
+**Slice 2 comes in two pull requests,** so that each can be read whole:
+
+1. **Under the addresses:** the server's two settings, codes and cookies with their tags, the layout
+   file, the SQL module, and signing in as functions. Nothing in it can be reached from a browser yet.
+   The owner's two acts that the tests need are in it: making a company with its first person, and a
+   project with its first form. Messages get their table in slice 5.
+2. **The addresses and the pages:** `session`, `mine` and `answers`, Neon's driver, the third store and
+   sign-in, the portal's own layout without outside scripts, the rule at Netlify's edge, and the check
+   that the release build holds no test database.
 
 **Still parked:**
 
