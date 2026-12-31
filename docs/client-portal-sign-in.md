@@ -29,28 +29,32 @@ month, are replaced by these. Why the backend is parked is in the [record](#reco
 |---|---|---|
 | The questions, one at a time | **Kept.** Built in slice 1 | |
 | "Your decisions": read and change every answer | **Kept.** Built in slice 1 | |
-| The download, as Markdown and JSON | **Kept.** Built in slice 1. With no server it is also how the answers reach us: the client sends the file | |
-| Answers kept in the browser | **Kept.** Built in slice 1, in the tab only | `PortalStore` |
+| The download, as Markdown and JSON | **Kept.** Built in slice 1. With no server it is also how the answers reach us: the client sends the file, or uses "Send by email" from slice 2c | |
+| Answers kept in the browser | **Kept.** Built in slice 1, in the tab only. From slice 2c they stay on the device until the client removes them | `PortalStore` |
 | Sign-in, off or on | **Kept, as a setting.** Slice 2a: off, or an invitation and a password on a stand-in that runs in the browser | `PortalAuth` |
 | Real sign-in at the host | **Parked** | `PortalAuth`. Needs the host's sign-in switched on, on the owner's yes |
 | Answers kept on a server, one client apart from another ([#145](https://github.com/XYIAN/xyian-nextjs/issues/145)) | **Parked** | `PortalStore`. Needs a backend |
-| Pictures ([#146](https://github.com/XYIAN/xyian-nextjs/issues/146)) | **Parked.** Proposed | A picture is too large to keep in a browser's storage or to send in a text file. Needs a server |
-| A file the builders fetch from a server ([#147](https://github.com/XYIAN/xyian-nextjs/issues/147)) | **Parked.** Proposed | Without a server the client's own download is that file |
+| Pictures ([#146](https://github.com/XYIAN/xyian-nextjs/issues/146)) | **Parked** | A picture is too large to keep in a browser's storage or to send in a text file. Needs a server |
+| A file the builders fetch from a server ([#147](https://github.com/XYIAN/xyian-nextjs/issues/147)) | **Parked** | Without a server the client's own download is that file |
 | A six-digit code by mail, and any mail sent by the portal | **Scrapped** | Needs a mail vendor and a key somebody pastes. The owner chose the invitation and the password |
 | Neon and Resend | **Scrapped** | The owner's second answer |
 | The host's built-in database | **Parked** | Only for the host's credit plans, the switch to one cannot be undone, and no cap of $5 exists. See the record |
 | Route handlers on the site | **Not now** | The site stays fully static. A real backend would add them, behind the two seams |
 
-**For the owner:** three lines above are real choices and are asked as questions, not decided here: how
-the answers reach him with no server, whether answers outlast the tab, and whether pictures, the server
-store and the builders' file are parked or dropped.
+**The owner answered the three open lines on 2026-12-31:**
+
+| Asked | Answered | Read here as |
+|---|---|---|
+| How the answers reach him with no server: the download plus a "Send by email" button (A), the download only, or nothing for now | "A + calendly maybe?" | The download and the mail button are built in slice 2c. A "Book a call" link is proposed in [client-portal.md](client-portal.md#book-a-call-proposed-not-built) and asked again: "maybe" is not a decision |
+| Whether answers outlast the browser tab | "Keep them on the device until removed" | Built in slice 2c, with "Forget my answers" |
+| Pictures, the server store and the builders' file: park all three (A) or drop them | "option A for now we can document and have it as potential future additions" | Parked. Written down in [client-portal.md](client-portal.md#possible-future-additions); the issues stay open |
 
 ## What remains, in slices
 
 | Slice | What | Size | Needs |
 |---|---|---|---|
 | 2a | Sign-in behind `PortalAuth`, chosen by one setting: off, or the invitation and the password on a stand-in. A sign-in page in the portal, the portal's check, the tests | One pull request. Two small files of logic, one form, one check, and the tests | Nothing. **Built:** in `development` since pull request 157, behind the portal's flag |
-| 2c, if the owner wants it | Answers that outlast the tab, a "Forget my answers" button, and a button that opens the client's own mail with the answers | One small pull request | His answer |
+| 2c | Answers that stay on the device until removed, a "Forget my answers" button, and a button that opens the client's own mail with the answers. [#160](https://github.com/XYIAN/xyian-nextjs/issues/160) | One small pull request | Nothing: the owner answered on 2026-12-31 |
 | 2b | Real sign-in at the host | Parked | The owner's yes to a route |
 | 3, 4, 5 | The server store, pictures, the builders' file | Parked | A backend |
 
@@ -464,6 +468,5 @@ No paid step, no plan switch and no feature is approved. Each is a question to t
 
 ## Open
 
-- **For the owner:** how the answers reach him with no server; whether answers outlast the tab; and
-  whether pictures, the server store and the builders' file are parked or dropped.
+- **For the owner:** whether a "Book a call" link joins "Send by email", and the address it opens.
 - Whether sign-in ships off or on, when the portal is launched.
