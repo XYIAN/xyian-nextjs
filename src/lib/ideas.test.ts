@@ -491,20 +491,29 @@ describe('sections switched on or off', () => {
     });
 
     it("never takes out a kind's main part or its task, whatever is switched off and whichever extras are on", () => {
-        const everyOff = subsets(IDEA_PARTS.map(({ id }) => id));
+        const sections = IDEA_PARTS.filter(({ slot }) => slot !== 'main').map(({ id }) => id);
+        const mains = IDEA_PARTS.filter(({ slot }) => slot === 'main').map(({ id }) => id);
+        // Every set of sections, each time with every main part asked off too, under every set of extras.
+        const everyOff = subsets(sections).map((hidden) => [...mains, ...hidden]);
         const everyExtras = subsets(EXTRA_PIECES);
+        expect(everyOff).toHaveLength(64);
+        expect(everyExtras).toHaveLength(16);
+        const lost: string[] = [];
         for (const { id: kind } of IDEA_KINDS) {
             const main = mainPart(kind);
             for (const hidden of everyOff) {
                 for (const picked of everyExtras) {
                     const mockup = buildMockup({ ...FOUR, kind }, { off: hidden, pieces: picked });
-                    expect(mockup.parts).toContain(main);
-                    // The task is found by its part, so it is still there to try.
-                    expect(mockup.places.filter(({ part }) => part?.slot === 'main')).toHaveLength(1);
-                    expect(extraIds(mockup)).toHaveLength(picked.length);
+                    const kept =
+                        mockup.parts.includes(main) &&
+                        mockup.places.filter(({ part }) => part?.slot === 'main').length === 1 &&
+                        mockup.extras.length === picked.length &&
+                        mockup.parts.every(({ id }) => !hidden.includes(id) || id === main.id);
+                    if (!kept) lost.push(`${kind} without ${hidden.join(',')} with ${picked.map(({ id }) => id).join(',')}`);
                 }
             }
         }
+        expect(lost).toEqual([]);
     });
 
     it('switches one section and keeps the list in one order', () => {

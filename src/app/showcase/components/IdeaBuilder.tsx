@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useRef, useState } from 'react';
 import { Button } from 'primereact/button';
-import type { IdeaStage } from '@/constants/ideaParts';
+import { IDEA_PARTS, type IdeaPartId, type IdeaStage } from '@/constants/ideaParts';
 import { IDEA_EXTRAS_PROMPT, IDEA_PIECES, type IdeaPiece } from '@/constants/ideaPieces';
 import { IDEA_DEEPER_QUESTIONS, IDEA_QUESTIONS } from '@/constants/ideaQuestions';
 import { PROJECT_LIST } from '@/constants/projectList';
@@ -12,17 +12,25 @@ import { DONE, EXTRAS, isReady, nextStep, startStep } from '@/lib/ideaFlow';
 import {
     answersFromParams,
     buildMockup,
+    extraOf,
+    extraStatus,
+    extraSwitches,
     ideaEmail,
     ideaHref,
     ideaName,
+    ideaSections,
     ideaSummary,
+    keptSaid,
     matchProjects,
     mockupStatus,
+    offFromParams,
     pickAnswers,
     pickPieces,
     piecesFromParams,
+    sectionStatus,
     stageFromParams,
     stageMockup,
+    toggleOff,
     type IdeaAnswers,
 } from '@/lib/ideas';
 import { STATUS_LABEL, projectHref } from '@/lib/projects';
@@ -40,8 +48,10 @@ const names = (pieces: readonly IdeaPiece[]) => pieces.map(({ label }) => label)
 interface Idea {
     answers: IdeaAnswers;
     pieces: readonly IdeaPiece[];
+    /** The sections switched off, by the ids of their parts. */
+    off: readonly IdeaPartId[];
 }
-const NO_IDEA: Idea = { answers: {}, pieces: [] };
+const NO_IDEA: Idea = { answers: {}, pieces: [], off: [] };
 
 /** The picked pieces, and how many projects show them, as the status line says it. */
 const piecesSaid = (pieces: readonly IdeaPiece[]) => {
@@ -52,8 +62,14 @@ const piecesSaid = (pieces: readonly IdeaPiece[]) => {
 };
 
 /** A whole idea in words: for one that arrives by link, or all at once. */
-const ideaSaid = ({ answers, pieces }: Idea) =>
-    [mockupStatus(answers), piecesSaid(pieces)].filter(Boolean).join(' ');
+const ideaSaid = ({ answers, pieces, off }: Idea) =>
+    [
+        mockupStatus(answers),
+        piecesSaid(pieces),
+        ...ideaSections(answers, off).flatMap(({ part, on }) => (on ? [] : sectionStatus(part, false))),
+    ]
+        .filter(Boolean)
+        .join(' ');
 
 const CopyLink = ({ href }: { href: string }) => {
     const [message, setMessage] = useState('');
@@ -85,7 +101,7 @@ const CopyLink = ({ href }: { href: string }) => {
  * the idea, so the address drops it at the next answer while the switch stays.
  */
 const IdeaBoard = ({ start, view }: { start: Idea; view?: IdeaStage }) => {
-    const [{ answers, pieces: picked }, setIdea] = useState(start);
+    const [{ answers, pieces: picked, off }, setIdea] = useState(start);
     const [step, setStep] = useState(() => startStep(start.answers));
     // The business name, as typed. It lives here and nowhere else: not in the address, the link, the
     // email or the browser's storage, so a reload forgets it.
@@ -98,11 +114,13 @@ const IdeaBoard = ({ start, view }: { start: Idea; view?: IdeaStage }) => {
     const moved = useRef(false);
     // The parts the last answer inked, until they have been brought into view.
     const landed = useRef<string[]>([]);
+    // The extra the last switch added, until it has been brought into view.
+    const added = useRef<string>(undefined);
 
-    const mockup = stageMockup(buildMockup(answers), stage);
+    const mockup = stageMockup(buildMockup(answers, { off, pieces: picked }), stage);
     const matches = matchProjects(PROJECT_LIST, picked);
-    const href = ideaHref(picked, answers);
-    const summary = ideaSummary(answers, picked);
+    const href = ideaHref(picked, answers, off);
+    const summary = ideaSummary(answers, picked, off);
     const question = ASKED.find(({ id }) => id === step);
     const isMain = IDEA_QUESTIONS.some(({ id }) => id === step);
     // After question 4, and only then, the visitor chooses to see the mockup or to go deeper.
@@ -113,7 +131,7 @@ const IdeaBoard = ({ start, view }: { start: Idea; view?: IdeaStage }) => {
     const change = (idea: Idea, words: string) => {
         setIdea(idea);
         setSaid(words);
-        window.history.replaceState(null, '', ideaHref(idea.pieces, idea.answers));
+        window.history.replaceState(null, '', ideaHref(idea.pieces, idea.answers, idea.off));
     };
 
     const go = (to: string) => {
@@ -140,7 +158,7 @@ const IdeaBoard = ({ start, view }: { start: Idea; view?: IdeaStage }) => {
         landed.current = buildMockup(next)
             .parts.filter((part) => !had.includes(part))
             .map((part) => part.id);
-        change({ answers: next, pieces: picked }, mockupStatus(next, answers));
+        change({ answers: next, pieces: picked, off }, mockupStatus(next, answers));
     };
 
     // An answer is seen to land: where the mockup is taller than the window, the page moves just far
@@ -151,14 +169,40 @@ const IdeaBoard = ({ start, view }: { start: Idea; view?: IdeaStage }) => {
         if (last) side.current?.querySelector(`[data-part='${last}']`)?.scrollIntoView?.({ block: 'nearest' });
     }, [answers]);
 
-    // A new piece goes last, so it always lands at the end of the sketch.
+    // A new piece goes last, so it always lands at the end of the sketch. Four of the pieces also add
+    // an extra to the mockup: that is said first, and the extra is brought into view.
     const toggle = (piece: IdeaPiece) => {
-        const pieces = picked.includes(piece) ? picked.filter((p) => p !== piece) : [...picked, piece];
-        change({ answers, pieces }, piecesSaid(pieces) || ideaSaid({ answers, pieces }));
+        const adding = !picked.includes(piece);
+        const pieces = adding ? [...picked, piece] : picked.filter((p) => p !== piece);
+        const extra = extraOf(piece);
+        added.current = adding ? extra?.id : undefined;
+        change(
+            { answers, pieces, off },
+            [extra && extraStatus(extra, adding), piecesSaid(pieces) || ideaSaid({ answers, pieces, off })]
+                .filter(Boolean)
+                .join(' ')
+        );
+    };
+
+    // Where the mockup is beside the panel, an extra that was added is shown. In one column the page
+    // stays where it is, so that the next switch is still under the finger.
+    useEffect(() => {
+        const id = added.current;
+        added.current = undefined;
+        if (id && window.matchMedia?.('(min-width: 62em)').matches) {
+            side.current?.querySelector(`[data-extra='${id}']`)?.scrollIntoView?.({ block: 'nearest' });
+        }
+    }, [picked]);
+
+    // A section goes out of the mockup or comes back. A kind's main part has no switch.
+    const toggleSection = (id: IdeaPartId) => {
+        const next = toggleOff(off, id);
+        const part = IDEA_PARTS.find((part) => part.id === id);
+        change({ answers, pieces: picked, off: next }, part ? sectionStatus(part, !next.includes(id)) : '');
     };
 
     const surprise = () => {
-        const idea = { answers: pickAnswers(IDEA_QUESTIONS), pieces: pickPieces(IDEA_PIECES, SURPRISE_SIZE) };
+        const idea = { answers: pickAnswers(IDEA_QUESTIONS), pieces: pickPieces(IDEA_PIECES, SURPRISE_SIZE), off: [] };
         change(idea, ideaSaid(idea));
         go(DONE);
     };
@@ -219,6 +263,11 @@ const IdeaBoard = ({ start, view }: { start: Idea; view?: IdeaStage }) => {
                                 onName={setName}
                                 mood={answers.mood}
                                 onMood={(mood) => answer('mood', mood)}
+                                sections={ideaSections(answers, off)}
+                                kept={keptSaid(answers)}
+                                onSection={toggleSection}
+                                extras={extraSwitches(IDEA_PIECES, picked)}
+                                onExtra={toggle}
                             />
                         </div>
                     )}
@@ -331,6 +380,7 @@ const IdeaFromAddress = () => {
             start={{
                 answers: answersFromParams(params, ASKED),
                 pieces: piecesFromParams(params, IDEA_PIECES),
+                off: offFromParams(params),
             }}
             view={stageFromParams(params)}
         />

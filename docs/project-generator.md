@@ -171,6 +171,39 @@ offers two things to change by hand.
 
 Where the mockup is small and pinned, the name is left out with the other words.
 
+**Sections and extras (slice 5).** The same panel has two groups of tick boxes under the colour mood.
+
+- **Sections.** One switch for each part the mockup has, except the kind's main part: for a booking
+  site the first screen, the card row and the part question 3 added. Off, a section is gone from the
+  mockup, not left as an empty place, and the status line says "The card row is switched off." The
+  main part has no switch. A line under the group says which part stays and why, and a test goes
+  through every kind with every set of sections off and every set of extras on: the main part and its
+  task are always there.
+- **Extras.** Four switches, off to begin with: a sample account, a sample chart, a sample receipt and
+  AI help. Each one is one of the eight pieces of "What else should it do?" (customer accounts,
+  progress tracking, payments, AI help), so the switch and the piece are the same choice: ticking
+  "Payments" in either place adds the receipt, and the link, the summary, the email and "Projects like
+  it" follow as they do for any piece. An extra is drawn under the parts and takes none away.
+
+| Extra | Its piece | What it shows | Marked |
+|---|---|---|---|
+| Account | Customer accounts | "Signed in as Sample Customer", what was bought last and what is saved. No sign-in is asked for | Sample account |
+| Chart | Progress tracking | Four weeks as bars, with the same numbers written under them | Sample numbers |
+| Receipt | Payments | Two of the subject's things and their total. No card field, and nothing to press | Sample receipt |
+| AI help | AI help | Three prepared questions as buttons, each with an answer written ahead of time. No field, so nothing can be typed, and no model is asked anything | Scripted demo |
+
+Sections that are off are in the address as `without=`, by the names of their parts, after the pieces:
+`/showcase?kind=booking&…&with=payments&without=cards`. A link opens the same way. A name that is not
+on our list, and a main part, are ignored there. A switch is kept through a change of kind, and a kind
+without that section simply has nothing to leave out. "Surprise me" starts with every section on, and
+"Start over" forgets the switches.
+
+Which question AI help was asked lives in the page's memory, like a pick in a task.
+
+Where the mockup is small and pinned, an extra is shown as its piece, like the other pieces, and its
+part waits for the whole mockup. On a phone the page does not move when a switch is pressed, so the
+next switch stays under the finger; where the mockup is beside the panel, a new extra is brought into view.
+
 **Where the mockup is small,** an inked part is a small filled drawing with no words, and nothing in it
 takes focus. That is a phone or a narrow window while a question is open, when the mockup is pinned.
 The words and the task are there once the mockup is shown whole, after "See it now". Slice 8 adds the
@@ -189,12 +222,13 @@ full-size view on a phone.
 | Map | All, from question 3 | Shows sample hours | Built |
 | Detail strip | All, from question 3 | Prices, a timeline or what is included | Prices and the timeline are built |
 
-Three things in the "When touched" column are not built and are in no issue yet: pages that switch, a
-card that opens, and moving to the next review. Slice 3's issue asks for the four tasks only.
+Three things in the "When touched" column are not built: pages that switch, a card that opens, and
+moving to the next review. Slice 3's issue asks for the four tasks only, so they have an issue of
+their own, [#150](https://github.com/XYIAN/xyian-nextjs/issues/150), which comes right after slice 5.
 
-Four extras, off until switched on in the tune panel: a sample **account**, a **chart**, a **payment**
-receipt and **AI help**. AI help is three prepared questions with written answers, marked as a scripted
-demo. Nothing can be typed into it.
+Four extras, off until switched on: a sample **account**, a **chart**, a **payment** receipt and
+**AI help**. AI help is three prepared questions with written answers, marked as a scripted demo.
+Nothing can be typed into it. "Sections and extras" above says how they are built.
 
 **Honest labels (brainstorm).** Outside the frame it says "Interactive sketch". Prices, reviews, tickets,
 messages, hours and the timeline are marked as samples. Near the endings: features, timing and price
@@ -229,8 +263,11 @@ Each line says what the file is for. Names may change in review. The split may n
 | `Mockup` | The frame. Draws the parts a list names, each in its stage |
 | `mockup/` parts | Two small components per part in the table above: its drawing, which is also its blueprint, and its inked part with words |
 | `MockupDialog` | The full-size mockup on a phone. A native dialog, so focus and Escape work without extra code |
-| `TunePanel` | Name and colour mood (slice 4). Sections and extras on or off come in slice 5 |
+| `TunePanel` | Name and colour mood (slice 4), sections and extras on or off (slice 5) |
 | `src/constants/ideaTune.ts` | The tune panel's words, and the longest name the mockup shows |
+| `src/constants/ideaExtras.ts` | The four extras: which piece switches each, their words, AI help's three questions and the chart's numbers. All invented |
+| `src/lib/ideaExtras.ts` | Pure functions: AI help's written answers, the receipt's lines and total, the account's lines, the height of each bar |
+| `mockup/extras.tsx`, `mockup/ExtraDrawings.tsx` | Each extra with its words, and as a blueprint for the owner's view |
 | `IdeaEndings` | The brief as a readable note, then email, book a call, copy link |
 | `ProjectMatches` | "Projects like it". Today it is part of `IdeaBuilder` |
 | `StageSwitch` | For the owner only, when the address asks for it: shows all blueprint or all inked, to judge each |
@@ -241,9 +278,9 @@ Later, and not planned in detail: `Guide`, a spark of light, behind a site setti
 
 | What | Where it goes | Kept |
 |---|---|---|
-| The choices made | The page address, so a link reopens the idea. Google Analytics, as counts | By Google Analytics, as for any page view |
+| The choices made, the pieces picked and the sections switched off | The page address, so a link reopens the idea. Google Analytics, as counts | By Google Analytics, as for any page view |
 | The typed business name | The page's memory, and the email the visitor writes | Nowhere by us. A reload forgets it |
-| What is picked inside the mockup | The page's memory | Nowhere. It is not in the link, the email or the counts |
+| What is picked inside the mockup: in a task, or a question put to AI help | The page's memory | Nowhere. It is not in the link, the email or the counts |
 | The email | The visitor's own mail app, then our inbox if they press send | Our inbox |
 | A booking | Calendly's own page, which opens in a new tab. Nothing is embedded here | By Calendly |
 

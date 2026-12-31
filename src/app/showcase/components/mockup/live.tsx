@@ -12,7 +12,7 @@ import type { PartProps } from './types';
 const price = (dollars: number) => `$${dollars}`;
 
 /** A part's title, with a mark beside it when what follows is made up. */
-const Title = ({ children, sample }: { children: ReactNode; sample?: string }) => (
+export const Title = ({ children, sample }: { children: ReactNode; sample?: string }) => (
     <p className='idea-live__title'>
         {children}
         {sample && <span className='idea-sample'>{sample}</span>}

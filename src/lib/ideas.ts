@@ -9,6 +9,7 @@ import {
     type IdeaSlot,
     type IdeaStage,
 } from '@/constants/ideaParts';
+import { IDEA_EXTRAS, type IdeaExtra } from '@/constants/ideaExtras';
 import { IDEA_EXTRAS_PROMPT, type IdeaPiece } from '@/constants/ideaPieces';
 import {
     IDEA_DEEPER_QUESTIONS,
@@ -16,7 +17,7 @@ import {
     type IdeaChoice,
     type IdeaQuestion,
 } from '@/constants/ideaQuestions';
-import { IDEA_NAME_LIMIT } from '@/constants/ideaTune';
+import { IDEA_NAME_LIMIT, IDEA_TUNE_WORDS } from '@/constants/ideaTune';
 import { SITE } from '@/constants/site';
 import type { ProjectModel } from '@/types';
 
@@ -73,6 +74,21 @@ export interface MockupPlace {
     inked: boolean;
 }
 
+/** One of the four extras, drawn under the parts. Inked, unless the owner asked to see blueprints. */
+export interface MockupExtra {
+    extra: IdeaExtra;
+    inked: boolean;
+}
+
+/**
+ * What a visitor changed by hand that reshapes the mockup: the sections switched off, by the ids of
+ * their parts, and the picked pieces, four of which add an extra.
+ */
+export interface IdeaTune {
+    off?: readonly string[];
+    pieces?: readonly IdeaPiece[];
+}
+
 export interface Mockup {
     /** Missing until the first question is answered. */
     kind?: IdeaKind;
@@ -85,6 +101,8 @@ export interface Mockup {
     places: MockupPlace[];
     /** The parts that are inked, in the frame's order. With none, the frame is a bare blueprint. */
     parts: IdeaPart[];
+    /** The extras that are switched on, in their own order. They come after every part and replace none. */
+    extras: MockupExtra[];
     /** All four questions are answered. */
     finished: boolean;
 }
@@ -93,11 +111,28 @@ const partById = (id: IdeaPartId) => IDEA_PARTS.find((part) => part.id === id)!;
 const inkedParts = (places: readonly MockupPlace[]) =>
     places.flatMap(({ part, inked }) => (part && inked ? [part] : []));
 
+/** A part that can be switched off: any but a kind's main part, which holds its task. */
+const isSection = ({ slot }: IdeaPart) => slot !== 'main';
+
+/**
+ * The sections on a list that can be switched off, in the frame's order. A main part, a name that is
+ * not on our list and a repeat are dropped, so nothing else can reach an address.
+ */
+export const knownOff = (off: readonly string[]): IdeaPartId[] =>
+    IDEA_PARTS.filter((part) => isSection(part) && off.includes(part.id)).map(({ id }) => id);
+
+/** The list of switched-off sections after one more press on a section's switch. */
+export const toggleOff = (off: readonly string[], id: string): IdeaPartId[] =>
+    knownOff(off.includes(id) ? off.filter((other) => other !== id) : [...off, id]);
+
 /**
  * The mockup that the answers add up to. It depends on the answers alone, not on the order they came
  * in. An answer that is not on the lists changes nothing.
+ *
+ * `tune` is what was changed by hand. A section that is switched off is left out; a kind's main part
+ * never is. Each picked piece that has an extra adds it under the parts, and takes nothing away.
  */
-export const buildMockup = (answers: IdeaAnswers): Mockup => {
+export const buildMockup = (answers: IdeaAnswers, { off = [], pieces = [] }: IdeaTune = {}): Mockup => {
     const given = knownAnswers(answers);
     const answered = ({ inkedBy: { question, choice } }: IdeaPart) =>
         choice ? given[question] === choice : Boolean(given[question]);
@@ -110,7 +145,10 @@ export const buildMockup = (answers: IdeaAnswers): Mockup => {
               { slot: 'main', inked: false },
           ];
     const detail = IDEA_PARTS.find((part) => part.slot === 'detail' && answered(part));
-    const places: MockupPlace[] = [...planned, { slot: 'detail', part: detail, inked: Boolean(detail) }];
+    const hidden = knownOff(off);
+    const places: MockupPlace[] = [...planned, { slot: 'detail' as const, part: detail, inked: Boolean(detail) }].filter(
+        ({ part }) => !part || !hidden.includes(part.id)
+    );
     return {
         kind,
         subject: given.subject,
@@ -118,6 +156,10 @@ export const buildMockup = (answers: IdeaAnswers): Mockup => {
         tabs: IDEA_TABS[given.pages] ?? 0,
         places,
         parts: inkedParts(places),
+        extras: IDEA_EXTRAS.filter(({ piece }) => pieces.some(({ id }) => id === piece)).map((extra) => ({
+            extra,
+            inked: true,
+        })),
         finished: IDEA_QUESTIONS.every(({ id }) => Boolean(given[id])),
     };
 };
@@ -129,7 +171,8 @@ export const buildMockup = (answers: IdeaAnswers): Mockup => {
 export const stageMockup = (mockup: Mockup, stage: IdeaStage = 'answered'): Mockup => {
     if (stage === 'answered') return mockup;
     const places = mockup.places.map((place) => ({ ...place, inked: stage === 'inked' && Boolean(place.part) }));
-    return { ...mockup, places, parts: inkedParts(places), finished: stage === 'inked' && mockup.finished };
+    const extras = mockup.extras.map(({ extra }) => ({ extra, inked: stage === 'inked' }));
+    return { ...mockup, places, parts: inkedParts(places), extras, finished: stage === 'inked' && mockup.finished };
 };
 
 /** The stage an address asks for. Only the owner writes it there: it is no part of an idea or its link. */
@@ -169,13 +212,62 @@ export const mockupStatus = (answers: IdeaAnswers, before: IdeaAnswers = {}): st
         .join(' ');
 };
 
+/** A section of the mockup, as the panel offers it: a part, and whether it is shown. */
+export interface IdeaSection {
+    part: IdeaPart;
+    on: boolean;
+}
+
+/** The sections these answers lay out, from the top of the frame down. A kind's main part is not one. */
+export const ideaSections = (answers: IdeaAnswers, off: readonly string[] = []): IdeaSection[] => {
+    const hidden = knownOff(off);
+    return buildMockup(answers).places.flatMap(({ part }) =>
+        part && isSection(part) ? [{ part, on: !hidden.includes(part.id) }] : []
+    );
+};
+
+/** What a section's switch did, in words. */
+export const sectionStatus = ({ name }: IdeaPart, on: boolean): string =>
+    sentence(`${name} is ${on ? 'back on' : 'switched off'}`);
+
+/** Which part has no switch, and why. Empty until the kind is known. */
+export const keptSaid = (answers: IdeaAnswers): string => {
+    const { kind, places } = buildMockup(answers);
+    const main = places.find(({ part }) => part?.slot === 'main')?.part;
+    return kind && main ? `${sentence(`${main.name} stays on`)} It is what ${kind.name} is for.` : '';
+};
+
+/** One of the four extras, as the panel offers it: the piece that switches it, and whether that piece is picked. */
+export interface ExtraSwitch {
+    extra: IdeaExtra;
+    piece: IdeaPiece;
+    on: boolean;
+}
+
+/** The four extras as switches. Each is on when its piece is among the picked ones. */
+export const extraSwitches = (all: readonly IdeaPiece[], picked: readonly IdeaPiece[]): ExtraSwitch[] =>
+    IDEA_EXTRAS.flatMap((extra) => {
+        const piece = all.find(({ id }) => id === extra.piece);
+        return piece ? [{ extra, piece, on: picked.some(({ id }) => id === piece.id) }] : [];
+    });
+
+/** The extra a piece adds to the mockup, if it has one. */
+export const extraOf = (piece: IdeaPiece): IdeaExtra | undefined => IDEA_EXTRAS.find((extra) => extra.piece === piece.id);
+
+/** What an extra's switch did, in words. */
+export const extraStatus = ({ name }: IdeaExtra, on: boolean): string => sentence(`${name} is ${on ? 'added' : 'taken out'}`);
+
 export interface IdeaLine {
     question: string;
     answer: string;
 }
 
-/** What the idea contains, as plain lines: each question that has an answer, with that answer. */
-export const ideaSummary = (answers: IdeaAnswers, pieces: readonly IdeaPiece[]): IdeaLine[] => {
+/**
+ * What the idea contains, as plain lines: each question that has an answer, with that answer, and the
+ * sections of this layout that are switched off.
+ */
+export const ideaSummary = (answers: IdeaAnswers, pieces: readonly IdeaPiece[], off: readonly string[] = []): IdeaLine[] => {
+    const left = ideaSections(answers, off).filter(({ on }) => !on);
     const lines = (questions: readonly IdeaQuestion[]) =>
         known((id) => answers[id], questions).map(([{ prompt }, { label }]) => ({ question: prompt, answer: label }));
     return [
@@ -184,6 +276,9 @@ export const ideaSummary = (answers: IdeaAnswers, pieces: readonly IdeaPiece[]):
             ? [{ question: IDEA_EXTRAS_PROMPT, answer: pieces.map(({ label }) => label).join(', ') }]
             : []),
         ...lines(IDEA_DEEPER_QUESTIONS),
+        ...(left.length
+            ? [{ question: IDEA_TUNE_WORDS.off, answer: left.map(({ part }) => part.label).join(', ') }]
+            : []),
     ];
 };
 
@@ -195,16 +290,27 @@ export const ideaSummary = (answers: IdeaAnswers, pieces: readonly IdeaPiece[]):
 export const ideaName = (typed: string): string => typed.slice(0, IDEA_NAME_LIMIT).replace(/\s+/g, ' ').trim();
 
 const PARAM = 'with';
+const OFF_PARAM = 'without';
 
 /**
- * The address of an idea, such as "/showcase?kind=booking&mood=calm&with=bookings,payments". It holds
- * names from our own lists and nothing else, so nothing a visitor types can end up in it.
+ * The address of an idea, such as "/showcase?kind=booking&mood=calm&with=bookings,payments&without=cards".
+ * It holds names from our own lists and nothing else, so nothing a visitor types can end up in it.
  */
-export const ideaHref = (pieces: readonly IdeaPiece[], answers: IdeaAnswers = {}): string => {
+export const ideaHref = (
+    pieces: readonly IdeaPiece[],
+    answers: IdeaAnswers = {},
+    off: readonly string[] = []
+): string => {
     const params = Object.entries(knownAnswers(answers)).map(([id, choice]) => `${id}=${choice}`);
     if (pieces.length) params.push(`${PARAM}=${pieces.map(({ id }) => id).join(',')}`);
+    const hidden = knownOff(off);
+    if (hidden.length) params.push(`${OFF_PARAM}=${hidden.join(',')}`);
     return params.length ? `/showcase?${params.join('&')}` : '/showcase';
 };
+
+/** The sections an address switches off. Unknown names, repeats and main parts are ignored. */
+export const offFromParams = (params: Pick<URLSearchParams, 'get'>): IdeaPartId[] =>
+    knownOff((params.get(OFF_PARAM) ?? '').split(','));
 
 /** The answers an address names. Unknown questions and choices are ignored. */
 export const answersFromParams = (
