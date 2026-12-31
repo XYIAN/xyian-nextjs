@@ -8,10 +8,10 @@ import { createBrowserStore, PortalStoreError, type PortalStore } from '@/lib/po
 export type OpenStore = () => PortalStore;
 
 /**
- * The stand-in store: this browser tab's answers, which outlast a reload and end with the tab. A store
- * on a server takes its place in a later slice, and the pages do not change.
+ * The store in the browser: the answers stay on this device, in this browser, until the client removes
+ * them (the owner, 2026-12-31). A store on a server can take its place later, and the pages do not change.
  */
-export const openBrowserStore: OpenStore = () => createBrowserStore(PORTAL_INTAKE, window.sessionStorage);
+export const openBrowserStore: OpenStore = () => createBrowserStore(PORTAL_INTAKE, window.localStorage);
 
 /**
  * A portal page's answers: read once the page is in a browser, and kept through the store. `said` is
@@ -51,5 +51,19 @@ export const usePortal = (open: OpenStore) => {
         }
     }, []);
 
-    return { record, said, setSaid, save };
+    /** Removes every answer. Gives back the record, now empty, or nothing when they could not be removed. */
+    const clear = useCallback(async (): Promise<PortalRecord | undefined> => {
+        try {
+            if (!store.current) throw new Error('The store is not open yet.');
+            const next = await store.current.clear();
+            setRecord(next);
+            setSaid(PORTAL_WORDS.forgotten);
+            return next;
+        } catch {
+            setSaid(PORTAL_WORDS.unforgotten);
+            return undefined;
+        }
+    }, []);
+
+    return { record, said, setSaid, save, clear };
 };

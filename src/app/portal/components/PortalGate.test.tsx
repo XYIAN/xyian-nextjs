@@ -88,7 +88,9 @@ describe('PortalFrame', () => {
     it('with sign-in off, says where the answers are kept and nothing about sign-in', () => {
         const { container } = render(<PortalFrame signIn='off'>{PAGE}</PortalFrame>);
         expect(screen.getByText('The questions.')).toBeInTheDocument();
-        expect(screen.getByText('Demo: your answers stay in this browser tab and are sent nowhere.')).toBeInTheDocument();
+        expect(
+            screen.getByText('Your answers are kept in this browser, on this device, until you remove them. The site sends them nowhere.')
+        ).toBeInTheDocument();
         expect(screen.queryByText(/keeps nobody out/)).not.toBeInTheDocument();
         expect(container.querySelector('main')).toHaveAttribute('data-sign-in', 'off');
     });
@@ -104,7 +106,7 @@ describe('PortalFrame', () => {
         const { container } = render(<PortalFrame signIn='closed'>{PAGE}</PortalFrame>);
         expect(screen.queryByText('The questions.')).not.toBeInTheDocument();
         expect(screen.getByText('The portal is not available right now.')).toBeInTheDocument();
-        expect(screen.queryByText(/your answers stay/)).not.toBeInTheDocument();
+        expect(screen.queryByText(/Your answers are kept/)).not.toBeInTheDocument();
         expect(container.querySelector('main')).toHaveAttribute('data-sign-in', 'closed');
     });
 });

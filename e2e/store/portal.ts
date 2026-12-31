@@ -21,6 +21,18 @@ export const STAND_IN = {
 export const quiet = (page: Page) =>
     page.route(/googletagmanager\.com|google-analytics\.com/, (route) => route.fulfill({ status: 204, body: '' }));
 
+/**
+ * Of the requests a page made, those that could carry something away. Left out are the ones that cannot:
+ * a download made in the page reads its own data (`blob:`), Firefox fetches the site's icon again after a
+ * move between pages, and a browser fetches one of the site's own font files the first time a weight is
+ * drawn. A font's address is matched whole, so nothing can ride behind the file's name.
+ */
+export const carried = (requests: string[]) =>
+    requests.filter(
+        (request) =>
+            !/^GET (blob:\S*|\S*\/icon\.png\?\S*|http:\/\/localhost:\d+\/_next\/static\/media\/[\w.-]+\.woff2)$/.test(request)
+    );
+
 export const passwordField = (page: Page) => page.getByLabel('Password', { exact: true });
 const ready = (page: Page) => page.locator('[data-portal][data-ready]');
 

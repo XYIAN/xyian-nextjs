@@ -13,13 +13,15 @@ export interface PortalStore {
     load(): Promise<PortalRecord>;
     /** Keeps one answer and gives back the record as it now stands. An empty value removes the answer. */
     save(question: string, value: string): Promise<PortalRecord>;
+    /** Removes every answer of whoever is signed in and gives back the record, now empty. */
+    clear(): Promise<PortalRecord>;
 }
 
 /** Why a store would not keep an answer, in words a client can read. */
 export class PortalStoreError extends Error {}
 
-/** The two calls of the browser's storage that the stand-in needs. */
-type Keep = Pick<Storage, 'getItem' | 'setItem'>;
+/** The three calls of the browser's storage that the stand-in needs. */
+type Keep = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 
 const isAnswer = (kept: unknown): kept is PortalAnswer =>
     typeof kept === 'object' &&
@@ -65,6 +67,11 @@ export const createBrowserStore = (intake: Intake, keep: Keep, now: () => Date =
             else delete record.answers[id];
             keep.setItem(key, JSON.stringify(record));
             return record;
+        },
+        clear: async () => {
+            // Its own key and no other: the browser's storage is shared with the rest of the site.
+            keep.removeItem(key);
+            return read();
         },
     };
 };

@@ -16,7 +16,7 @@ const PortalFrame = ({ signIn, children }: { signIn: SignInMode; children: React
         ) : (
             <>
                 {children}
-                <p className='portal-note'>{PORTAL_WORDS.demo}</p>
+                <p className='portal-note'>{PORTAL_WORDS.kept}</p>
                 {signIn === 'standin' && <p className='portal-note'>{SIGN_IN_WORDS.demo}</p>}
             </>
         )}

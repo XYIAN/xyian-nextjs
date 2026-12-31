@@ -100,10 +100,31 @@ export const describePortalStore = (name: string, make: (now: () => Date) => () 
             expect((await store.save('story', typed)).answers.story.value).toBe(typed);
         });
 
+        it('removes every answer at once, and gives back the record, now empty', async () => {
+            const open = make(testClock().now);
+            await open().save('name', 'Example Bakery');
+            await open().save('colour', 'blue');
+            expect(await open().clear()).toEqual({ intake: 'test', answers: {} });
+            expect(await open().load()).toEqual({ intake: 'test', answers: {} });
+        });
+
+        it('removes nothing, and says so the same way, when nothing was kept', async () => {
+            const store = make(testClock().now)();
+            expect(await store.clear()).toEqual({ intake: 'test', answers: {} });
+        });
+
+        it('keeps an answer given after everything was removed', async () => {
+            const store = make(testClock().now)();
+            await store.save('name', 'Example Bakery');
+            await store.clear();
+            expect(Object.keys((await store.save('colour', 'red')).answers)).toEqual(['colour']);
+        });
+
         it('has no way to say whose answers are wanted', () => {
             const store = make(testClock().now)();
             expect(store.load).toHaveLength(0);
             expect(store.save).toHaveLength(2);
+            expect(store.clear).toHaveLength(0);
         });
     });
 };

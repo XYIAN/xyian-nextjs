@@ -78,12 +78,12 @@ export interface IntakeExport {
     answers: ExportedAnswer[];
 }
 
+/** The questions and their answers, without the moment they were read: what a file and a mail both hold. */
+export type IntakeAnswers = Pick<IntakeExport, 'intake' | 'answers'>;
+
 /** Every question, in order, with its answer or none. It names no client. */
-export const intakeExport = (intake: Intake, record: PortalRecord, now: Date): IntakeExport => ({
-    format: 'xyian-intake',
-    version: 1,
+export const intakeAnswers = (intake: Intake, record: PortalRecord): IntakeAnswers => ({
     intake: { id: intake.id, title: intake.title },
-    exported: now.toISOString(),
     answers: intake.questions.map((question): ExportedAnswer => {
         const kept = keptAnswer(record, question.id);
         const answer = answerWords(question, kept?.value);
@@ -95,6 +95,14 @@ export const intakeExport = (intake: Intake, record: PortalRecord, now: Date): I
             ? { ...asked, kind: 'text', answer, changed: kept.changed }
             : { ...asked, kind: 'choice', answer, choice: kept.value, changed: kept.changed };
     }),
+});
+
+/** The file's contents: the answers, and when they were read. */
+export const intakeExport = (intake: Intake, record: PortalRecord, now: Date): IntakeExport => ({
+    format: 'xyian-intake',
+    version: 1,
+    ...intakeAnswers(intake, record),
+    exported: now.toISOString(),
 });
 
 export const intakeJson = (exported: IntakeExport): string => `${JSON.stringify(exported, null, 4)}\n`;
@@ -131,4 +139,34 @@ export const intakeMarkdown = ({ intake, exported, answers }: IntakeExport, zone
         `Exported ${dayOf(exported, zone)}. ${given} of ${answers.length} answered.\n`,
         ...sections,
     ].join('\n');
+};
+
+/**
+ * The longest mail link the portal makes. Mail apps differ in how long a link they take, and the
+ * shortest limits are near 2,000 characters.
+ */
+export const MAIL_LINK_LIMIT = 1900;
+
+/**
+ * A link that opens the client's own mail app with the answers in a new message. The site sends
+ * nothing. The subject and the text are each encoded as one piece, so nothing a client typed can add a
+ * recipient or a header. Past the limit the message carries no answer and asks for the file instead:
+ * `whole` says which it is.
+ */
+export const intakeEmail = (
+    { intake, answers }: IntakeAnswers,
+    to: string,
+    limit = MAIL_LINK_LIMIT
+): { href: string; whole: boolean } => {
+    const given = answers.filter(({ answer }) => answer !== null).length;
+    const head = [intake.title, `${given} of ${answers.length} answered.`, ''];
+    const link = (lines: string[]) => {
+        const subject = encodeURIComponent(`My answers: ${intake.title}`);
+        const body = encodeURIComponent(lines.join('\n').replace(/\r?\n/g, '\r\n'));
+        return `mailto:${to}?subject=${subject}&body=${body}`;
+    };
+    const whole = link([...head, ...answers.flatMap(({ question, answer }) => [question, answer ?? 'No answer yet.', ''])]);
+    return whole.length <= limit
+        ? { href: whole, whole: true }
+        : { href: link([...head, 'My answers are in the attached file.', '']), whole: false };
 };

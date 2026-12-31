@@ -7,8 +7,10 @@ time, sees every decision on one page, changes any of them later, and adds pictu
 
 **Status:** planned on 2026-12-30. Slice 1 is built: the questions, "your decisions" and the download, on
 a stand-in store. **For now the portal is built with no backend** (the owner, 2026-12-30): what is kept,
-what is parked and what slice 2 adds is in [client-portal-sign-in.md](client-portal-sign-in.md). Every
-slice stays off for visitors until the owner says launch.
+what is parked and what slice 2 adds is in [client-portal-sign-in.md](client-portal-sign-in.md). Slice 2c
+follows his answers of 2026-12-31: the answers stay on the client's device until removed, and
+"Your decisions" can forget them or send them by email. Every slice stays off for visitors until the
+owner says launch.
 
 This repo is public. No client's name, answer or picture is ever committed here. Every client in an
 example or a test is made up.
@@ -28,6 +30,9 @@ example or a test is made up.
 | The first slice | Questions, a "your decisions" page and a download, with a stand-in store and no account |
 | Who sees it | Nobody yet: the pages exist only in builds with `NEXT_PUBLIC_PORTAL=on` |
 | Where sign-in, answers and pictures live | Nowhere on a server for now: the portal is built with no backend, and nothing is set up at the host (the owner, 2026-12-30). His earlier answers, Neon with Resend and then the host's built-in database, are replaced. The answers stay in the client's browser and reach us as the file the client downloads and sends. A backend is parked behind two seams |
+| How the answers reach us with no server | The download, and a "Send by email" button that opens the client's own mail app. The site sends nothing. The owner, 2026-12-31: "A + calendly maybe?", where A was the download plus that button. The Calendly part is [proposed, not built](#book-a-call-proposed-not-built) |
+| Whether answers outlast the browser tab | Yes. The owner, 2026-12-31, chose "Keep them on the device until removed": a client can come back another day on the same device, and a "Forget my answers" button removes them |
+| Pictures, the server store, the builders' file | Parked, not dropped. The owner, 2026-12-31: "option A for now we can document and have it as potential future additions". They are [written down below](#possible-future-additions) and their issues stay open |
 
 A backend would plug in behind the store interface below and a second one for sign-in. Why it is parked,
 and what it would cost, is in [client-portal-sign-in.md](client-portal-sign-in.md).
@@ -37,14 +42,14 @@ and what it would cost, is in [client-portal-sign-in.md](client-portal-sign-in.m
 | Address | What it shows | Slice |
 |---|---|---|
 | `/portal` | The intake. One question at a time, how far along the client is, "Back", "Skip for now" and "Save and continue". It opens at the first question without an answer, and says so when none is left | 1 |
-| `/portal/decisions` | "Your decisions": every question with its answer, or "No answer yet". "Change" opens that question in place. Two buttons download the answers | 1 |
+| `/portal/decisions` | "Your decisions": every question with its answer, or "No answer yet". "Change" opens that question in place. Two buttons download the answers. From slice 2c: "Send by email" and "Forget my answers" | 1, 2c |
 | `/portal/sign-in` | Sign-in, when the portal asks for it. `/login`, today a token box that accepts nothing, then leads here | 2 |
 | A question that asks for pictures | The pictures added so far, with add, replace and remove | 4 |
 
 On every portal page:
 
-- A line says where the answers are kept. In slice 1 it reads "Demo: your answers stay in this browser
-  tab and are sent nowhere."
+- A line says where the answers are kept. From slice 2c it reads "Your answers are kept in this browser,
+  on this device, until you remove them. The site sends them nowhere." In slice 1 they ended with the tab.
 - What a change did is said in words in one status line: "Saved.", "Left for later." or what went wrong.
 - The page title names the page, never the client or an answer.
 - The portal's links are not fetched ahead of a click, so that a page asks the network for nothing while
@@ -112,6 +117,8 @@ interface PortalStore {
     load(): Promise<PortalRecord>;
     /** Keeps one answer and gives back the record as it now stands. An empty value removes the answer. */
     save(question: string, value: string): Promise<PortalRecord>;
+    /** Removes every answer and gives back the record, now empty. From slice 2c. */
+    clear(): Promise<PortalRecord>;
 }
 ```
 
@@ -126,7 +133,7 @@ interface PortalStore {
 
 | Store | Where the answers are | Slice |
 |---|---|---|
-| Stand-in | The browser's session storage: they outlast a reload and end with the tab | 1 |
+| Stand-in | The browser's local storage: they stay on the device, in that browser, until the client removes them. In slice 1 it was the session storage, and they ended with the tab | 1, 2c |
 | Server | A database, behind route handlers that read the session | 3 |
 
 ## The download
@@ -165,6 +172,82 @@ The Markdown file is for reading: a heading for each question, the answer under 
 as quoted lines so that nothing a client types can pass for a heading. `version` goes up when the shape
 changes. Slice 5 serves the same two files to the people who build the site.
 
+## Sending the answers, and forgetting them
+
+Slice 2c, [#160](https://github.com/XYIAN/xyian-nextjs/issues/160). Both are on "Your decisions", under
+the list, and neither asks anything of a server.
+
+### Send by email
+
+A link that looks like a button. It opens the client's own mail app with a new message to the site's
+address, the answers in it as plain text. **The site sends nothing:** the message leaves from the
+client's mail, when the client presses send there. The page says so before the button.
+
+```text
+Website intake
+2 of 3 answered.
+
+What is your business called?
+Example Bakery
+
+What is the site mainly for?
+Take bookings
+
+Who are your customers?
+No answer yet.
+```
+
+- **Nothing typed can add a recipient or a header.** The subject and the text are encoded as one piece
+  each, so an answer that reads `&cc=someone@example.com` stays text.
+- **A mail link has a length limit** that differs between mail apps. Past 1,900 characters the link
+  carries no answers: the message asks for the downloaded file instead, and the page says "Your answers
+  are too long for a mail link. Download the Markdown file and attach it to the message."
+- **With nothing answered** there is no button, and the page says there is nothing to send yet.
+- The link is the client's own doing, like every `mailto:` link on the site. No answer is in a page
+  address, and no request leaves the page.
+
+### Forget my answers
+
+The answers stay in the browser on that device, so a client on a shared computer needs a way to take
+them away. "Forget my answers" asks once, in place: "Remove all 4 answers from this device? This cannot
+be undone.", with "Yes, remove them" and "Keep them". No dialog opens over the page.
+
+- It goes through the store: `clear()`. A store on a server would remove the client's answers there.
+- Afterwards the list shows "No answer yet" for every question and the status line says "Your answers
+  are removed from this device."
+- **Keyboard:** the confirming step takes the keyboard when it opens. "Keep them" gives it back to
+  "Forget my answers"; after removing, the heading "On this device" has it.
+- Signing out, where sign-in is on, does not remove the answers. The page says that closing the browser
+  does not remove them either.
+- Answers typed before this slice lived in the tab and are not carried over. Nobody has been let in yet.
+
+### Book a call (proposed, not built)
+
+The owner's answer was "A + calendly maybe?". "Maybe" is not a decision, so this is a proposal and a
+question for him.
+
+- **What it would be:** a "Book a call" link beside "Send by email" that opens the owner's Calendly page
+  in a new tab. Nothing is embedded, so no script from another company loads on a portal page.
+- **What is there today:** nothing to reuse. The site has no booking link in its code. "Build your idea"
+  plans the same button for its last slice ([project-generator.md](project-generator.md)), and both
+  would read one address from one place.
+- **What it needs:** the address of the Calendly page, from the owner, and his yes.
+
+## Possible future additions
+
+Parked, not dropped (the owner, 2026-12-31). Each needs a server, and none is built or set up. The seams
+they would plug into are in the code already.
+
+| Addition | Issue | Plugs into | Needs |
+|---|---|---|---|
+| Answers kept on a server, one client apart from another | [#145](https://github.com/XYIAN/xyian-nextjs/issues/145) | `PortalStore`: the same three calls, behind route handlers that read the session | A backend, and the owner's yes to its cost |
+| Real sign-in at the host | [#144](https://github.com/XYIAN/xyian-nextjs/issues/144) | `PortalAuth` | The host's sign-in switched on, on the owner's yes |
+| Pictures | [#146](https://github.com/XYIAN/xyian-nextjs/issues/146) | A question kind of its own, and a private place for the files | The server store first |
+| A file the builders fetch | [#147](https://github.com/XYIAN/xyian-nextjs/issues/147) | The same two files the client downloads, served to a signed-in builder | The server store first |
+
+What a backend at the host would cost is in the record at the foot of
+[client-portal-sign-in.md](client-portal-sign-in.md).
+
 ## What is private, and how it is kept
 
 | Rule | How | Checked by |
@@ -179,6 +262,8 @@ changes. Slice 5 serves the same two files to the people who build the site.
 | Pictures carry no hidden data | Location and other metadata are removed before a picture is stored | Slice 4: a test picture with a location |
 | No secret in the repo or the browser | Keys live in environment variables that only the server reads | Slice 2: a search of the built scripts |
 | No real client in the repo | Made-up clients in tests, examples and stills. A client's questions live in storage | Review, and this note |
+| Answers do not stay on a shared device against the client's will | "Forget my answers" removes them, and the page says where they are kept | Slice 2c: a browser test that reads the browser's storage afterwards |
+| Nothing typed can change who a mail goes to | The mail link encodes the subject and the text, each as one piece | Slice 2c: a test with an answer that looks like a mail header |
 
 Before a client is invited, the privacy page gets a paragraph on what the portal stores, for how long,
 and how to have it deleted.
@@ -211,6 +296,7 @@ and how to have it deleted.
 |---|---|---|---|
 | 1 | [#143](https://github.com/XYIAN/xyian-nextjs/issues/143) | Questions, "your decisions", the download, the stand-in store | Nothing |
 | 2 | [#144](https://github.com/XYIAN/xyian-nextjs/issues/144) | Sign-in at `/portal/sign-in`, behind one setting: off, or an invitation and a password on a stand-in | Nothing. Real sign-in at the host is parked |
+| 2c | [#160](https://github.com/XYIAN/xyian-nextjs/issues/160) | Answers stay on the device until removed, "Forget my answers", "Send by email" | Nothing |
 | 3 | [#145](https://github.com/XYIAN/xyian-nextjs/issues/145) | A store on a server, one client apart from another | Parked: a backend |
 | 4 | [#146](https://github.com/XYIAN/xyian-nextjs/issues/146) | Pictures | Parked: slice 3 |
 | 5 | [#147](https://github.com/XYIAN/xyian-nextjs/issues/147) | The intake file for the people who build the site | Parked: slice 3. Until then the client's own download is that file |
@@ -233,6 +319,18 @@ Each slice is one pull request, with tests written first.
 | `e2e/store/portal.spec.ts` | The browser tests, in the build that has the flagged pages on |
 
 To see it: `NEXT_PUBLIC_PORTAL=on npm run dev`, then open `/portal`.
+
+### Files, slice 2c
+
+| File | Holds |
+|---|---|
+| `src/lib/portalStore.ts` | `clear()` in the store interface; the store in the browser removes its own key and no other |
+| `src/test/portalStore.contract.ts` | The tests every store must pass, now with removing everything |
+| `src/lib/portal.ts` | `intakeEmail`: the mail link, its limit, and what it says past the limit |
+| `src/constants/portalIntake.ts` | The words for sending and forgetting, and the line that says where the answers are kept |
+| `src/app/portal/components/usePortal.ts` | Opens the store on the browser's local storage; `clear` beside `save` |
+| `src/app/portal/components/Decisions.tsx` | "Send your answers", "Keep a copy", "On this device" under the list |
+| `e2e/store/portal.spec.ts`, `portal-sign-in.spec.ts` | Another tab has the answers, another browser has none; forgetting; the mail link; signing out leaves them |
 
 ### Sign-in, off or on
 
@@ -282,7 +380,7 @@ portal test through sign-in, and `npm run test:e2e:portal-open` builds with sign
 
 - The wording of the five questions, and whether five is the right number to start with.
 - Whether sign-in ships off or on. It is built both ways: off, or an invitation and a password.
-- With no server: how the answers reach us, and whether they outlast the browser tab.
+- Whether a "Book a call" link joins "Send by email", and the address it opens. Asked of the owner.
 - How long answers and pictures are kept after a project ends.
 - Whether a client should see when we have read their answers.
 - Whether the portal pages should load the site's analytics at all once clients sign in. Today every

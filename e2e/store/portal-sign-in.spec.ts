@@ -157,6 +157,25 @@ test.describe('with sign-in on', () => {
         await expect(signInHeading(other)).toBeVisible();
     });
 
+    test('signing out leaves the answers on the device, and says nothing of them to nobody', async ({ page }) => {
+        await acceptInvitation(page);
+        await page.getByRole('textbox', { name: 'What is your business called?', exact: true }).fill('Example Bakery');
+        await button(page, 'Save and continue').click();
+        await expect(page.getByText('Question 2 of 5')).toBeVisible();
+
+        await signOut(page);
+        // Signed out, no page of the portal shows an answer.
+        await page.goto('/portal/decisions');
+        await expect(signInHeading(page)).toBeVisible();
+        await expect(page.getByText('Example Bakery', { exact: true })).toHaveCount(0);
+
+        await signIn(page, STAND_IN.email, STAND_IN.password);
+        await expect(signedIn(page)).toBeVisible();
+        await page.goto('/portal/decisions');
+        await expect(page.locator('[data-portal][data-ready]')).toBeVisible();
+        await expect(page.getByText('1 of 5 answered.')).toBeVisible();
+    });
+
     test('somebody who is signed in is taken from sign-in to the portal', async ({ page }) => {
         await acceptInvitation(page);
         await page.goto('/portal/sign-in');
