@@ -364,12 +364,24 @@ The owner, 2026-12-31: "make sure its mobile first designed as most will likely 
 dashboard is used on a phone too.
 
 - **Each screen is designed and built at 390px wide first,** then checked at 375 and 412, then widened.
+- **Four sizes, from the phone up,** each designed for and each checked. The owner repeated it the same
+  day.
+
+  | Size | Checked at | What changes there |
+  |---|---|---|
+  | Phone | 390, with 375 and 412 | One column. Cards and lists, no tables. The main action within a thumb's reach |
+  | Tablet | 768 | Two columns where two things belong side by side. Still touch: 44px controls, no hover |
+  | Desktop | 1280 | The dashboard's parts side by side, in the same order. A table may be a table here |
+  | Ultrawide | 2560 | The page keeps a greatest width and stays in the middle. No line of text runs the width of the screen, and nothing is stretched to fill it |
 - **A control is at least 44px in both directions,** and nothing needs a hover.
 - **A form works with the on-screen keyboard open:** the field being typed in and its button stay in view.
 - **The owner's dashboard and the team list are cards or a list on a phone,** never a wide table squeezed.
   What is used most sits where a thumb reaches it.
 - **Tests that can fail:** no sideways scroll at 375; every control at least 44px; the team list and the
-  dashboard's main actions reachable at 375 without scrolling sideways.
+  dashboard's main actions reachable at 375 without scrolling sideways. At each of the four sizes: no
+  sideways scroll, nothing cut off or laid over something else, and the accessibility check. At 2560: the
+  page's content is no wider than its greatest width, and a paragraph's line stays within a readable
+  length.
 - **In pictures of the work, the phone comes first.**
 
 The pages built so far were tested for controls of at least 24px, and for no sideways scroll from 320px
@@ -382,11 +394,11 @@ first two clients still owe. Their real lists are private notes outside this rep
 generic: kinds of question, and made-up sample content. A company's real questions are data. The owner
 types them into his dashboard, and they live in the database, never in a commit, a test or a picture.
 
-Two of those lists were read on 2026-12-31, and a third company is to start with nothing answered at all.
-Between them the two lists hold about 60 open questions. All eight kinds below are used, and both lists
-ask for the same things around a question, which are set out under
-[Around a question](#around-a-question). Both also put the parts in the same order of use: forms first,
-then files, then the tracker, and messages last.
+Three such lists were read on 2026-12-31. One is of a company that starts with nothing answered at all.
+Between them they hold about 100 open questions. All eight kinds below are used, and all three ask for
+the same things around a question, which are set out under [Around a question](#around-a-question). All
+three also put the parts in the same order of use: forms first, then files, then the tracker, and
+messages last.
 
 ### The kinds of question
 
@@ -418,15 +430,16 @@ then files, then the tracker, and messages last.
 
 ### Around a question
 
-What the kinds alone do not cover. Every line here came up in both lists.
+What the kinds alone do not cover. Every line here came up in at least two of the three lists.
 
 | What | How it works | Kept as |
 |---|---|---|
-| "Not sure yet" and "Leave this out" | Two answers of their own, beside the question's field, on every question | A state on the answer: `given`, `unsure`, `left out`. Nothing kept means not answered yet, and is never read as a no |
+| "Not sure yet" and "Leave this out" | Two answers of their own, beside the question's field, on every question. "Leave this out" is also how a person says "I don't have one" | A state on the answer: `given`, `unsure`, `left out`. Nothing kept means not answered yet, and is never read as a no |
 | A note beside an answer | A few words under any answer, also under a choice or a yes | Text, with the same version |
 | A question asked only after a certain answer | A question may name another question and the answer that brings it up. Until then it is not shown and not counted as open | Two fields on the question |
 | A question asked once for each choice | "For each one you picked: its price." The question names a several-of-several question, and is asked again for each choice picked | One answer for each choice |
-| A list that grows | A question may be a small set of fields, answered as many times as the person likes: "Add another". On a phone each entry is a card, never a table row | One answer for each entry, in order |
+| A list that grows | A question may be a small set of fields, answered as many times as the person likes: "Add another". On a phone each entry is a card, never a table row. In the list of a company that starts with nothing, this is most of the work: one thing offered, with its price and its length, in one entry | One answer for each entry, in order |
+| A form that stays open | A form may be answered again whenever something changes, and is never finished. Each change is a new version and a task for the owner | A field on the form |
 | Something to look at beside a choice | A choice may carry a link, shown as a link under the same rules as a link answer | A field on the choice |
 | "Only for the owner" | A mark the person sets on one answer: use it, but do not put it on my site | A flag on the answer, shown wherever the answer is |
 | Short sets | A form holds five to seven questions, the most important first. Each answer is saved by itself, so a person can answer one on a phone and stop | The order of the questions |
@@ -438,10 +451,11 @@ What the kinds alone do not cover. Every line here came up in both lists.
   them as fields of a question and of an answer, with no new table.
 - **Taking back a yes cannot wait.** When a person changes a yes to a no, the change goes to the top of
   what is waiting for the owner, above everything else.
-- **Pictures stay parked,** and both lists name them as the part that would have helped second most. When
+- **Pictures stay parked,** and all three lists name them as the part that would help second most. When
   they come, a picture carries more than a file: where it should go, who can be recognized in it, whether
-  each of them agreed, and who took it. Whose yes it was is kept, because being allowed to answer is not
-  being allowed to agree for someone else.
+  each of them agreed, and who took it. That is kept with the picture, and no answer counts as no. Whose
+  yes it was is kept too, because being allowed to answer is not being allowed to agree for someone else.
+  The file as it was sent is never public.
 - **Tests that fail first, around a question:** "not sure yet" is not counted as answered and not as a no;
   a question that waits for another one is not shown, not counted and not in the downloads until its
   answer comes; a question asked for each choice loses the answers of a choice that is taken back, in the
@@ -457,7 +471,7 @@ On a phone, from the top. Wider screens put the same parts side by side, in the 
 |---|---|---|---|
 | 1 | What is owed | The forms not yet finished, each with how many questions are open, and the newest message not yet seen | "Nothing is waiting for you." |
 | 2 | Messages | The latest few, newest first, and a way to all of them | "No messages yet." |
-| 3 | Projects | Each project with its state in words, the owner's note, a link to the site when it has one, and three short lists: waiting for you, being made, ready to look at | "No project yet." |
+| 3 | Projects | Each project with its state in words, the owner's note, a link to the site when it has one, three short lists (waiting for you, being made, ready to look at), and how many questions are still open: an honest number for how far along it is | "No project yet." |
 | 4 | Past answers | The forms already answered, each leading to "Your decisions" | "Nothing answered yet." |
 
 - **What somebody has to do comes first.** The rest is for looking things up.
@@ -488,7 +502,7 @@ and is not planned here. Until then "ready to look at" in the tracker is words a
 | Way | What the person gets | What it needs | On a phone |
 |---|---|---|---|
 | A picture that links out | The site's own share picture, the one a link shows in a text message, with the address and "Open the site" | Nothing in the company's site. The picture is a designed card, not the page as it is today | Light: one picture, loaded late |
-| A live frame | The real site, scrolling inside the dashboard | One header line in each company's site, naming this site alone as allowed to frame it. Without it the browser shows an empty box | Heavy: a whole second site loads and runs, and one scrolling page sits inside another |
+| A live frame | The real site, scrolling inside the dashboard | A change of headers in each company's site, naming this site alone as allowed to frame it. Without it the browser shows an empty box | Heavy: a whole second site loads and runs, and one scrolling page sits inside another |
 | The picture first, the frame on a tap | The picture, and "Look at it here" where the site allows it | The same header line, site by site. A site without it keeps the picture and the link | Light until the person asks |
 
 Whichever is chosen:
@@ -501,8 +515,10 @@ Whichever is chosen:
 - **This site's own rule changes on portal pages only:** today no page here may show a frame or a picture
   from another site. The portal's pages would allow pictures and frames over `https://`, and every other
   page stays as it is. No company's address is written into this repo.
-- **The header line in a company's site** is that site's own change, made in its own repo: this site
-  alone is named, never "any site".
+- **The header change in a company's site** is that site's own change, made in its own repo. The sites
+  made from the owner's template refuse every frame today, with two headers. One of them can only say
+  "nobody" or "this site itself", so it goes; the other then names this site alone, never "any site".
+  Checked on one such site on 2026-12-31: both headers are there.
 - **Tests that fail first:** an address that is not `https://` is refused on the server; a person cannot
   set or change it; the frame's permissions are exactly the ones above; with the frame refused by the
   other site, the picture and the link still show; and no sideways scroll at 375px with the frame open.
