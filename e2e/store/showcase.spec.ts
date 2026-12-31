@@ -1262,19 +1262,55 @@ for (const width of [320, 344, 360, 375, 390, 412]) {
         await expect(card(page, 'Sourdough loaf')).toBeVisible();
         const broken = await page.locator('.idea-sketch .idea-cards .idea-card__name').evaluateAll((names) =>
             names.flatMap((name) => {
-                const text = name.firstChild as Text;
-                return [...text.data.matchAll(/\S+/g)]
-                    .filter((word) => {
+                const texts = document.createTreeWalker(name, NodeFilter.SHOW_TEXT);
+                const words: string[] = [];
+                for (let text = texts.nextNode() as Text | null; text; text = texts.nextNode() as Text | null) {
+                    for (const word of text.data.matchAll(/\S+/g)) {
                         const range = document.createRange();
                         range.setStart(text, word.index);
                         range.setEnd(text, word.index + word[0].length);
                         // A word on one line is one box. Broken in the middle, it is two.
-                        return range.getClientRects().length > 1;
-                    })
-                    .map((word) => word[0]);
+                        if (range.getClientRects().length > 1) words.push(word[0]);
+                    }
+                }
+                return words;
             })
         );
         expect(broken).toEqual([]);
+    });
+}
+
+// Found in a still as well: the arrow follows the last word, and where the name just filled the line the
+// arrow stood alone on the next one.
+for (const width of [320, 390, 1280]) {
+    test(`a card's arrow stays beside the last word of its name, inside the card (${width}px)`, async ({ page }) => {
+        await page.setViewportSize({ width, height: 900 });
+        for (const subject of ['homes', 'health', 'food', 'creative', 'other']) {
+            await openShowcase(page, FEW_PAGES.replace('subject=health', `subject=${subject}`));
+            await expect(page.locator('.idea-sketch .idea-cards .idea-card__name').first()).toBeVisible();
+            const wrong = await page.locator('.idea-sketch .idea-cards .idea-card__name').evaluateAll((names) =>
+                names.flatMap((name) => {
+                    const texts = document.createTreeWalker(name, NodeFilter.SHOW_TEXT);
+                    let last: Text | null = null;
+                    for (let text = texts.nextNode() as Text | null; text; text = texts.nextNode() as Text | null) {
+                        if (text.data.trim()) last = text;
+                    }
+                    if (!last) return [`${name.textContent}: no name`];
+                    const range = document.createRange();
+                    range.setStart(last, last.data.search(/\S+\s*$/));
+                    range.setEnd(last, last.data.length);
+                    const word = range.getBoundingClientRect();
+                    const mark = name.querySelector('.idea-card__mark')!.getBoundingClientRect();
+                    const card = name.closest('.idea-card')!.getBoundingClientRect();
+                    const middle = (mark.top + mark.bottom) / 2;
+                    return [
+                        ...(middle > word.top && middle < word.bottom ? [] : [`${name.textContent}: the arrow is on another line`]),
+                        ...(mark.right <= card.right && word.right <= card.right ? [] : [`${name.textContent}: wider than its card`]),
+                    ];
+                })
+            );
+            expect(wrong, subject).toEqual([]);
+        }
     });
 }
 
