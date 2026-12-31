@@ -23,6 +23,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 -   Showcase prototype: once the questions are done, a visitor can switch sections of the mockup off and on, and add four extras: a sample account, a sample chart, a sample receipt and AI help as a scripted demo with three prepared questions. A kind's main part cannot be switched off, every extra is marked as a sample, and none has anything to type into. Sections that are off travel in the link as `without=`.
 -   Showcase prototype: three more parts of the mockup answer a touch. With more than one page chosen, the tabs switch pages and keep what was picked on the way back; a service or product card opens to a few sample lines; and the review moves to the next sample review. Each is said in the page's status line, and nothing leaves the page.
 
+### Fixed
+
+-   Client portal: the Markdown file a client downloads names the day where the client is. It named the day in UTC, so a file made in the evening said tomorrow's date. The JSON file keeps the exact time in UTC.
+
 ## [6.7.0] - 2026-12-23
 
 ### Added
