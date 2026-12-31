@@ -944,7 +944,8 @@
 
 .idea-cards {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(5.5rem, 1fr));
+    // Wide enough for the longest word of a sample name. Where three do not fit, two share the row.
+    grid-template-columns: repeat(auto-fit, minmax(6rem, 1fr));
     gap: 0.4rem;
 }
 
@@ -960,10 +961,10 @@
 
     // The card's name is its button: it opens the card, and closes it again.
     &__name {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 0.25rem;
+        // A block, so the name has the card's whole width and breaks between words. The arrow follows
+        // the last word: beside the name it took room, and a long word broke in the middle on a phone.
+        display: block;
+        width: 100%;
         min-height: 1.75rem;
         padding: 0;
         font-size: var(--text-sm);
@@ -978,8 +979,11 @@
 
         // A small arrow, which turns over while the card is open.
         .idea-card__mark {
-            flex: none;
+            display: inline-block;
             width: 0.7rem;
+            height: 0.7rem;
+            margin-inline-start: 0.3rem;
+            vertical-align: -0.05rem;
             fill: none;
             stroke: currentColor;
             stroke-width: 1.5;
