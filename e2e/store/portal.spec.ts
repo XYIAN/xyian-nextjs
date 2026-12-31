@@ -161,6 +161,40 @@ test('answers stay on the device: after a reload, in another tab, and not in ano
     await elsewhere.close();
 });
 
+/**
+ * For each part under the list that has another part after it: the space, in pixels, between the lowest
+ * thing in it and the rule that starts the next part.
+ */
+const spaceUnderParts = (page: Page) =>
+    page.locator('.portal-more').evaluateAll((parts) =>
+        parts.slice(0, -1).map((part, index) => {
+            const lowest = Math.max(...[...part.querySelectorAll('*')].map((inside) => inside.getBoundingClientRect().bottom));
+            return Math.round(parts[index + 1].getBoundingClientRect().top - lowest);
+        })
+    );
+
+for (const width of [390, 768, 1280, 2560]) {
+    test(`each part under the list keeps clear of the next part's rule (${width}px)`, async ({ page }) => {
+        await page.setViewportSize({ width, height: 900 });
+
+        // With nothing answered a part ends in a line of text.
+        await openPortal(page, '/portal/decisions');
+        await expect(page.getByText('There is nothing to send yet.')).toBeVisible();
+        const empty = await spaceUnderParts(page);
+        expect(empty).toHaveLength(2);
+        for (const space of empty) expect(space).toBeGreaterThanOrEqual(16);
+
+        // With answers a part ends in a button.
+        await page.goto('/portal');
+        await answerAll(page);
+        await page.goto('/portal/decisions');
+        await expect(page.getByRole('link', { name: 'Send by email' })).toBeVisible();
+        const answered = await spaceUnderParts(page);
+        expect(answered).toHaveLength(2);
+        for (const space of answered) expect(space).toBeGreaterThanOrEqual(16);
+    });
+}
+
 for (const width of [320, 390, 1280]) {
     test(`"Forget my answers" asks once and removes them from the device (${width}px)`, async ({ page }) => {
         await page.setViewportSize({ width, height: 900 });
