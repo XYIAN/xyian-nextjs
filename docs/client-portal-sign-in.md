@@ -10,6 +10,25 @@ made or changed, by anyone.
 This repo is public. No client's address, name or answer is ever in it, no value of a key, and no figure
 from the owner's accounts: only public prices, and the names of settings.
 
+## Replaced in part on 2026-12-31
+
+The owner then asked for a dashboard and chose a server for it: a database at Neon on its free plan, and
+a one-time code for each client. The plan is [client-portal-server.md](client-portal-server.md). Where
+the two documents differ, that one holds:
+
+| This document says | From 2026-12-31 |
+|---|---|
+| The portal is built with no backend for now | A server is planned. The browser-only portal stays as the way it runs with no server, and as the demo |
+| Answers kept on a server: parked | Planned, slice 2 of the server plan |
+| Real sign-in at the host: parked | Sign-in is planned with a one-time code checked by the portal's own server, not at the host |
+| Neon: scrapped | Chosen again, on its free plan, for the database only |
+| Any mail sent by the portal: scrapped | Still not built. One place in the code is kept where a sender could plug in |
+| Route handlers on the site: not now | Planned: `/api/portal/*` |
+| Pictures: parked | Still parked |
+
+Everything below is kept as it was written, as the record of the browser-only portal and of what a
+backend at the host would cost.
+
 ## The owner's answers, 2026-12-30
 
 | Asked | Answered | Read here as |
