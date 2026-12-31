@@ -1134,9 +1134,13 @@ test('the switches work from the keyboard, and focus stays on the switch', async
 
 test('"Start over" forgets the switches, and a surprise starts with every section on', async ({ page }) => {
     await openShowcase(page, `${FINISHED}&without=cards`);
+    await expect(sectionGroup(page).getByRole('checkbox', { name: 'Card row' })).not.toBeChecked();
+    expect(await parts(page)).toEqual(['first-screen', 'time-picker', 'prices']);
     await button(page, 'Surprise me').click();
     await expect(page).not.toHaveURL(/without/);
-    for (const box of await sectionGroup(page).getByRole('checkbox').all()) await expect(box).toBeChecked();
+    // Every kind has at least a first screen and the part question 3 adds, and each is on again.
+    await expect(sectionGroup(page).getByRole('checkbox', { name: 'First screen' })).toBeChecked();
+    await expect(sectionGroup(page).getByRole('checkbox', { checked: false })).toHaveCount(0);
 
     await button(page, 'Start over').click();
     await expect(page).toHaveURL('/showcase');
