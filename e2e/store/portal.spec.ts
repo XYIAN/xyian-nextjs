@@ -173,7 +173,7 @@ const spaceUnderParts = (page: Page) =>
         })
     );
 
-for (const width of [390, 1280]) {
+for (const width of [390, 768, 1280, 2560]) {
     test(`each part under the list keeps clear of the next part's rule (${width}px)`, async ({ page }) => {
         await page.setViewportSize({ width, height: 900 });
 
