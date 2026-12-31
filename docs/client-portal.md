@@ -6,8 +6,9 @@ shared document. The portal moves that onto xyian.com: a client signs in, answer
 time, sees every decision on one page, changes any of them later, and adds pictures.
 
 **Status:** planned on 2026-12-30. Slice 1 is built: the questions, "your decisions" and the download, on
-a stand-in store. The work is split into the five slices below, one issue each, and every slice stays off
-for visitors until the owner says launch.
+a stand-in store. Slice 2 is planned in [client-portal-sign-in.md](client-portal-sign-in.md). The work is
+split into the five slices below, one issue each, and every slice stays off for visitors until the owner
+says launch.
 
 This repo is public. No client's name, answer or picture is ever committed here. Every client in an
 example or a test is made up.
@@ -26,10 +27,11 @@ example or a test is made up.
 | Where it lives | On xyian.com, in this repo, beside "Build your idea" |
 | The first slice | Questions, a "your decisions" page and a download, with a stand-in store and no account |
 | Who sees it | Nobody yet: the pages exist only in builds with `NEXT_PUBLIC_PORTAL=on` |
+| Where sign-in, answers and pictures live | Neon, with Resend to carry the sign-in mail, on their free tiers at an estimated $0 a month (the owner, 2026-12-30). No paid step is approved |
 
-**Not decided:** where sign-in, answers and pictures will live. The owner is leaning towards one hosted
-Postgres service that also brings sign-in and file storage. Until he has chosen, everything is built so
-that the choice plugs in behind the store interface below.
+The choice plugs in behind the store interface below and a second one for sign-in. A stand-in stays the
+default behind both, so that every check runs with no service. How that works, what it costs and what
+only the owner can set up is in [client-portal-sign-in.md](client-portal-sign-in.md).
 
 ## Screens
 
@@ -209,7 +211,7 @@ and how to have it deleted.
 | # | Issue | What it adds | Needs first |
 |---|---|---|---|
 | 1 | [#143](https://github.com/XYIAN/xyian-nextjs/issues/143) | Questions, "your decisions", the download, the stand-in store | Nothing |
-| 2 | [#144](https://github.com/XYIAN/xyian-nextjs/issues/144) | Sign-in at `/login`, and portal pages that need a session | The owner's choice of backend |
+| 2 | [#144](https://github.com/XYIAN/xyian-nextjs/issues/144) | Sign-in at `/login`, and portal pages that need a session | Nothing for the first half, on a stand-in. The owner's Neon project for the second |
 | 3 | [#145](https://github.com/XYIAN/xyian-nextjs/issues/145) | A store on a server, one client apart from another | Slice 2 |
 | 4 | [#146](https://github.com/XYIAN/xyian-nextjs/issues/146) | Pictures | Slice 3 |
 | 5 | [#147](https://github.com/XYIAN/xyian-nextjs/issues/147) | The intake file for the people who build the site | Slice 3; slice 4 for pictures |
@@ -235,15 +237,16 @@ To see it: `NEXT_PUBLIC_PORTAL=on npm run dev`, then open `/portal`.
 
 ## What only the owner can do
 
-- Choose the backend, make its account and project, and put its keys into the host's environment
-  variables. No agent makes an account or handles a key.
+- Make the backend's account and project, and put its keys into the host's environment variables. No
+  agent makes an account or handles a key. The steps are in
+  [client-portal-sign-in.md](client-portal-sign-in.md#what-only-the-owner-does).
 - Add the DNS records a mail sender needs, if sign-in is by an emailed code.
 - Decide when a client moves from their shared document to the portal.
 
 ## Open
 
 - The wording of the five questions, and whether five is the right number to start with.
-- How a client signs in: an emailed code, an emailed link or a password.
+- How a client signs in: an emailed code, an emailed link or a password. The sign-in plan proposes a code.
 - How long answers and pictures are kept after a project ends.
 - Whether a client should see when we have read their answers.
 - Whether the portal pages should load the site's analytics at all once clients sign in. Today every
