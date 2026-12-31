@@ -461,9 +461,12 @@ On a phone, from the top. Wider screens put the same parts side by side, in the 
 | 4 | Past answers | The forms already answered, each leading to "Your decisions" | "Nothing answered yet." |
 
 - **What somebody has to do comes first.** The rest is for looking things up.
-- **The order is one list in one file.** A person changing the order for themselves could be added on
-  top of it. Whether that should be buttons, dragging, or nothing for now is asked of the owner; it is not
-  built.
+- **The order is fixed, and it is one list in one file.** The owner, 2026-12-31, asked whether people
+  should be able to rearrange the parts: "Fixed order for now (Recommended)". Because the order is one
+  list, moving parts with up and down buttons can be added later without rework. Dragging is not planned.
+- **What a company still owes is its first real use.** The owner enters the open questions of a project
+  as that company's first forms, in his dashboard. From then on they are answered in the portal, and an
+  answer becomes a task for him. Nothing of it is typed into this repo.
 - **A new company starts with the website intake of slice 1** as its first form, unless the owner picks
   otherwise. The starter forms in this repo are generic and made up.
 - **The owner's own dashboard** follows the same order across all companies: what is waiting for *him*
