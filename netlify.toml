@@ -5,6 +5,10 @@
 [build]
   command = "npm run build"
   publish = ".next"
+  # Only the production context builds. Netlify skips a build when this command exits 0 and builds when
+  # it exits 1: production gives 1; deploy-preview, branch-deploy and dev give 0. Previews and branch
+  # deploys are turned off in Netlify's settings too; this is the second guard.
+  ignore = '[ "$CONTEXT" != "production" ]'
 
 [build.environment]
   NODE_VERSION = "26"

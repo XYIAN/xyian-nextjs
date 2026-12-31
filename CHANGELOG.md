@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+-   Branches: work now merges into `development`, the default branch, and xyian.com is built from `production` only. A release is a pull request from `development` into `production`. CI runs on pushes to both, and `netlify.toml` cancels any Netlify build that is not for production.
 -   Showcase prototype (still off in production): it now starts with a question, "What should someone be able to do first?". The sketch is a blueprint until the answer inks in the main part of a website, a booking site, a shop or a dashboard, and a link brings the same answer back.
 -   Showcase prototype: four questions, one at a time, now build the whole mockup. Four swatches show which are answered and lead back to change one. After the fourth, a visitor sees the mockup or goes a little deeper, where the eight pieces and "How many pages?" are asked.
 -   Showcase prototype: each kind of project now has parts of its own, with sample words that follow the subject, and one small task that works: pick a topic, pick a time, add to the basket or tick a task. A pick can be undone and never leaves the page. The frame is labelled "Interactive sketch" and made-up prices, tickets and reviews are marked as samples.
