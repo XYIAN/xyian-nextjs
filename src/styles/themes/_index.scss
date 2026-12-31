@@ -56,11 +56,17 @@
     --color-blueprint-line: #{p.$blue};
     --color-blueprint-grid: #{rgba(p.$blue, 0.14)};
 
-    // The colour moods a drawing can be inked in. Text on them uses on-accent
+    // The colour moods a mockup can be drawn in. Each is two colours: the ink of its lines and buttons,
+    // and the window they sit in. Text on the ink uses on-accent; text in the window uses the roles a
+    // surface takes. Both are judged for every mood in theme.test.ts
     --color-mood-calm: #{p.$blue};
+    --color-mood-calm-surface: #{p.$navy};
     --color-mood-fresh: #{p.$mint};
+    --color-mood-fresh-surface: #{p.$forest};
     --color-mood-warm: #{p.$amber};
+    --color-mood-warm-surface: #{p.$umber};
     --color-mood-soft: #{p.$red-light};
+    --color-mood-soft-surface: #{p.$wine};
 
     // Interaction inside panels
     --color-primary: #{p.$blue};

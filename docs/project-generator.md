@@ -112,7 +112,7 @@ already shows what this page does (brainstorm).
 | 1 | What should someone be able to do first? | See what I do, pick a time, shop my products, check on their work | The kind: website, booking, shop or dashboard. The whole layout |
 | 2 | What do you work with? | Homes and gardens, health and movement, food and drink, creative work, something else | The drawing on the first screen, its words, and the three things on offer: the same three are services, products, times to book or jobs, as the kind needs |
 | 3 | What do customers ask you most? | What does it cost, when will it be ready, where do I go, can I see an example | One more part: prices, a timeline, a map or examples |
-| 4 | How should it feel? | Calm, fresh, warm, soft | The ink the mockup is drawn in. Slice 4 makes each a full colour mood |
+| 4 | How should it feel? | Calm, fresh, warm, soft | The colour mood: the ink the mockup is drawn in, and the colour of its window |
 
 - **Progress** is four small ink swatches, one per answer. Each fills when answered and can be chosen
   again to change that answer without starting over (brainstorm). A swatch can also be chosen early, so
@@ -153,7 +153,23 @@ the email or any request, and a test checks that the page asks for nothing while
 pick stays when another answer changes, and starts afresh when the kind does.
 
 **Words follow the subject.** Each answer to question 2 has a headline, a line of text and three things
-with a price. All of it is invented. No business name appears until slice 4 adds the visitor's own.
+with a price. All of it is invented. No business name appears until the visitor types their own.
+
+**Make it yours (slice 4).** Once the questions are done, a small panel under "Your mockup is ready"
+offers two things to change by hand.
+
+- **A business name.** It shows at the top of the mockup's window as it is typed, tidied: no spaces at
+  the ends, and at most 40 characters. It is text and is shown as text. The page holds it in memory and
+  nowhere else, so a reload forgets it, and so does "Start over". A line under the field says so. The
+  functions that write the address and the email are never given the name, and a test fails if it turns
+  up in the address, the copied link, the email, the page title, the browser's storage or a request.
+  The email will carry it from slice 6, because the visitor writes and sends that email themselves.
+- **The colour mood.** The same four as question 4, as one row of chips. Choosing one here changes that
+  answer, so the address and the link follow it. A mood is two colours from the theme: an ink for lines
+  and buttons, and a window colour. It changes those and nothing else: a browser test compares where
+  every part sits and what it says in all four moods, and they must be the same.
+
+Where the mockup is small and pinned, the name is left out with the other words.
 
 **Where the mockup is small,** an inked part is a small filled drawing with no words, and nothing in it
 takes focus. That is a phone or a narrow window while a question is open, when the mockup is pinned.
@@ -205,7 +221,7 @@ Each line says what the file is for. Names may change in review. The split may n
 | `src/lib/ideaFlow.ts` | Pure functions: where a visitor starts, what comes after a step, and when nothing is left to ask |
 | `src/lib/ideaTask.ts` | Pure functions: what a pick does to a task, and what the task then says |
 | `src/lib/ideaEvents.ts` | The few events we count. It can name only choices from the lists above |
-| `src/styles/themes/` (grows) | The colour moods, as theme roles. Raw colours stay in the palette |
+| `src/styles/themes/` (grows) | The colour moods, as theme roles: an ink and a window colour each. Raw colours stay in the palette, and `theme.test.ts` judges every mood's text and lines |
 | `src/effects/_ink.scss` | Blueprint to inked. Knows nothing about this site, and rests in the inked state when motion is off |
 | `IdeaBuilder` (exists) | Holds the answers and lays out question, mockup and result |
 | `QuestionStep` | One question as a group of choices, usable by keyboard and screen reader |
@@ -213,7 +229,8 @@ Each line says what the file is for. Names may change in review. The split may n
 | `Mockup` | The frame. Draws the parts a list names, each in its stage |
 | `mockup/` parts | Two small components per part in the table above: its drawing, which is also its blueprint, and its inked part with words |
 | `MockupDialog` | The full-size mockup on a phone. A native dialog, so focus and Escape work without extra code |
-| `TunePanel` | Name, colour mood, sections and extras on or off |
+| `TunePanel` | Name and colour mood (slice 4). Sections and extras on or off come in slice 5 |
+| `src/constants/ideaTune.ts` | The tune panel's words, and the longest name the mockup shows |
 | `IdeaEndings` | The brief as a readable note, then email, book a call, copy link |
 | `ProjectMatches` | "Projects like it". Today it is part of `IdeaBuilder` |
 | `StageSwitch` | For the owner only, when the address asks for it: shows all blueprint or all inked, to judge each |
@@ -267,12 +284,14 @@ address or an event.
 | After slice 1 | 242.4 kB | 88.1 kB |
 | After slice 2 | 245.0 kB | 88.6 kB |
 | After slice 3 | 247.9 kB | 89.4 kB |
-| Added so far | 7.2 kB | 2.0 kB |
+| After slice 4 | 248.4 kB | 89.8 kB |
+| Added so far | 7.7 kB | 2.4 kB |
 
 Measured as every script and stylesheet the page's HTML names, each compressed with gzip: the first two
-rows on 2026-12-29, slices 2 and 3 on 2026-12-30. Nearly all of it is the site's shared code: the privacy
-page loads 236.8 kB of script. Three slices have used a quarter of the limit for script and a quarter of
-the limit for styles, with four questions, the flow, ten parts in two stages and four tasks in place.
+rows on 2026-12-29, slices 2 to 4 on 2026-12-30. Nearly all of it is the site's shared code: the privacy
+page loads 236.8 kB of script. Four slices have used a quarter of the limit for script and under a
+third of the limit for styles, with four questions, the flow, ten parts in two stages, four tasks, the
+name and four colour moods in place.
 Each later slice adds a row.
 
 ## What can go wrong
@@ -330,6 +349,8 @@ launch, one social preview picture for the page. For the guide, a set of poses, 
 
 ## Open
 
-- The colour moods are named Calm, Fresh, Warm and Soft. No trademark search has been done. "Calm" is
-  also the name of a meditation app; here it is one colour label among four. Slice 4 decides whether
-  that needs a closer look before launch.
+- The colour moods are named Calm, Fresh, Warm and Soft. Each is an everyday word used as a label for a
+  set of colours, in a list of four, and names nothing we offer. "Calm" is also the name of a meditation
+  app and "Fresh" of a cosmetics brand; that was known when the names were chosen. No search of a
+  trademark register has been done, and whether one is wanted before launch is the owner's call. The
+  names live in one list (`ideaQuestions.ts`), so a change is one line each.

@@ -16,6 +16,7 @@ import {
     buildMockup,
     ideaEmail,
     ideaHref,
+    ideaName,
     ideaSummary,
     matchProjects,
     mockupStatus,
@@ -30,6 +31,7 @@ import { STATUS_LABEL, projectHref } from '@/lib/projects';
 import Mockup from './Mockup';
 import StageSwitch from './StageSwitch';
 import StepSwatches from './StepSwatches';
+import TunePanel from './TunePanel';
 
 const SURPRISE_SIZE = 3;
 const ASKED = [...IDEA_QUESTIONS, ...IDEA_DEEPER_QUESTIONS];
@@ -85,6 +87,9 @@ const CopyLink = ({ href }: { href: string }) => {
 const IdeaBoard = ({ start, view }: { start: Idea; view?: IdeaStage }) => {
     const [{ answers, pieces: picked }, setIdea] = useState(start);
     const [step, setStep] = useState(() => startStep(start.answers));
+    // The business name, as typed. It lives here and nowhere else: not in the address, the link, the
+    // email or the browser's storage, so a reload forgets it.
+    const [name, setName] = useState('');
     // What the last change did, in words. An idea from a link is said whole.
     const [said, setSaid] = useState(() => ideaSaid(start));
     const [stage, setStage] = useState(view);
@@ -118,13 +123,13 @@ const IdeaBoard = ({ start, view }: { start: Idea; view?: IdeaStage }) => {
 
     // A new step takes the place of the last one, and of the button that led to it. Focus goes to the
     // answer already given, or else to the first thing in the new step, so a keyboard carries straight on.
+    // When the questions end that is the heading, not the colour mood chosen in the panel under it.
     // It is brought clear of the pinned sketch too: Firefox does not do that after a click.
     useEffect(() => {
         if (!moved.current) return;
         moved.current = false;
-        const first =
-            panel.current?.querySelector<HTMLElement>('input[type="radio"]:checked') ??
-            panel.current?.querySelector<HTMLElement>('input, [tabindex="-1"]');
+        const given = step === DONE ? null : panel.current?.querySelector<HTMLElement>('input[type="radio"]:checked');
+        const first = given ?? panel.current?.querySelector<HTMLElement>('input, [tabindex="-1"]');
         first?.focus();
         first?.scrollIntoView?.({ block: 'nearest' });
     }, [step]);
@@ -159,6 +164,7 @@ const IdeaBoard = ({ start, view }: { start: Idea; view?: IdeaStage }) => {
     };
 
     const startOver = () => {
+        setName('');
         change(NO_IDEA, '');
         go(startStep(NO_IDEA.answers));
     };
@@ -208,6 +214,12 @@ const IdeaBoard = ({ start, view }: { start: Idea; view?: IdeaStage }) => {
                         <div className='idea-done'>
                             <h2 tabIndex={-1}>Your mockup is ready</h2>
                             <p>Choose a number above to change an answer. When it looks right, send it to us.</p>
+                            <TunePanel
+                                name={name}
+                                onName={setName}
+                                mood={answers.mood}
+                                onMood={(mood) => answer('mood', mood)}
+                            />
                         </div>
                     )}
 
@@ -260,7 +272,7 @@ const IdeaBoard = ({ start, view }: { start: Idea; view?: IdeaStage }) => {
             <div className='idea-side' ref={side}>
                 {stage && <StageSwitch stage={stage} onChange={setStage} />}
                 {/* The project as a sketch to try. The status line below says each change in words. */}
-                <Mockup mockup={mockup}>
+                <Mockup mockup={mockup} name={ideaName(name)}>
                     {picked.map(({ id, icon, label }) => (
                         <div key={id} className='idea-sketch__block'>
                             <i className={`pi ${icon}`} />

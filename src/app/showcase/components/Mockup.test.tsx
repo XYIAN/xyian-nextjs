@@ -145,4 +145,31 @@ describe('Mockup', () => {
         // The pieces a visitor adds are drawn inside the same frame.
         expect(container.querySelector('.idea-sketch__blocks')).toHaveTextContent('Bookings');
     });
+
+    it('shows the business name the visitor typed, as text, and nothing in its place before', () => {
+        const { container, rerender } = render(<Mockup mockup={buildMockup(FOUR)} />);
+        expect(container.querySelector('.idea-sketch__brand')).not.toBeInTheDocument();
+
+        rerender(<Mockup mockup={buildMockup(FOUR)} name='Example Bakery' />);
+        expect(container.querySelector('.idea-sketch__brand')).toHaveTextContent('Example Bakery');
+        // Inside the window, so it reads as the site's own name.
+        expect(container.querySelector('.idea-sketch .idea-sketch__brand')).toBeInTheDocument();
+
+        rerender(<Mockup mockup={buildMockup(FOUR)} name='<img src=x onerror=alert(1)>' />);
+        expect(container.querySelector('.idea-sketch__brand')).toHaveTextContent('<img src=x onerror=alert(1)>');
+        expect(container.querySelector('.idea-sketch__brand img')).toBeNull();
+    });
+
+    it('draws the same parts in every colour mood', () => {
+        const moods = IDEA_QUESTIONS.find(({ id }) => id === 'mood')!.choices.map(({ id }) => id);
+        const { container, rerender } = render(<Mockup mockup={buildMockup(FOUR)} />);
+        const calm = drawn(container);
+        const words = container.querySelector('.idea-sketch__parts')!.textContent;
+        for (const mood of moods) {
+            rerender(<Mockup mockup={buildMockup({ ...FOUR, mood })} />);
+            expect(container.querySelector('.idea-sketch')).toHaveAttribute('data-mood', mood);
+            expect(drawn(container)).toEqual(calm);
+            expect(container.querySelector('.idea-sketch__parts')!.textContent).toBe(words);
+        }
+    });
 });
