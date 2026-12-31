@@ -520,7 +520,7 @@ before code.
 | 4 | [#165](https://github.com/XYIAN/xyian-nextjs/issues/165) | A company's team: the list in the menu, and the admin's invite, new code, remove and make admin | The same |
 | 5 | [#164](https://github.com/XYIAN/xyian-nextjs/issues/164) | The owner sends a message or a form; it waits in the company's portal; a person answers. With it, the [kinds of question](#the-kinds-of-question) beyond the three built, and what goes [around a question](#around-a-question). If that is too much for one pull request, the kinds go first | The same |
 | 6 | | What is left: the privacy page's paragraph, deleting a company's data on request, the launch checks | |
-| 7 | | [A look at the company's site](#a-look-at-the-companys-site), in the way the owner picks | Stills with a made-up site, phone first |
+| 7 | [#167](https://github.com/XYIAN/xyian-nextjs/issues/167) | [A look at the company's site](#a-look-at-the-companys-site), in the way the owner picks | Stills with a made-up site, phone first |
 
 Beside these, as small pull requests of their own: the pages built so far against the 44px rule.
 
