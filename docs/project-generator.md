@@ -345,7 +345,7 @@ address or an event.
 | After slice 4 | 248.4 kB | 89.8 kB |
 | After slice 5 | 250.6 kB | 90.1 kB |
 | Slice 5 with the client portal's first slice merged in | 251.6 kB | 90.5 kB |
-| After #150: pages, cards and reviews | 252.9 kB | 90.7 kB |
+| After #150: pages, cards and reviews | 252.9 kB | 90.8 kB |
 | Added so far, by the showcase | 11.2 kB | 2.9 kB |
 
 Measured as every script and stylesheet the page's HTML names, each compressed with gzip: the first two
