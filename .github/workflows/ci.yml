@@ -59,6 +59,39 @@ jobs:
       - run: npm run typecheck
       - run: npm run test:coverage
 
+  portal-postgres:
+    name: Portal server on a real Postgres
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # The unit tests run the portal's SQL on a Postgres inside the test process, which has one
+    # connection. Here the same tests run on a real one that this job starts for itself, with two
+    # connections, so the tests of two requests at once run too. No account, no cost, nothing kept.
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: portal_test
+          # Not a secret: it opens a database that exists only inside this job.
+          POSTGRES_PASSWORD: only-inside-this-job
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d portal_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run test:portal-server
+        env:
+          PORTAL_TEST_POSTGRES_URL: postgresql://postgres:only-inside-this-job@localhost:5432/portal_test
+          PORTAL_TEST_POSTGRES_NEEDED: 'yes'
+
   e2e:
     name: E2E smoke + accessibility (Playwright)
     needs: verify
