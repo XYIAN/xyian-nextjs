@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
-import { openPortal, quiet } from './portal';
+import { carried, openPortal, quiet } from './portal';
 
 // Lives here because, like the store and the showcase, /portal only exists in the build these tests use.
 
@@ -195,7 +195,7 @@ for (const width of [320, 390, 1280]) {
         await expect(button(page, 'Forget my answers')).toHaveCount(0);
         await expect(page.getByText('Nothing is kept yet.')).toBeVisible();
         expect(await keptOnDevice(page)).toEqual([]);
-        expect(requests).toEqual([]);
+        expect(carried(requests)).toEqual([]);
         expect(await axeViolations(page)).toEqual([]);
 
         // They are gone for good: a reload brings nothing back.
@@ -250,7 +250,7 @@ test('"Send by email" opens the client\'s own mail with the answers, and the pag
     for (const answer of Object.values(CLIENT)) {
         expect(decodeURIComponent(page.url())).not.toContain(answer);
     }
-    expect(requests).toEqual([]);
+    expect(carried(requests)).toEqual([]);
 });
 
 test('nothing a client types can add a recipient to the mail', async ({ page }) => {
@@ -349,9 +349,8 @@ test('nothing leaves the page, and no answer reaches the address or the title', 
     await page.waitForLoadState('networkidle');
     const requests: string[] = [];
     page.on('request', (request) => requests.push(`${request.method()} ${request.url()}`));
-    // What the page itself asked for. A download made in the page reads its own data, and Firefox
-    // fetches the site's icon again after a move between pages: neither is the page sending anything.
-    const sent = () => requests.filter((request) => !/ blob:|\/icon\.png\?/.test(request));
+    // What the page asked for that could carry something away: see `carried`.
+    const sent = () => carried(requests);
     const address = page.url();
 
     await answerAll(page);
