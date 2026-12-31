@@ -1,0 +1,143 @@
+// The client portal: the questions one at a time, and "your decisions".
+
+.portal {
+    max-width: 46rem;
+    margin: 0 auto;
+    padding: 6rem 1rem 4rem;
+
+    &__intro {
+        margin: 0.5rem 0 2rem;
+        color: var(--color-text-soft);
+    }
+}
+
+// The portal's two pages. The one in view is marked by weight and a line, not by colour alone.
+.portal-nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-bottom: 2rem;
+
+    a {
+        display: inline-flex;
+        align-items: center;
+        min-height: 2.75rem;
+        padding: 0 1rem;
+        color: var(--color-text);
+        text-decoration: none;
+        border: 1px solid var(--color-panel-border-strong);
+        border-radius: 999px;
+
+        &[aria-current='page'] {
+            font-weight: var(--font-semibold);
+            border: 2px solid var(--color-accent);
+        }
+
+        &:focus-visible {
+            outline: 2px solid var(--color-accent);
+            outline-offset: 2px;
+        }
+    }
+}
+
+.portal-progress {
+    margin: 0 0 1rem;
+    color: var(--color-text-soft);
+}
+
+.portal-step {
+    min-width: 0;
+
+    h2 {
+        margin: 0 0 0.5rem;
+        font-size: var(--text-xl);
+
+        // The heading takes the keyboard when the questions end. It is not a control, so it shows no ring.
+        &:focus {
+            outline: none;
+        }
+    }
+}
+
+.portal-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-top: 1.5rem;
+}
+
+.portal-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    color: var(--color-accent);
+    text-decoration: underline;
+
+    &:focus-visible {
+        outline: 2px solid var(--color-accent);
+        outline-offset: 2px;
+    }
+}
+
+// What the last change did, in words. Its room is kept, so nothing jumps when it speaks.
+.portal-status {
+    min-height: 1.5rem;
+    margin: 1rem 0 0;
+    color: var(--color-text-soft);
+}
+
+.portal-decisions__list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    li {
+        padding: 1.25rem 0;
+        border-top: 1px solid var(--color-panel-border-strong);
+    }
+
+    // The question is the label, the answer is what is read.
+    h2 {
+        margin: 0 0 0.25rem;
+        font-size: var(--text-base);
+        font-weight: var(--font-medium);
+        color: var(--color-text-soft);
+    }
+}
+
+.portal-answer {
+    margin: 0 0 0.75rem;
+    font-size: var(--text-lg);
+    // A typed answer keeps its lines, and a long word does not push the page wide.
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+
+    &[data-empty] {
+        color: var(--color-text-soft);
+        font-style: italic;
+    }
+}
+
+.portal-downloads {
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--color-panel-border-strong);
+
+    h2 {
+        margin: 0 0 0.25rem;
+        font-size: var(--text-xl);
+    }
+
+    p {
+        margin: 0;
+        color: var(--color-text-soft);
+    }
+}
+
+// Where the answers are kept, said on every portal page.
+.portal-note {
+    margin: 3rem 0 0;
+    padding-top: 1rem;
+    font-size: var(--text-sm);
+    color: var(--color-text-soft);
+    border-top: 1px solid var(--color-panel-border);
+}

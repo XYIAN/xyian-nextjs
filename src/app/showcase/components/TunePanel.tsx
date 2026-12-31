@@ -3,7 +3,7 @@
 import { useId, useState } from 'react';
 import { IDEA_QUESTIONS } from '@/constants/ideaQuestions';
 import { IDEA_NAME_LIMIT, IDEA_TUNE_WORDS } from '@/constants/ideaTune';
-import { revealOnKeyboardFocus } from './reveal';
+import { revealOnKeyboardFocus } from '@/components/questions/reveal';
 
 // The moods are the answers to "How should it feel?": one list, asked there and offered again here.
 const MOODS = IDEA_QUESTIONS.find(({ id }) => id === 'mood')?.choices ?? [];

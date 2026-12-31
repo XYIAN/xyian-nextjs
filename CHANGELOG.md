@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+-   Client portal, first slice (off in production; only in builds with `NEXT_PUBLIC_PORTAL=on`): `/portal` asks five generic intake questions one at a time, a choice or a typed answer, and `/portal/decisions` lists every answer, lets each be changed and downloads them as Markdown and JSON. Answers go through a small store interface; the stand-in keeps them in the browser tab and sends nothing anywhere. See `docs/client-portal.md`.
+
 ### Changed
 
 -   Branches: work now merges into `development`, the default branch, and xyian.com is built from `production` only. A release is a pull request from `development` into `production`. CI runs on pushes to both, and `netlify.toml` cancels any Netlify build that is not for production.

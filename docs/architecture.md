@@ -24,7 +24,8 @@ route lives beside that route.
 2. **Logic is pure where it can be.** `filterProjects` and the cart functions take data and return data,
    so they are tested without a browser.
 3. **Depend on a small interface at the edges.** The checkout API talks to `PaymentsPort`, not to Stripe,
-   which is why a demo provider and the tests need no Stripe account.
+   which is why a demo provider and the tests need no Stripe account. The client portal talks to
+   `PortalStore` the same way; see [client-portal.md](client-portal.md).
 4. **An abstraction must earn its place.** It removes duplication or coupling that exists today. No
    wrappers for one caller, and no options nobody passes.
 5. **Base owns size, the theme owns colour, components own layout.** Raw colours appear only in
