@@ -63,7 +63,7 @@ const firstControl = (page: Page, { kind, task }: (typeof KINDS)[number]) =>
         .getByRole(kind === 'dashboard' ? 'checkbox' : 'button')
         .first();
 /** One question at a time: the groups in the panel that asks. The mockup has a group of its own, the task. */
-const asked = (page: Page) => page.locator('.idea-panel').getByRole('group');
+const asked = (page: Page) => page.locator('.idea-panel').locator('fieldset.idea-question, fieldset.idea-pieces');
 
 const parts = (page: Page) =>
     page.locator('.idea-sketch [data-part]').evaluateAll((all) => all.map((part) => part.getAttribute('data-part')));
@@ -109,7 +109,8 @@ for (const width of [320, 390, 768, 1280]) {
         await expect(status).toHaveText('Bookings. No projects like it yet.');
         await expect(page.getByRole('heading', { name: 'Projects like it' })).toBeHidden();
         await page.getByRole('checkbox', { name: /^Payments/ }).check();
-        await expect(status).toHaveText('Bookings, Payments. 1 project like it.');
+        // Payments is one of the four pieces that also add a sample part to the mockup.
+        await expect(status).toHaveText('The sample receipt is added. Bookings, Payments. 1 project like it.');
         await expect(page.locator('.idea-matches li').first()).toHaveText(
             /XYIAN Photography\s*Payments · Coming Soon/i
         );
@@ -906,4 +907,276 @@ test('the name and the colour mood work by touch, on controls large enough for a
     await page.keyboard.type(NAME);
     await expect(brand(page)).toHaveText(NAME);
     await context.close();
+});
+
+// Sections on or off, and the four extras.
+const EXTRAS = [
+    { id: 'account', piece: /^Customer accounts/, title: 'Your account', sample: 'Sample account', says: 'The sample account is added.' },
+    { id: 'chart', piece: /^Progress tracking/, title: 'This month', sample: 'Sample numbers', says: 'The sample chart is added.' },
+    { id: 'receipt', piece: /^Payments/, title: 'Receipt', sample: 'Sample receipt', says: 'The sample receipt is added.' },
+    { id: 'helper', piece: /^AI help/, title: 'Ask the helper', sample: 'Scripted demo', says: 'The scripted AI helper is added.' },
+] as const;
+const WITH_EXTRAS = '&with=accounts,progress,payments,ai';
+const ALL_EXTRAS = `${FINISHED}${WITH_EXTRAS}`;
+const sectionGroup = (page: Page) => page.getByRole('group', { name: 'Sections', exact: true });
+const extraGroup = (page: Page) => page.getByRole('group', { name: 'Extras', exact: true });
+const extraPart = (page: Page, id: string) => page.locator(`.idea-sketch [data-extra='${id}']`);
+const extrasDrawn = (page: Page) =>
+    page.locator('.idea-sketch [data-extra]').evaluateAll((all) => all.map((part) => part.getAttribute('data-extra')));
+/** Anything in the mockup's extras that could be typed into or chosen from, apart from a button. */
+const fieldsIn = (page: Page) => page.locator('.idea-sketch [data-extra]').locator('input, textarea, select, [contenteditable]');
+
+for (const width of [320, 390, 768, 1280]) {
+    test(`a section switched off is gone from the mockup, and the status line says so (${width}px)`, async ({ page }) => {
+        await page.setViewportSize({ width, height: 900 });
+        // Nothing to switch until the questions are done.
+        await expect(sectionGroup(page)).toBeHidden();
+        await expect(extraGroup(page)).toBeHidden();
+
+        await openShowcase(page, FINISHED);
+        const switches = sectionGroup(page).getByRole('checkbox');
+        await expect(switches).toHaveCount(3);
+        for (const box of await switches.all()) await expect(box).toBeChecked();
+        await expect(sectionGroup(page)).toHaveAccessibleDescription('The time picker stays on. It is what a booking site is for.');
+
+        await sectionGroup(page).getByRole('checkbox', { name: 'Card row' }).uncheck();
+        expect(await parts(page)).toEqual(['first-screen', 'time-picker', 'prices']);
+        await expect(page.getByRole('status')).toHaveText('The card row is switched off.');
+        await expect(page).toHaveURL(`${FINISHED}&without=cards`);
+        // Gone, not left as an empty place.
+        await expect(page.locator('.idea-sketch .idea-blueprint')).toHaveCount(0);
+        await expect(page.locator('.idea-summary')).toContainText('Card row');
+        expect(await axeViolations(page)).toEqual([]);
+
+        await sectionGroup(page).getByRole('checkbox', { name: 'Price list' }).uncheck();
+        await expect(page.getByRole('status')).toHaveText('The price list is switched off.');
+        await expect(page).toHaveURL(`${FINISHED}&without=cards,prices`);
+        expect(await parts(page)).toEqual(['first-screen', 'time-picker']);
+
+        await sectionGroup(page).getByRole('checkbox', { name: 'Card row' }).check();
+        await expect(page.getByRole('status')).toHaveText('The card row is back on.');
+        expect(await parts(page)).toEqual(['first-screen', 'cards', 'time-picker']);
+        await expect(page).toHaveURL(`${FINISHED}&without=prices`);
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+    });
+}
+
+for (const width of [390, 768, 1280]) {
+    test(`each extra appears when switched on, is marked as a sample, and takes no typing (${width}px)`, async ({ page }) => {
+        await page.setViewportSize({ width, height: 900 });
+        await openShowcase(page, FINISHED);
+        await expect(extraGroup(page).getByRole('checkbox')).toHaveCount(EXTRAS.length);
+        await expect(extraGroup(page)).toHaveAccessibleDescription(/sample/i);
+        expect(await extrasDrawn(page)).toEqual([]);
+
+        for (const { id, piece, title, sample, says } of EXTRAS) {
+            await expect(extraPart(page, id)).toHaveCount(0);
+            await extraGroup(page).getByRole('checkbox', { name: piece }).check();
+            await expect(extraPart(page, id)).toBeVisible();
+            await expect(extraPart(page, id)).toBeInViewport();
+            await expect(extraPart(page, id).getByText(title, { exact: true })).toBeVisible();
+            await expect(extraPart(page, id).locator('.idea-sample')).toHaveText(sample);
+            await expect(page.getByRole('status')).toContainText(says);
+        }
+        expect(await extrasDrawn(page)).toEqual(EXTRAS.map(({ id }) => id));
+        await expect(fieldsIn(page)).toHaveCount(0);
+        await expect(page.locator('.idea-sketch [data-extra]').getByRole('textbox')).toHaveCount(0);
+        await expect(page).toHaveURL(ALL_EXTRAS);
+        // The parts are as they were, and above the extras: nothing was taken away or pushed aside.
+        expect(await parts(page)).toEqual(FINISHED_PARTS);
+        await expect(taskGroup(page, BOOKING.task)).toBeVisible();
+
+        expect(await axeViolations(page)).toEqual([]);
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+
+        await extraGroup(page).getByRole('checkbox', { name: /^Payments/ }).uncheck();
+        await expect(extraPart(page, 'receipt')).toHaveCount(0);
+        await expect(page.getByRole('status')).toContainText('The sample receipt is taken out.');
+    });
+}
+
+for (const kind of KINDS) {
+    test(`with every extra on, the task of ${kind.kind} is still there and still works`, async ({ page }) => {
+        await openShowcase(page, `${finishedAs(kind.kind)}${WITH_EXTRAS}`);
+        expect(await extrasDrawn(page)).toEqual(EXTRAS.map(({ id }) => id));
+        expect(await parts(page)).toEqual([...kind.parts]);
+        // The task sits above every extra.
+        const [task, first] = await Promise.all([taskGroup(page, kind.task).boundingBox(), extraPart(page, 'account').boundingBox()]);
+        expect(task!.y + task!.height).toBeLessThanOrEqual(first!.y);
+
+        await firstControl(page, kind).click();
+        await expect(taskResult(page, kind.task)).toHaveText(kind.done);
+        await firstControl(page, kind).click();
+        await expect(taskResult(page, kind.task)).toHaveText(kind.idle);
+    });
+}
+
+test('AI help answers three prepared questions, by pointer and keyboard, and nothing can be typed or sent', async ({ page }) => {
+    await openShowcase(page, `${FINISHED}&with=ai`);
+    await page.waitForLoadState('networkidle');
+    const sent: string[] = [];
+    page.on('request', (request) => sent.push(request.url()));
+
+    const helper = extraPart(page, 'helper');
+    await expect(helper.locator('.idea-sample')).toHaveText('Scripted demo');
+    await expect(helper).toContainText('These answers were written ahead of time. Nothing can be typed.');
+    const group = helper.getByRole('group', { name: 'Try it: pick a question' });
+    const answer = group.locator('[aria-live="polite"]');
+    const questions = group.getByRole('button');
+    await expect(questions).toHaveText(['What do you offer?', 'What does it cost?', 'When are you open?']);
+    await expect(answer).toHaveText('Pick a question to see a written answer.');
+
+    await questions.nth(0).click();
+    await expect(answer).toHaveText('Written answer: We offer First visit, Sports massage and Group class.');
+    await expect(questions.nth(0)).toHaveAttribute('aria-pressed', 'true');
+
+    // From the keyboard, with focus that can be seen.
+    await questions.nth(1).focus();
+    await page.keyboard.press('Enter');
+    await expect(answer).toHaveText('Written answer: First visit is $40. That is a sample price.');
+    await expect(questions.nth(1)).toBeFocused();
+    await expect(group.getByRole('button', { pressed: true })).toHaveCount(1);
+    expect(await axeViolations(page)).toEqual([]);
+    await questions.nth(2).focus();
+    await page.keyboard.press('Space');
+    await expect(answer).toHaveText('Written answer: Sample hours: Mon to Fri, 9 to 5.');
+    await page.keyboard.press('Space');
+    await expect(answer).toHaveText('Pick a question to see a written answer.');
+
+    // Typing does nothing: there is no field to take it.
+    await page.keyboard.type('What is the meaning of life?');
+    await expect(fieldsIn(page)).toHaveCount(0);
+    await expect(helper).not.toContainText('meaning of life');
+    await expect(page).toHaveURL(`${FINISHED}&with=ai`);
+    expect(sent).toEqual([]);
+});
+
+test('the payment extra shows a sample receipt and asks for no card details', async ({ page }) => {
+    await openShowcase(page, `${finishedAs('shop')}&with=payments`);
+    const receipt = extraPart(page, 'receipt');
+    await expect(receipt.locator('.idea-sample')).toHaveText('Sample receipt');
+    await expect(receipt).toContainText('First visit');
+    await expect(receipt).toContainText('$105');
+    await expect(receipt).toContainText('No card details are asked for');
+    await expect(receipt.locator('input, textarea, select, button, [contenteditable]')).toHaveCount(0);
+    // The shop's own task is beside it, untouched.
+    await expect(taskResult(page, SHOP.task)).toHaveText(SHOP.idle);
+});
+
+test('a link brings back the sections that are off and the extras that are on, and a change of kind keeps the task', async ({
+    page,
+    browser,
+}) => {
+    await openShowcase(page, finishedAs('website'));
+    await sectionGroup(page).getByRole('checkbox', { name: 'Card row' }).uncheck();
+    await extraGroup(page).getByRole('checkbox', { name: /^Progress tracking/ }).check();
+    await expect(page).toHaveURL(`${finishedAs('website')}&with=progress&without=cards`);
+
+    const friend = await (await browser.newContext()).newPage();
+    await friend.goto(page.url());
+    await expect(friend.locator('[inert] .idea')).toHaveCount(0);
+    expect(await parts(friend)).toEqual(['first-screen', 'enquiry', 'prices']);
+    expect(await extrasDrawn(friend)).toEqual(['chart']);
+    await expect(sectionGroup(friend).getByRole('checkbox', { name: 'Card row' })).not.toBeChecked();
+    await expect(extraGroup(friend).getByRole('checkbox', { name: /^Progress tracking/ })).toBeChecked();
+    await friend.context().close();
+
+    // Another kind after tuning: a shop has no card row, and its own task is there with the extra.
+    await swatch(page, 1).click();
+    await page.getByRole('radio', { name: SHOP.answer }).check();
+    await swatch(page, 4).click();
+    await button(page, 'See it now').click();
+    expect(await parts(page)).toEqual([...SHOP.parts]);
+    expect(await extrasDrawn(page)).toEqual(['chart']);
+    await expect(sectionGroup(page).getByRole('checkbox')).toHaveCount(2);
+    await firstControl(page, SHOP).click();
+    await expect(taskResult(page, SHOP.task)).toHaveText(SHOP.done);
+
+    // And back: the card row is still off, as it was left.
+    await swatch(page, 1).click();
+    await page.getByRole('radio', { name: BOOKING.answer }).check();
+    await swatch(page, 4).click();
+    await button(page, 'See it now').click();
+    expect(await parts(page)).toEqual(['first-screen', 'time-picker', 'prices']);
+    await expect(sectionGroup(page).getByRole('checkbox', { name: 'Card row' })).not.toBeChecked();
+});
+
+test('a link cannot switch off a main part, and unknown sections are ignored', async ({ page }) => {
+    await openShowcase(page, `${FINISHED}&without=time-picker,nope,prices`);
+    expect(await parts(page)).toEqual(['first-screen', 'cards', 'time-picker']);
+    await expect(taskGroup(page, BOOKING.task)).toBeVisible();
+    await sectionGroup(page).getByRole('checkbox', { name: 'Card row' }).uncheck();
+    await expect(page).toHaveURL(`${FINISHED}&without=cards,prices`);
+});
+
+test('the switches work from the keyboard, and focus stays on the switch', async ({ page, browserName }) => {
+    await openShowcase(page, FINISHED);
+    const first = sectionGroup(page).getByRole('checkbox', { name: 'First screen' });
+    await first.focus();
+    await page.keyboard.press('Space');
+    await expect(first).not.toBeChecked();
+    await expect(first).toBeFocused();
+    expect(await parts(page)).toEqual(['cards', 'time-picker', 'prices']);
+    await expect(page.getByRole('status')).toHaveText('The first screen is switched off.');
+    // Focus can be seen on the switch.
+    expect(await axeViolations(page)).toEqual([]);
+
+    await page.keyboard.press(nextControl(browserName));
+    await expect(sectionGroup(page).getByRole('checkbox', { name: 'Card row' })).toBeFocused();
+    const helper = extraGroup(page).getByRole('checkbox', { name: /^AI help/ });
+    await helper.focus();
+    await page.keyboard.press('Space');
+    await expect(helper).toBeChecked();
+    await expect(helper).toBeFocused();
+    await expect(extraPart(page, 'helper')).toBeVisible();
+});
+
+test('"Start over" forgets the switches, and a surprise starts with every section on', async ({ page }) => {
+    await openShowcase(page, `${FINISHED}&without=cards`);
+    await button(page, 'Surprise me').click();
+    await expect(page).not.toHaveURL(/without/);
+    for (const box of await sectionGroup(page).getByRole('checkbox').all()) await expect(box).toBeChecked();
+
+    await button(page, 'Start over').click();
+    await expect(page).toHaveURL('/showcase');
+    await expect(sectionGroup(page)).toBeHidden();
+    await expect(page.locator('.idea-sketch [data-extra]')).toHaveCount(0);
+});
+
+test('the switches and AI help work by touch, on controls large enough for a finger', async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, hasTouch: true, viewport: { width: 390, height: 844 } });
+    const page = await context.newPage();
+    await openShowcase(page, FINISHED);
+    for (const group of [sectionGroup(page), extraGroup(page)]) {
+        for (const box of await group.getByRole('checkbox').all()) {
+            // A tick box is small; its label, which is what a finger lands on, is not.
+            const label = await box.locator('xpath=ancestor::label').boundingBox();
+            expect(Math.min(label!.width, label!.height)).toBeGreaterThanOrEqual(24);
+        }
+    }
+    await sectionGroup(page).getByText('Card row', { exact: true }).tap();
+    expect(await parts(page)).toEqual(['first-screen', 'time-picker', 'prices']);
+    await extraGroup(page).getByText('AI help', { exact: true }).tap();
+    const questions = extraPart(page, 'helper').getByRole('button');
+    for (const question of await questions.all()) {
+        const box = await question.boundingBox();
+        expect(Math.min(box!.width, box!.height)).toBeGreaterThanOrEqual(24);
+    }
+    await questions.first().tap();
+    await expect(extraPart(page, 'helper').locator('[aria-live="polite"]')).toContainText('Written answer:');
+    await context.close();
+});
+
+test('on a phone, while a question is open, an extra is a piece in the small mockup and not a part to use', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await openExtras(page);
+    await page.getByRole('checkbox', { name: /^AI help/ }).check();
+    await expect(page.locator('.idea-sketch__block')).toHaveText(['AI help']);
+    await expect(page.locator('.idea-sketch [data-extra]').filter({ visible: true })).toHaveCount(0);
+    await expect(page.locator('.idea-sketch').getByRole('button').filter({ visible: true })).toHaveCount(0);
+
+    // Shown whole, the extra is there to try.
+    await button(page, 'See it now').click();
+    await expect(extraPart(page, 'helper')).toBeVisible();
+    await expect(extraPart(page, 'helper').getByRole('button')).toHaveCount(3);
 });

@@ -2,16 +2,24 @@ import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { IDEA_PIECES } from '@/constants/ideaPieces';
 import { IDEA_QUESTIONS } from '@/constants/ideaQuestions';
 import { IDEA_NAME_LIMIT, IDEA_TUNE_WORDS } from '@/constants/ideaTune';
+import { extraSwitches, ideaSections, keptSaid, toggleOff } from '@/lib/ideas';
 import TunePanel from './TunePanel';
 
 const MOODS = IDEA_QUESTIONS.find(({ id }) => id === 'mood')!.choices;
 
 /** The panel with a name and a mood that follow what is done to it, as the page keeps them. */
+const FOUR = { kind: 'booking', subject: 'health', ask: 'cost', mood: 'calm' };
+/** Nothing to switch: what the panel is given when only the name and the mood are looked at. */
+const NO_SWITCHES = { sections: [], extras: [], onSection: () => {}, onExtra: () => {} };
+
 const Held = ({ onMood = () => {} }: { onMood?: (mood: string) => void }) => {
     const [name, setName] = useState('');
     const [mood, setMood] = useState<string>();
+    const [off, setOff] = useState<string[]>([]);
+    const [picked, setPicked] = useState<string[]>([]);
     return (
         <TunePanel
             name={name}
@@ -21,6 +29,14 @@ const Held = ({ onMood = () => {} }: { onMood?: (mood: string) => void }) => {
                 setMood(id);
                 onMood(id);
             }}
+            sections={ideaSections(FOUR, off)}
+            kept={keptSaid(FOUR)}
+            onSection={(id) => setOff(toggleOff(off, id))}
+            extras={extraSwitches(
+                IDEA_PIECES,
+                IDEA_PIECES.filter(({ id }) => picked.includes(id))
+            )}
+            onExtra={({ id }) => setPicked(picked.includes(id) ? picked.filter((other) => other !== id) : [...picked, id])}
         />
     );
 };
@@ -37,7 +53,7 @@ describe('TunePanel', () => {
 
     it('hands on what is typed, and never more than the limit', async () => {
         const onName = vi.fn();
-        const { rerender } = render(<TunePanel name='' onName={onName} onMood={() => {}} />);
+        const { rerender } = render(<TunePanel name='' onName={onName} onMood={() => {}} {...NO_SWITCHES} />);
         await userEvent.type(screen.getByRole('textbox'), 'E');
         expect(onName).toHaveBeenLastCalledWith('E');
 
@@ -80,5 +96,59 @@ describe('TunePanel', () => {
         expect(screen.getAllByRole('radio').map((radio) => radio.closest('[data-mood]')?.getAttribute('data-mood'))).toEqual(
             MOODS.map(({ id }) => id)
         );
+    });
+
+    it('offers the sections of the mockup as switches, all on, and says which part stays', async () => {
+        render(<Held />);
+        const group = screen.getByRole('group', { name: IDEA_TUNE_WORDS.sections });
+        const switches = within(group).getAllByRole('checkbox');
+        expect(switches.map((box) => box.closest('label')?.textContent?.trim())).toEqual(['First screen', 'Card row', 'Price list']);
+        for (const box of switches) expect(box).toBeChecked();
+        // The main part is no switch: it is named in a line, and the group is described by it.
+        expect(within(group).queryByRole('checkbox', { name: /time picker/i })).toBeNull();
+        expect(group).toHaveAccessibleDescription('The time picker stays on. It is what a booking site is for.');
+
+        await userEvent.click(within(group).getByRole('checkbox', { name: 'Card row' }));
+        expect(within(group).getByRole('checkbox', { name: 'Card row' })).not.toBeChecked();
+        expect(within(group).getByRole('checkbox', { name: 'First screen' })).toBeChecked();
+        await userEvent.click(within(group).getByRole('checkbox', { name: 'Card row' }));
+        expect(within(group).getByRole('checkbox', { name: 'Card row' })).toBeChecked();
+    });
+
+    it('hands on which section was switched', async () => {
+        const onSection = vi.fn();
+        render(<TunePanel name='' onName={() => {}} onMood={() => {}} {...NO_SWITCHES} sections={ideaSections(FOUR)} onSection={onSection} />);
+        await userEvent.click(screen.getByRole('checkbox', { name: 'Price list' }));
+        expect(onSection).toHaveBeenLastCalledWith('prices');
+    });
+
+    it('offers the four extras as switches, off, each named by its piece and by what it adds', async () => {
+        render(<Held />);
+        const group = screen.getByRole('group', { name: IDEA_TUNE_WORDS.extras });
+        expect(group).toHaveAccessibleDescription(IDEA_TUNE_WORDS.extrasHint);
+        expect(IDEA_TUNE_WORDS.extrasHint).toMatch(/sample/i);
+        const switches = within(group).getAllByRole('checkbox');
+        expect(switches).toHaveLength(4);
+        for (const box of switches) expect(box).not.toBeChecked();
+        expect(within(group).getByRole('checkbox', { name: /^Customer accounts.*sample account/i })).toBeInTheDocument();
+        expect(within(group).getByRole('checkbox', { name: /^Progress tracking.*sample chart/i })).toBeInTheDocument();
+        expect(within(group).getByRole('checkbox', { name: /^Payments.*sample receipt/i })).toBeInTheDocument();
+        expect(within(group).getByRole('checkbox', { name: /^AI help.*scripted demo/i })).toBeInTheDocument();
+
+        await userEvent.click(within(group).getByRole('checkbox', { name: /^Payments/ }));
+        expect(within(group).getByRole('checkbox', { name: /^Payments/ })).toBeChecked();
+        expect(within(group).getAllByRole('checkbox', { checked: true })).toHaveLength(1);
+    });
+
+    it('hands on the piece of the extra that was switched', async () => {
+        const onExtra = vi.fn();
+        render(<TunePanel name='' onName={() => {}} onMood={() => {}} {...NO_SWITCHES} extras={extraSwitches(IDEA_PIECES, [])} onExtra={onExtra} />);
+        await userEvent.click(screen.getByRole('checkbox', { name: /^AI help/ }));
+        expect(onExtra).toHaveBeenLastCalledWith(IDEA_PIECES.find(({ id }) => id === 'ai'));
+    });
+
+    it('shows no group of sections when there is none to switch', () => {
+        render(<TunePanel name='' onName={() => {}} onMood={() => {}} {...NO_SWITCHES} />);
+        expect(screen.queryByRole('group', { name: IDEA_TUNE_WORDS.sections })).toBeNull();
     });
 });
