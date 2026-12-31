@@ -229,17 +229,23 @@ be undone.", with "Yes, remove them" and "Keep them". No dialog opens over the p
   does not remove them either.
 - Answers typed before this slice lived in the tab and are not carried over. Nobody has been let in yet.
 
-### Book a call (proposed, not built)
+### Book a call (decided, not built)
 
-The owner's answer was "A + calendly maybe?". "Maybe" is not a decision, so this is a proposal and a
-question for him.
+The owner's first answer was "A + calendly maybe?". On 2026-12-31 he took the recommended way: a plain
+"Book a call" link.
 
-- **What it would be:** a "Book a call" link beside "Send by email" that opens the owner's Calendly page
-  in a new tab. Nothing is embedded, so no script from another company loads on a portal page.
-- **What is there today:** nothing to reuse. The site has no booking link in its code. "Build your idea"
-  plans the same button for its last slice ([project-generator.md](project-generator.md)), and both
-  would read one address from one place.
-- **What it needs:** the address of the Calendly page, from the owner, and his yes.
+- **What it is:** a "Book a call" link beside "Send by email" that opens the owner's Calendly page in a
+  new tab. Nothing is embedded, so no script from another company loads on a portal page, and the page
+  asks Calendly for nothing before the tap.
+- **The address:** `https://calendly.com/xyian`. He did not type one. It is the address his own public
+  site, kyledilbeck.com, gives its "Book a call" button, read from that site's home page on 2026-12-31.
+  It is confirmed with him before a release.
+- **One address in one place.** The site has no booking link in its code today. "Build your idea" plans
+  the same button for its last slice ([project-generator.md](project-generator.md)); both read the one
+  address from the site's constants.
+- **A small pull request of its own, tests first:** the link opens that address in a new tab and cannot
+  reach back into the portal's page; it is at least 44px in both directions; no request goes to another
+  host while the page is open; and it is there in every way of running the portal.
 
 ## Possible future additions
 
@@ -390,9 +396,10 @@ portal test through sign-in, and `npm run test:e2e:portal-open` builds with sign
 - The wording of the five questions, and whether five is the right number to start with.
 - Whether the browser-only portal ships at all before the server, and then with sign-in off or on. It is
   built both ways: off, or an invitation and a password on a stand-in.
-- Whether a "Book a call" link joins "Send by email", and the address it opens. Asked of the owner.
 - How long answers and pictures are kept after a project ends.
 - Whether a client should see when we have read their answers.
-- Whether the portal pages should load the site's analytics at all once clients sign in. Today every
-  page of the site does. The portal's addresses and titles hold no answer, so analytics learns that a
-  portal page was opened and nothing more; leaving it out would take the portal out of the root layout.
+
+Decided on 2026-12-31, and no longer open: the portal's pages load no analytics and no outside script.
+They get a layout of their own with the pages that sign in
+([client-portal-server.md](client-portal-server.md#who-may-see-and-change-what)). Until that layout is
+merged, a portal page still loads what every page of the site loads.

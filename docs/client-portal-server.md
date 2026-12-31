@@ -26,6 +26,18 @@ way possible", for two testers to start.
 | How a teammate gets access. A: the owner issues each person's code | "Option A but i dont want to be the only one that manages company the main person that joins or makes it will be the admin and they can invite or remove people and i can oversee it like give them a max seat count and so on and then the admin can have edit buttons for their team while others jsut see the normal team list when toggled in menu" | Each person has a code of their own. A company's first person is its admin, who invites and removes teammates. The owner oversees every company and sets its seats. The portal's menu opens a team list: the admin sees edit buttons there, the others the plain list |
 | Everything on xyian.com | "make sure its mobile first designed as most will likely be using mobile" | [Phone first](#phone-first), for every page here, the owner's included |
 
+Six more choices were put to him later that day as one question that named the recommended way of each.
+His answer: "All six as recommended".
+
+| Asked | The recommended way, which he took | Where it is in this plan |
+|---|---|---|
+| What the owner sets at the host: one value or two | Two: the database's address, and a key of his own | [Sign-in](#sign-in), and the [setup steps](client-portal-setup.md) |
+| What an AI connector that is signed in to the database account may reach | Nothing of the portal's: it is signed in again for one named project that is not the portal's. The owner does that himself; no agent changes a connector's sign-in | [Before a real person is let in](#before-a-real-person-is-let-in), and step 2 of the setup |
+| Whether a portal page loads the site's analytics | No. No analytics and no outside script on a portal page | [Who may see and change what](#who-may-see-and-change-what) |
+| "Book a call" | A plain link to his booking page, beside "Send by email". Nothing is embedded | [client-portal.md](client-portal.md#book-a-call-decided-not-built) |
+| How the dashboard shows a company's site | A picture first, the live site on a tap | [A look at the company's site](#a-look-at-the-companys-site) |
+| When pictures come | Right after forms, before messages | [Slices](#slices) |
+
 His answers of 2026-12-30 ("no backend for now") are replaced by these for the portal. What they built
 stays: the pages, the two seams, and the browser-only way of running the portal.
 
@@ -265,7 +277,7 @@ code, so the server keeps no client's password and has none to lose.
 - **No analytics and no outside script on a portal page** in this way of running. Today the site's layout
   loads Google's tag on every page; a script from elsewhere on the owner's dashboard could do whatever he
   can. The portal's pages get a layout of their own, and a content policy that names no outside host.
-  *This answers a question that was open; the owner can still say otherwise.*
+  The owner's answer of 2026-12-31.
 - **The export is a download,** sent as an attachment and as plain text, never shown as a page.
 - **Logs hold no name, answer, code or session:** an event's word and its outcome. Of a database error,
   only its code, because its text can quote what was typed.
@@ -503,7 +515,7 @@ messages last.
 | Yes or no | Two radio buttons | `yes` or `no` | One of the two | Planned |
 | Link | One line, with the phone's keyboard for addresses | The address | Starts with `https://` or `http://`, has a host, within the length. Nothing else is taken, so no address can run a script | Planned |
 | Date | The browser's own date field | `2027-01-31` | A real day, within the earliest and latest the question gives | Planned |
-| Picture | Add, replace, remove | | | Parked: [#146](https://github.com/XYIAN/xyian-nextjs/issues/146) |
+| Picture | Add, replace, remove | | | After forms, before messages: [#146](https://github.com/XYIAN/xyian-nextjs/issues/146) |
 
 - **A kind is one small set of things, and adding one touches no page:** what a question of that kind
   holds, its field, its check, and how its answer reads on "Your decisions", in the two downloads and in
@@ -543,8 +555,8 @@ What the kinds alone do not cover. Every line here came up in at least two of th
   them as fields of a question and of an answer, with no new table.
 - **Taking back a yes cannot wait.** When a person changes a yes to a no, the change goes to the top of
   what is waiting for the owner, above everything else.
-- **Pictures stay parked,** and all three lists name them as the part that would help second most. When
-  they come, a picture carries more than a file: where it should go, who can be recognized in it, whether
+- **Pictures come right after forms and before messages** (the owner, 2026-12-31). All three lists name
+  them as the part that would help second most. A picture carries more than a file: where it should go, who can be recognized in it, whether
   each of them agreed, and who took it. That is kept with the picture, and no answer counts as no. Whose
   yes it was is kept too, because being allowed to answer is not being allowed to agree for someone else.
   The file as it was sent is never public.
@@ -590,6 +602,10 @@ A later slice of its own. It changes nothing before it.
 **What it shows: the live site only.** A version still being worked on has no address today, because
 the hosts make no preview builds. Showing one would mean switching those on, which is the owner's choice
 and is not planned here. Until then "ready to look at" in the tracker is words and a link.
+
+**The owner's answer, 2026-12-31: the third way below.** The picture first, and the live site on a tap
+where that site allows it. Nothing of a company's site is shown before that company has answered its
+first interview.
 
 | Way | What the person gets | What it needs | On a phone |
 |---|---|---|---|
@@ -712,9 +728,9 @@ before code.
 | 2 | [#144](https://github.com/XYIAN/xyian-nextjs/issues/144), [#145](https://github.com/XYIAN/xyian-nextjs/issues/145) | A person signs in with a code, the owner with his key, and a company's answers are kept on the server: the layout file, the SQL module, `session`, `mine`, `answers`, the third store and sign-in, the portal's own layout without outside scripts, [the dashboard a company starts with](#the-dashboard-a-new-company-starts-with) | Two made-up companies in a test: each sees only its own |
 | 3 | [#163](https://github.com/XYIAN/xyian-nextjs/issues/163) | The owner's dashboard: companies with seats, people, projects with a state each, a company's answers, changing them, codes, the export ([#147](https://github.com/XYIAN/xyian-nextjs/issues/147), the owner's half), setting up the database | Stills with made-up companies, phone first |
 | 4 | [#165](https://github.com/XYIAN/xyian-nextjs/issues/165) | A company's team: the list in the menu, and the admin's invite, new code, remove and make admin | The same |
-| 5 | [#164](https://github.com/XYIAN/xyian-nextjs/issues/164) | The owner sends a message or a form; it waits in the company's portal; a person answers. With it, the [kinds of question](#the-kinds-of-question) beyond the three built, and what goes [around a question](#around-a-question). If that is too much for one pull request, the kinds go first | The same |
+| 5 | [#164](https://github.com/XYIAN/xyian-nextjs/issues/164), [#146](https://github.com/XYIAN/xyian-nextjs/issues/146) | The owner sends a form or a message; it waits in the company's portal; a person answers. In three parts, in the order the owner chose: forms, with the [kinds of question](#the-kinds-of-question) beyond the three built and what goes [around a question](#around-a-question); then pictures; then messages | The same |
 | 6 | | What is left: the privacy page's paragraph, deleting a company's data on request, the launch checks | |
-| 7 | [#167](https://github.com/XYIAN/xyian-nextjs/issues/167) | [A look at the company's site](#a-look-at-the-companys-site), in the way the owner picks | Stills with a made-up site, phone first |
+| 7 | [#167](https://github.com/XYIAN/xyian-nextjs/issues/167) | [A look at the company's site](#a-look-at-the-companys-site): the picture first, the live site on a tap | Stills with a made-up site, phone first |
 | 8 | [#172](https://github.com/XYIAN/xyian-nextjs/issues/172) | [A company's main info and links](#a-companys-main-info-and-links) as one object: the owner's side with the dashboard of slice 3, the company's "Is this yours?" with the team list of slice 4, and reading it from a company's site when a site first wants it | Stills with a made-up company, phone first |
 
 Beside these, as small pull requests of their own: the pages built so far against the 44px rule.
@@ -734,11 +750,15 @@ The second became two while it was being built, for the same reason as the first
 Netlify's edge** is not in either: it would switch a Netlify feature on, which is the owner's choice,
 and it is asked separately.
 
+**Pictures are no longer parked** ([#146](https://github.com/XYIAN/xyian-nextjs/issues/146)). The owner,
+2026-12-31: right after forms, before messages. So slice 5 comes in this order, each part a pull request
+of its own: the owner sends a form, with the kinds of question and what goes around one; then pictures;
+then messages. Neon's free plan has 5 GB of file storage a project, so the storage costs nothing at this
+size; what it would cost beyond that is put to the owner before the part is built. The work is not
+small: checking a file by its content, removing location data, and links that run out.
+
 **Still parked:**
 
-- **Pictures** ([#146](https://github.com/XYIAN/xyian-nextjs/issues/146)). Neon's free plan has 5 GB of
-  file storage a project, so the storage would cost nothing. The work is not small: checking a file by its
-  content, removing location data, and links that run out. It waits until the owner asks for it.
 - **A key for builders** (the other half of #147): a read-only key that lets an agent fetch a company's
   file. Until then the owner downloads the file from his dashboard.
 - **Mail** ("B").
@@ -783,7 +803,9 @@ Letting the first people in is the owner's decision, after the release.
 
 1. The owner has done the [setup](client-portal-setup.md), and the dashboard says the database matches.
 2. No AI connector, agent or tool that is signed in to the owner's Neon or Netlify account can reach the
-   portal's project or the site's secret settings. The setup steps say how to look.
+   portal's project or the site's secret settings. The owner's answer of 2026-12-31: any connector to
+   the database account is signed in again for one named project that is not the portal's. He does that
+   himself, and the setup steps say how to look.
 3. What the owner's Netlify plan does when its included function calls are used up has been read.
 4. The privacy page says what the portal keeps, where, for how long, and how to have it deleted.
 5. The release, with the two switches in `netlify.toml`.
