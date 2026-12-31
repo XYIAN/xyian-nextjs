@@ -38,9 +38,20 @@ const securityHeaders = [
     },
 ];
 
+/**
+ * Whether this build has the portal's addresses under /api/portal: both switches, read here, when the
+ * build is made. Next writes a `NEXT_PUBLIC_` setting into the server's code only when it is set at
+ * build time; left unset, the code would read it when it runs, and a setting at run time could then
+ * switch the addresses on in a build made without them. A value given under `env` is written in always.
+ */
+const portalAddresses =
+    process.env.NEXT_PUBLIC_PORTAL === 'on' && process.env.NEXT_PUBLIC_PORTAL_SIGN_IN === 'codes' ? 'on' : 'off';
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
     poweredByHeader: false,
+
+    env: { PORTAL_ADDRESSES: portalAddresses },
 
     images: {
         remotePatterns: [
