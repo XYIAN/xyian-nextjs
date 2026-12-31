@@ -37,7 +37,7 @@ src/
 ├── components/               # Shared UI. 'use client' only where there is state.
 ├── constants/                # Content: projects, team, about copy, policies, site config
 ├── lib/                      # Logic without JSX: projects, cart, checkout client; unit-tested
-├── styles/                   # SCSS: base (sizes), themes (colour), components, layouts
+├── styles/                   # SCSS: base (sizes), themes (color), components, layouts
 └── types/
 e2e/                          # Playwright smoke + accessibility tests
 server/                       # Separate package: Stripe Checkout API (Express 5, TypeScript)
@@ -86,9 +86,9 @@ Dependabot opens grouped weekly updates. A few majors are held on purpose:
 
 | Package | Held at | Why |
 | --- | --- | --- |
-| `primereact` | 10.9.x | v11+ ships under the commercial PrimeUI licence; 10.x is the last MIT line. |
+| `primereact` | 10.9.x | v11+ ships under the commercial PrimeUI license; 10.x is the last MIT line. |
 | `primeicons` | 7.x | v8+ is no longer MIT either. |
-| `primeflex` | 3.x | v4's colour classes need variables that no PrimeReact 10 theme defines. |
+| `primeflex` | 3.x | v4's color classes need variables that no PrimeReact 10 theme defines. |
 | `sass` | 1.x | Next.js 16 accepts Sass 1 only. |
 | `typescript` | 6.0.x | `typescript-eslint` (via `eslint-config-next`) supports `< 6.1`. |
 | `eslint` | 9.x | `eslint-plugin-react`, `jsx-a11y` and `import` (via `eslint-config-next`) don't support ESLint 10 yet. |

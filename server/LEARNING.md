@@ -36,7 +36,7 @@ The browser coming back to `success_url` does **not** prove payment: users close
 
 That's why the route uses `express.raw()` and is registered **before** `express.json()`: once JSON is parsed and re-serialised, the bytes (and the signature check) no longer match. The tests sign real payloads with Stripe's own helper and prove that forged and tampered events are rejected.
 
-Stripe retries deliveries, so fulfilment must be **idempotent**: keyed by event or session id, so processing the same event twice does nothing the second time.
+Stripe retries deliveries, so fulfillment must be **idempotent**: keyed by event or session id, so processing the same event twice does nothing the second time.
 
 ## 6. Idempotency for the browser too
 
@@ -76,5 +76,5 @@ Node 26 runs TypeScript directly by stripping types, so `npm start` runs `src/se
 ## What's deliberately not here (yet)
 
 - **Deployment.** When the store opens, this can run as a small container or service. Alternatively, the same `app.ts` logic can move into Next.js route handlers so it deploys with the site on Netlify.
-- **Order storage / fulfilment.** The webhook handler logs paid sessions. A real store would persist orders, keyed by session id, and trigger fulfilment from there.
+- **Order storage / fulfillment.** The webhook handler logs paid sessions. A real store would persist orders, keyed by session id, and trigger fulfillment from there.
 - **Stripe Tax, shipping and inventory**, all configurable on the Checkout Session when needed.

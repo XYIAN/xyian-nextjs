@@ -11,7 +11,7 @@ src/components/   UI shared by more than one route.
 src/effects/      Motion that knows nothing about this site. See its README.
 src/lib/          Logic with no JSX: filtering, cart maths, metadata, the checkout client.
 src/constants/    Content: projects, team, copy, policies, products.
-src/styles/       Look: base (sizes), themes (colour), components (layout). See its README.
+src/styles/       Look: base (sizes), themes (color), components (layout). See its README.
 server/           Separate package: the checkout API. Runs and deploys on its own.
 ```
 
@@ -20,7 +20,7 @@ route lives beside that route.
 
 ## Rules
 
-1. **One reason to change.** Content, logic, layout and colour live in different files.
+1. **One reason to change.** Content, logic, layout and color live in different files.
 2. **Logic is pure where it can be.** `filterProjects` and the cart functions take data and return data,
    so they are tested without a browser.
 3. **Depend on a small interface at the edges.** The checkout API talks to `PaymentsPort`, not to Stripe,
@@ -28,7 +28,7 @@ route lives beside that route.
    `PortalStore` the same way; see [client-portal.md](client-portal.md).
 4. **An abstraction must earn its place.** It removes duplication or coupling that exists today. No
    wrappers for one caller, and no options nobody passes.
-5. **Base owns size, the theme owns colour, components own layout.** Raw colours appear only in
+5. **Base owns size, the theme owns color, components own layout.** Raw colors appear only in
    `styles/themes/_palette.scss`, plus the browser's `themeColor` in `layout.tsx`, which can't read a
    CSS variable. *Checked by `styles/theme.test.ts`.*
 6. **Styles live in stylesheets.** An inline style is only for a value known at runtime. *Same test.*
