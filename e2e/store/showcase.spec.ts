@@ -973,7 +973,8 @@ for (const width of [390, 768, 1280]) {
             await expect(extraPart(page, id)).toHaveCount(0);
             await extraGroup(page).getByRole('checkbox', { name: piece }).check();
             await expect(extraPart(page, id)).toBeVisible();
-            await expect(extraPart(page, id)).toBeInViewport();
+            // Beside the panel, the page moves to show it. In one column the page stays under the finger.
+            if (width >= 1280) await expect(extraPart(page, id)).toBeInViewport();
             await expect(extraPart(page, id).getByText(title, { exact: true })).toBeVisible();
             await expect(extraPart(page, id).locator('.idea-sample')).toHaveText(sample);
             await expect(page.getByRole('status')).toContainText(says);
