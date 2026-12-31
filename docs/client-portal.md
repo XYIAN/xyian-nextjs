@@ -278,8 +278,8 @@ and how to have it deleted.
 
 ## Phone, keyboard, screen reader, motion off
 
-- **Phone:** one question fills the screen. Controls are at least 24px in both directions. Nothing needs
-  a hover.
+- **Phone:** one question fills the screen. Everything a finger presses is at least 44px in both
+  directions: buttons, links, choices, fields. Nothing needs a hover.
 - **Keyboard:** a choice is a group of radio buttons, a typed answer a labelled field. "Save and
   continue" is a button; an answer does not move on by itself. "Enter" in a one-line answer or on a
   choice saves it. After a move, the new question has the keyboard; after "Save" or "Cancel" on "Your
