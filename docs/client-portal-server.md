@@ -340,6 +340,43 @@ All under `/api/portal/`.
 The pages keep talking to `PortalStore` and `PortalAuth`. A third store and a third sign-in call these
 addresses and pass the tests that the stand-ins pass. `PortalAuth` gains a way to sign in with a code.
 
+### What every address checks first
+
+In this order, and the same for all of them. Nothing before the last step opens a connection.
+
+1. **Is the portal built in?** Without both switches in the build the address answers 404, as if it were
+   not there. The switches are read when the site is built; a setting at run time cannot turn them on.
+2. **Is this the live address?** The request's host must be the site's own, `xyian.com`. Any other
+   host, an older deploy's own address among them, gets the same 404.
+3. **Are both server settings there?** If not: 503, "unavailable".
+4. **For anything that changes something** (`POST`, `DELETE`): the request must come from the site's own
+   pages (its `Origin` is the site's, and a browser that says where a request came from says "same
+   origin"), or it gets 403. A body must be JSON, no longer than 40,000 bytes, and an object.
+5. **Who is asking?** By the cookie and nothing else. Its tag and its day are checked before the
+   database is asked anything.
+
+- **Every reply says `Cache-Control: no-store`** and is JSON.
+- **A reply never says why something failed inside.** A statement the database refused is logged by its
+  five-character code and answered with 503; anything else unexpected is logged by its kind and answered
+  with 500.
+- **For runs on the developer's own machine and in the tests,** one more setting, `PORTAL_HOST`, names the
+  host to serve in place of `xyian.com`. It is accepted only when it names this machine (`localhost` or
+  `127.0.0.1`, with a port), so it can never open an older deploy's address. On such a host the cookie
+  has a plain name and no `Secure`, because not every browser keeps a `Secure` cookie on `http://localhost`.
+
+### What the first three addresses answer
+
+| Request | Answers |
+|---|---|
+| `GET session` | 200 with who is signed in: a person's name, their company's name and whether they are its admin, or nobody. No ids. A cookie that no longer counts is taken away |
+| `POST session` with `{ "code": … }` | 200 and the cookie, or 401 "refused". The reply is the same whatever was wrong with the code |
+| `DELETE session` | 200. The session's row is removed and the cookie taken away |
+| `GET mine` | 200 with the company's projects, forms and newest answers. 401 for nobody, 403 for the owner |
+| `POST answers` with `{ "form", "question", "seen", "value" }` | 200 with the new version. 401 for nobody. 404: no such form for this person. 409: somebody changed the answer since `seen`. 422 with the reason in words: the answer does not fit the question. 429: the company's day is full |
+
+The owner's key is not taken at `session` yet. It comes with the owner's pages in slice 3, so that no
+address accepts it before there is a page that needs it.
+
 ## Limits, and what they protect
 
 | Limit | Where | Protects |
@@ -559,15 +596,20 @@ before code.
 
 Beside these, as small pull requests of their own: the pages built so far against the 44px rule.
 
-**Slice 2 comes in two pull requests,** so that each can be read whole:
+**Slice 2 comes in three pull requests,** so that each can be read whole:
 
 1. **Under the addresses:** the server's two settings, codes and cookies with their tags, the layout
    file, the SQL module, and signing in as functions. Nothing in it can be reached from a browser yet.
    The owner's two acts that the tests need are in it: making a company with its first person, and a
    project with its first form. Messages get their table in slice 5.
-2. **The addresses and the pages:** `session`, `mine` and `answers`, Neon's driver, the third store and
-   sign-in, the portal's own layout without outside scripts, the rule at Netlify's edge, and the check
-   that the release build holds no test database.
+2. **The addresses:** `session`, `mine` and `answers` as above, and Neon's driver. A build with
+   `codes` then answers at `/api/portal/`, while the pages still say "not available".
+3. **The pages:** the third store and sign-in, the portal's own layout without outside scripts, the
+   test database behind the browser tests, and the check that the release build holds none.
+
+The second became two while it was being built, for the same reason as the first split. **The rule at
+Netlify's edge** is not in either: it would switch a Netlify feature on, which is the owner's choice,
+and it is asked separately.
 
 **Still parked:**
 
