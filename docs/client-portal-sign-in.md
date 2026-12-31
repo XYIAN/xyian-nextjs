@@ -1,43 +1,183 @@
-# Client portal: sign-in, and where the data lives
+# Client portal: what is built now, what is parked, and why
 
-The plan for slice 2, [#144](https://github.com/XYIAN/xyian-nextjs/issues/144), and for the backend that
-slices 3 to 5 build on. It adds to [client-portal.md](client-portal.md); read that one first.
+The plan for slice 2, [#144](https://github.com/XYIAN/xyian-nextjs/issues/144), and the state of the
+slices after it. It adds to [client-portal.md](client-portal.md); read that one first.
 
-**Status:** reworked on 2026-12-30, after the owner's second answer on the backend. Nothing here is built.
-Nothing was signed up for or switched on: no account, project, database, key or setting was made or
-changed. Code that talks to a live service waits for the owner's yes.
+**Status:** reworked on 2026-12-30, after the owner's third answer. **The portal is built with no backend
+for now.** Nothing was signed up for or switched on: no account, project, database, key or setting was
+made or changed, by anyone.
 
 This repo is public. No client's address, name or answer is ever in it, no value of a key, and no figure
 from the owner's accounts: only public prices, and the names of settings.
 
-## The short answer, cost first
+## The owner's answers, 2026-12-30
 
-1. **Netlify has no setting that holds spending at $5 a month.** Its billing FAQ answers the question
-   with other measures and no cap. The nearest things are $0 that cannot be exceeded (the free credit
-   plan) and $9 that cannot be exceeded (the Personal plan with auto recharge left off).
-2. **Netlify's database is only for credit-based plans.** An account opened before 4 September 2025 on
-   one of the older plans has to switch first, and Netlify's page says that switch cannot be undone.
-3. **On a credit plan, builds and the database pay from one purse.** A production build is 15 credits.
-   The database is 10 credits for each hour it is awake. The free plan has 300 a month, and when they are
-   gone **every project on the account is paused** until the next billing cycle.
-4. **There is a route with no database, no new vendor and no key:** Netlify's own sign-in (Identity) and
-   Netlify's own file store (Blobs). Neither is on Netlify's price list. It adds an estimated $0 on any
-   plan and needs no plan switch. This document proposes it.
-5. **What that route cannot do:** mail a six-digit code. Netlify sends only its own sign-in mails. A
-   client gets an invitation by mail from Netlify and chooses a password.
-
-## Decided, and what is still the owner's
-
-| Question | Answer | Whose |
+| Asked | Answered | Read here as |
 |---|---|---|
-| First answer, 2026-12-30 | Neon and Resend, free tiers | The owner. Replaced by the next row |
-| Second answer, 2026-12-30 | Netlify's built-in database, on conditions: a hard cap of $5 a month, a graceful way to handle the limit, fewer builds, and the use watched. He would upgrade the Netlify plan if needed. A Neon project of his own only if agents can do all of it | The owner |
-| A Neon project of his own | Out. An agent would have to make credentials and carry a database password into the host's settings, and no agent does that | Standing rule |
-| Any paid step, any plan switch, any feature switched on | Not approved. Each is a new question to the owner, with its cost | The owner |
-| Which route, now that the prices are read | The route with no database. **Proposed here** | The owner, to confirm |
-| How a client signs in | An invitation by mail, and a password the client chooses. **Proposed here**, because a code needs a mail vendor and a key | The owner, to confirm |
+| Which route, now that the prices are read: no database, the host's database on a paid or a free credit plan, or hold | Build without setting any of that up now, with no backend, and scrap some of it | No backend and no setting at the host now. Which parts are scrapped he did not say: [below](#kept-scrapped-parked) is a proposal |
+| Sign-in: an invitation and a password, a code by mail, or hold | The invitation and the password, and hold, on a toggle, so it can be decided later | Sign-in is built behind one setting: off, or on in the invitation-and-password shape |
+| Who would switch the host's sign-in on | The orchestrating session, on his yes | Nothing is switched on now. This says who would, if that route is taken later |
 
-## What was read, and what was not
+His two earlier answers, Neon with Resend and then the host's built-in database under a cap of $5 a
+month, are replaced by these. Why the backend is parked is in the [record](#record-what-a-backend-at-the-host-would-cost) at the foot.
+
+## Kept, scrapped, parked
+
+"Parked" means: not built, nothing set up, and a seam in the code where it would plug in later.
+
+| Piece | State | Seam, or why |
+|---|---|---|
+| The questions, one at a time | **Kept.** Built in slice 1 | |
+| "Your decisions": read and change every answer | **Kept.** Built in slice 1 | |
+| The download, as Markdown and JSON | **Kept.** Built in slice 1. With no server it is also how the answers reach us: the client sends the file | |
+| Answers kept in the browser | **Kept.** Built in slice 1, in the tab only | `PortalStore` |
+| Sign-in, off or on | **Kept, as a setting.** Slice 2a: off, or an invitation and a password on a stand-in that runs in the browser | `PortalAuth` |
+| Real sign-in at the host | **Parked** | `PortalAuth`. Needs the host's sign-in switched on, on the owner's yes |
+| Answers kept on a server, one client apart from another ([#145](https://github.com/XYIAN/xyian-nextjs/issues/145)) | **Parked** | `PortalStore`. Needs a backend |
+| Pictures ([#146](https://github.com/XYIAN/xyian-nextjs/issues/146)) | **Parked.** Proposed | A picture is too large to keep in a browser's storage or to send in a text file. Needs a server |
+| A file the builders fetch from a server ([#147](https://github.com/XYIAN/xyian-nextjs/issues/147)) | **Parked.** Proposed | Without a server the client's own download is that file |
+| A six-digit code by mail, and any mail sent by the portal | **Scrapped** | Needs a mail vendor and a key somebody pastes. The owner chose the invitation and the password |
+| Neon and Resend | **Scrapped** | The owner's second answer |
+| The host's built-in database | **Parked** | Only for the host's credit plans, the switch to one cannot be undone, and no cap of $5 exists. See the record |
+| Route handlers on the site | **Not now** | The site stays fully static. A real backend would add them, behind the two seams |
+
+**For the owner:** three lines above are real choices and are asked as questions, not decided here: how
+the answers reach him with no server, whether answers outlast the tab, and whether pictures, the server
+store and the builders' file are parked or dropped.
+
+## What remains, in slices
+
+| Slice | What | Size | Needs |
+|---|---|---|---|
+| 2a | Sign-in behind `PortalAuth`, chosen by one setting: off, or the invitation and the password on a stand-in. The new `/login` form, the portal's check, the tests | One pull request. Two small files of logic, one form, one check, about a dozen tests | Nothing |
+| 2c, if the owner wants it | Answers that outlast the tab, a "Forget my answers" button, and a button that opens the client's own mail with the answers | One small pull request | His answer |
+| 2b | Real sign-in at the host | Parked | The owner's yes to a route |
+| 3, 4, 5 | The server store, pictures, the builders' file | Parked | A backend |
+
+## Sign-in: off or on, by one setting
+
+| `NEXT_PUBLIC_PORTAL_SIGN_IN` | The portal | `/login`, with the portal on |
+|---|---|---|
+| Not set, or `off` | Opens without sign-in, as it does today | Today's page, unchanged |
+| `standin` | Asks who is signed in, and sends everyone else to `/login` | The new form, with a line that says it is a demo |
+| Anything else | "The portal is not available right now." It never opens without sign-in by mistake | The same line |
+
+- **It is read when the site is built,** like the portal's own switch. The site has no server code, so
+  there is nothing to read it later. Changing it takes a production build, which a release is anyway.
+- **With the portal off, nothing changes:** `/login` is today's page with the token box, and the portal's
+  pages answer 404.
+- **Later values** name a real sign-in, for example `netlify`. Until one is built, such a value falls
+  under "anything else".
+
+### The interface
+
+```ts
+/** A signed-in client: an id, and the name we show them. */
+interface PortalClient {
+    id: string;
+    name: string;
+}
+
+/** Sign-in, as the portal's pages see it. */
+interface PortalAuth {
+    /** Trades an address and a password for a session. `locked` means: too many tries, wait. */
+    signIn(email: string, password: string): Promise<'in' | 'refused' | 'locked' | 'unavailable'>;
+    /** Sets the password of a client who was invited, and signs them in. */
+    accept(invitation: string, password: string): Promise<'in' | 'refused' | 'unavailable'>;
+    /** Who is signed in, if anybody. */
+    client(): Promise<PortalClient | null>;
+    /** Ends the session. */
+    signOut(): Promise<void>;
+}
+```
+
+`PortalStore` does not change: `load()` and `save(question, value)`, and neither names a client.
+
+### The stand-in
+
+It runs in the browser, needs no account, key or network, and **keeps nobody out**. It shows the steps a
+client would take, so the pages, the words and the tests are ready for a real sign-in.
+
+| | The stand-in |
+|---|---|
+| Client | One, made up: "Example Bakery", `client@example.com` |
+| The invitation | No mail is sent. The page says so and shows the link the mail would hold |
+| A password | At least 8 characters. Only a scrambled form of it is kept, in the browser tab, and it is gone when the tab closes |
+| Wrong tries | Five lock sign-in for 10 minutes. The clock can be set in a test |
+| A wrong address or password | "That did not work.", with nothing about which half was wrong |
+| Session | Kept in the browser tab. "Sign out" ends it |
+
+The demo line is on the page whenever the stand-in is: "Demo: no mail is sent, and this sign-in keeps
+nobody out." A release that lets real clients in behind a sign-in must not run with the stand-in.
+
+### The steps
+
+1. **The invitation.** With a real sign-in, the owner invites an address and the host mails a link. With
+   the stand-in, `/login` shows that link.
+2. **`/login`, from the link.** The client chooses a password and presses "Create my sign-in".
+3. **`/login`, any later day.** Address, password, "Sign in".
+4. **A portal page** asks who is signed in. Nobody: the visitor is sent to `/login`.
+5. **"Sign out"** ends the session, then shows `/login`.
+
+### Files and tests, slice 2a
+
+| File | Holds |
+|---|---|
+| `src/lib/portalAuth.ts` | `PortalAuth`, `PortalClient`, the setting, the stand-in |
+| `src/constants/portalSignIn.ts` | The words sign-in says, and the made-up client |
+| `src/test/portalAuth.contract.ts` | The tests every sign-in must pass |
+| `src/app/login/components/PortalSignIn.tsx` | The new form |
+| `src/app/portal/components/PortalGate.tsx` | Asks who is signed in |
+| `e2e/store/portal-sign-in.spec.ts` | The browser tests |
+
+| Test | Proves |
+|---|---|
+| The contract: a wrong address and a wrong password get the same answer; an invitation works once; too many tries lock it and the lock ends; after "Sign out" nobody is signed in; a short password is refused | The lines of #144 that need no server |
+| The setting: not set is off, `standin` is the stand-in, anything else closes the portal | The portal never opens without sign-in by mistake |
+| The form and the check, with the setting off and on | Off: the portal opens as today. On: nobody gets in without signing in |
+| Browser tests in five browsers, with axe, by keyboard and touch, 320px to 1440px | The pages |
+| With the portal off: `/login` is today's page | Production does not change |
+
+The browser tests follow the build they run against. The flagged build in CI has the stand-in on, which
+also takes every existing portal test through sign-in. The same tests run with the setting off before a
+release that ships it off.
+
+## The two seams
+
+| Seam | Today | What plugs in later |
+|---|---|---|
+| `PortalStore` | The browser's storage | A store on a server, behind handlers on the site that read the client from the session |
+| `PortalAuth` | Off, or the stand-in in the browser | The host's sign-in |
+
+When a backend comes, the handlers are the lock: they ask who is signed in for every request and never
+take the client from the request. The portal's own check in the browser is a courtesy, then as now. And
+when the backend is down, the portal says so plainly and loses nothing: that part of the plan is in the
+record below and holds for any backend.
+
+## Before a client is let in
+
+A release is a merge of `development` into `production`, on the owner's word. Letting a client in is a
+second decision, also his.
+
+1. **With no backend,** a client's answers live in that client's browser and reach us only as the file
+   the client sends. The portal's pages say so in plain words.
+2. **The privacy page** says what the portal keeps and where.
+3. **The portal's analytics question is answered** (open in [client-portal.md](client-portal.md)).
+4. **The release.** With `NEXT_PUBLIC_PORTAL` not set, the portal's pages answer 404 and `/login` is
+   today's page: the code is live and unreachable. Setting it to `on` takes a new production build.
+5. **Proof it is live,** read from the live address, not from the host's word.
+
+## Record: what a backend at the host would cost
+
+Kept as it was written on 2026-12-30, for the day a backend is wanted. It is why the backend is parked.
+
+**The short answer.** Netlify has no setting that holds spending at $5 a month. Its database is only for
+its credit-based plans, and the switch from an older plan cannot be undone. On a credit plan a production
+build is 15 credits and a database hour is 10, from one purse, and when the free plan's 300 are gone
+every project on the account is paused. A route with no database, Netlify's own sign-in and file store,
+is on no price list and needs no plan switch. It cannot mail a six-digit code.
+
+### What was read, and what was not
 
 All of Netlify's pages below were read on 2026-12-30 by helpers that fetched each page and reported back
 with its address and date. The session that wrote this plan did not read them first-hand. Check a figure
@@ -52,11 +192,11 @@ again before paying.
 | [Configure auto recharge](https://docs.netlify.com/manage/billing/billing-for-credit-based-plans/configure-auto-recharge/), [Buy credit packs](https://docs.netlify.com/manage/billing/billing-for-credit-based-plans/buy-credit-packs/) | 2026-12-10 | What a paid plan does at the limit |
 | [Monitor usage](https://docs.netlify.com/manage/billing/billing-for-credit-based-plans/monitor-usage-for-credit-based-plans/) | 2026-12-10 | Where use is shown, and the alerts |
 | [Change your pricing plan](https://docs.netlify.com/manage/billing/change-your-pricing-plan/), [Legacy pricing plans](https://docs.netlify.com/manage/billing/billing-for-legacy-plans/legacy-pricing-plans/), [Billing FAQ for legacy plans](https://docs.netlify.com/manage/billing/billing-for-legacy-plans/billing-faq-for-legacy-plans/) | 2026-12-10 | The older plans, and the one-way switch |
-| Netlify Database: [overview](https://docs.netlify.com/build/data-and-storage/netlify-database/), [billing and usage](https://docs.netlify.com/build/data-and-storage/netlify-database/billing-and-usage/), getting started, CLI, tooling, troubleshooting, sleep on inactivity, auto-scale, backup and recovery, switch to Netlify Database | 2026-04-28 to 2026-12-22 | Sections 1 and 6 |
+| Netlify Database: [overview](https://docs.netlify.com/build/data-and-storage/netlify-database/), [billing and usage](https://docs.netlify.com/build/data-and-storage/netlify-database/billing-and-usage/), getting started, CLI, tooling, troubleshooting, sleep on inactivity, auto-scale, backup and recovery, switch to Netlify Database | 2026-04-28 to 2026-12-22 | The database |
 | [Changelog, database](https://www.netlify.com/changelog/tag/database/) | Entries of April 2026 | When the database left beta |
-| Netlify Identity: [overview](https://docs.netlify.com/manage/security/secure-access-to-sites/identity/overview/), get started, registration and login, Identity-generated emails, use Identity in functions, plans and pricing | 2026-08-14 to 2026-12-10 | Section 5 |
-| [Netlify Blobs](https://docs.netlify.com/build/data-and-storage/netlify-blobs/) | 2026-12-22 | Section 5. The page was too long for one fetch: its second half was read as a summary, not word for word |
-| [Email Integration](https://docs.netlify.com/extend/install-and-use/setup-guides/email-integration/) | 2026-09-11 | Section 5 |
+| Netlify Identity: [overview](https://docs.netlify.com/manage/security/secure-access-to-sites/identity/overview/), get started, registration and login, Identity-generated emails, use Identity in functions, plans and pricing | 2026-08-14 to 2026-12-10 | Sign-in and files |
+| [Netlify Blobs](https://docs.netlify.com/build/data-and-storage/netlify-blobs/) | 2026-12-22 | Sign-in and files. The page was too long for one fetch: its second half was read as a summary, not word for word |
+| [Email Integration](https://docs.netlify.com/extend/install-and-use/setup-guides/email-integration/) | 2026-09-11 | Sign-in and files |
 | [Next.js on Netlify](https://docs.netlify.com/build/frameworks/framework-setup-guides/nextjs/overview/) | 2026-02-04 | Route handlers run as a Netlify Function |
 
 The count of production builds was read by this session with Netlify's CLI, with read-only calls. The
@@ -84,7 +224,7 @@ figure is the owner's and is not in this file.
   how to switch it off again, and any API or command for it.
 - **Who runs the database's Postgres,** and how to stop a deploy preview getting a database branch.
 
-## 1. What Netlify's database costs
+### 1. What Netlify's database costs
 
 **Prices in credits** (How credits work):
 
@@ -147,7 +287,7 @@ builds times 15, plus the database, plus the traffic of every site, stays under 
   No page gives a ceiling on how often.
 - **The database** is disabled when the credits are gone, and is switched on again when credits are added.
 
-## 2. Can $5 a month be held?
+### 2. Can $5 a month be held?
 
 **No. Netlify has no spending limit to set.** Asked whether a hard spending limit can be set, its FAQ
 lists other measures: leave auto recharge off, disable a project, move to the free plan. Its "AI credit
@@ -168,15 +308,15 @@ usage limit" stops only agent runs.
   plan." Netlify shows no estimate of what past use would have cost in credits before the switch.
 
 So the nearest things to "at most $5" are: $0, with a pause as the price of going over; $9 fixed; or the
-route in section 5, which adds nothing to whatever the account pays today.
+route in the part on sign-in and files, which adds nothing to whatever the account pays today.
 
-## 3. The graceful way
+### 3. The graceful way
 
 Two different things can go wrong, and only one of them is ours to soften.
 
 **The whole account is paused.** Netlify then answers for every project with its own "Site not
 available" page. None of our code runs, so nothing in this repo can make that graceful. It can only be
-prevented, by staying under the limit: sections 2 and 4.
+prevented, by staying under the limit: the parts on the cap and on watching the use.
 
 **The site is up and the backend is not:** the database is disabled or slow to wake, the file store
 answers with an error, or sign-in is down. This is what the portal handles:
@@ -205,7 +345,7 @@ answers with an error, or sign-in is down. This is what the portal handles:
 No switch is added to the site for this. A switch that turns the backend off would be one more thing to
 leave on by mistake.
 
-## 4. Watching the use
+### 4. Watching the use
 
 - **Where it shows** (Monitor usage): in the dashboard under "Usage & billing": the credit balance, the
   breakdown by feature, and a chart by day.
@@ -231,7 +371,7 @@ figure:
 Netlify's mails. Nothing checks on a schedule: that would be a new standing job, and it needs the owner's
 yes first.
 
-## 5. Sign-in and files with no new vendor and no key
+### 5. Sign-in and files with no new vendor and no key
 
 | Need | With Netlify alone | Vendor or key | Cost |
 |---|---|---|---|
@@ -269,7 +409,7 @@ one every 15 minutes.
 5. Wrong passwords are slowed down, by Identity or by us.
 6. After "Sign out", the old cookies are refused.
 
-### What needs the owner
+#### What it would need from the owner
 
 | Step | Who | Why |
 |---|---|---|
@@ -283,7 +423,7 @@ one every 15 minutes.
 Everything else is code, tests and documents, and is agents' work: the handlers, the store, the pages,
 the stand-in and the checks.
 
-## 6. How the database would be switched on, if it is chosen
+### 6. How the database would be switched on, if it is chosen
 
 1. **The account must be on a credit plan first.** "Netlify Database is available on Credit-based plans
    only."
@@ -303,183 +443,14 @@ the stand-in and the checks.
 7. **Removing it** is the owner's alone: at the foot of the database's page. It deletes every branch and
    backup for good. Export first.
 
-## Sign-in, step by step
-
-As proposed: an invitation and a password.
-
-1. **The invitation.** The owner invites an address. Netlify mails a link to the site.
-2. **`/login`, from the link.** The client chooses a password and presses "Create my sign-in".
-3. **`/login`, any later day.** Address, password, "Sign in". A wrong pair says "That did not work." and
-   nothing about which half was wrong.
-4. **A portal page.** The portal's layout asks on the server who is signed in. Nobody: the visitor is sent
-   to `/login`.
-5. **Reading and saving.** Every route handler under `/api/portal/` asks who is signed in again. It never
-   takes the client from the request.
-6. **"Sign out"** ends the session on the server, then shows `/login`.
-
-The browser talks to xyian.com and to nothing else. Identity answers at the site's own address, so the
-content security policy keeps `connect-src 'self'`.
-
-The portal's pages hold nothing private. They are the same for every client; the answers come from the
-route handlers. So the handlers are the lock, and the layout's redirect is a courtesy. That is why this
-plan has no `proxy.ts`.
-
-| Route handler | Does | Answers |
-|---|---|---|
-| `POST /api/portal/sign-in` | Trades an address and a password for a session | In, refused, "try again later", or 503 |
-| `POST /api/portal/sign-in/accept` | Sets the password of an invited client | In, or refused |
-| `POST /api/portal/sign-out` | Ends the session on the server | Done, also when there was none |
-| `GET`, `PUT /api/portal/record` (slice 3) | Loads and keeps the answers of the session's client | The record, 401, or 503 |
-
-Every handler: answers 404 when the portal is off; takes `POST` or `PUT` only with a JSON body from our
-own origin; limits the size of the body; and sends `Cache-Control: no-store`.
-
-## Two small interfaces, one setting
-
-The pages already talk to `PortalStore` and to nothing behind it. Sign-in gets the same treatment.
-
-```ts
-/** A signed-in client: an id, and the name we show them. */
-interface PortalClient {
-    id: string;
-    name: string;
-}
-
-/** Sign-in, as the route handlers and the portal's layout see it. It runs on the server only. */
-interface PortalAuth {
-    /** Trades an address and a password for a session. `locked` means: too many tries, wait. */
-    signIn(email: string, password: string): Promise<'in' | 'refused' | 'locked' | 'unavailable'>;
-    /** Sets the password of a client who was invited, and signs them in. */
-    accept(invitation: string, password: string): Promise<'in' | 'refused' | 'unavailable'>;
-    /** Whose session this request carries, if any. */
-    client(): Promise<PortalClient | null>;
-    /** Ends the session on the server, not only in this browser. */
-    signOut(): Promise<void>;
-}
-```
-
-`PortalStore` does not change: `load()` and `save(question, value)`, and neither names a client.
-
-One setting chooses what stands behind both. It is read on the server when a request comes in.
-
-| `PORTAL_BACKEND` | Sign-in | Answers |
-|---|---|---|
-| Not set, or `standin` | The stand-in: one made-up client, sessions in the server's memory | The browser tab, as today |
-| `netlify` | Identity | Until slice 3 the browser tab. From slice 3, Blobs, behind `/api/portal/record` |
-| Anything else | The portal answers 503, and the log names the setting | |
-
-- **The stand-in is the default.** A fresh clone, CI and every browser test run with no account, no key
-  and no network. This is the rule the checkout server follows with its demo provider.
-- **It is not a `NEXT_PUBLIC_` setting.** One build serves either backend.
-- **No mixed modes.** Both interfaces switch together, so there are two states to test.
-- **One door.** Only `src/lib/portalNetlify*.ts` may import the host's packages. *To be checked by
-  ESLint, as rule 7 of [architecture.md](architecture.md) is.*
-- **If the database is chosen instead,** it is a third value behind the same two interfaces, and nothing
-  above them changes.
-
-### The stand-in
-
-| | The stand-in |
-|---|---|
-| Client | One, made up: "Example Bakery", `client@example.com` |
-| The invitation | No mail is sent. The page says so and shows the link: "Demo: no mail is sent. This is the link the mail would hold." |
-| A password | Chosen in the demo, kept in the server's memory, gone when the server restarts |
-| Wrong tries | Five lock the address for 10 minutes. The clock can be set in a test |
-| Session | A random token in an HTTP-only cookie, kept in the server's memory. "Sign out" removes it there |
-| Any other address | "That did not work.", like a wrong password |
-
-The stand-in holds no client's data, so it cannot leak any. Even so, a release that lets clients in must
-not run with it: anybody could follow the link on the page.
-
-**Slice 2a was planned around a code shown on the page.** A code fits no route that meets the owner's
-conditions, since it needs a mail vendor. So 2a should imitate the invitation and the password, and it
-waits for the owner's answer on how a client signs in. Built earlier, it would be built on a guess.
-
-## Settings, by name
-
-| Name | Holds | Secret | Set where | From slice |
-|---|---|---|---|---|
-| `NEXT_PUBLIC_PORTAL` | `on` shows the portal. Read when the site is built | No | The host | 1 |
-| `PORTAL_BACKEND` | `netlify`, or nothing for the stand-in | No | The host | 2 |
-
-That is all. Identity and Blobs get what they need from the host inside a function, so **this route adds
-no secret at all**. If the database is chosen, the host adds `NETLIFY_DB_URL` by itself.
-
-- **Never with a `NEXT_PUBLIC_` name** for anything but the flag. *To be checked by a unit test.*
-- **For a local run:** the stand-in. Nothing to fill in.
-
-## Tests
-
-The stand-in is what CI tests. The same contract runs against the host once, by hand, on a deploy.
-
-| Test | Where it runs | Proves |
-|---|---|---|
-| `src/test/portalAuth.contract.ts`: an unknown address and a wrong password get the same answer; an invitation works once; too many tries lock it; after "Sign out" the old cookie is refused; a backend that fails gives "unavailable" | Unit, against the stand-in. Against the host by hand | The lines of #144 |
-| Handler tests: no session gets 401; a body that names another client still gets only the session's own; another origin is refused; portal off, 404; backend down, 503 | Unit | The client comes from the session, never from the request |
-| Browser tests on the flagged build: accept the invitation, sign in, sign out, a portal page with no session goes to `/login`, the backend down in the middle of a visit, the keyboard and a screen reader's names, 320px to 1440px | `e2e/store/` | The pages, in five browsers |
-| With `netlify` chosen outside the host: the portal answers 503, and the demo line is nowhere | Unit | The stand-in cannot pass for the real thing |
-| Quiet pages: the stand-in counts its calls; opening `/`, `/showcase`, `/login` and a missing page leaves the count at 0 | Unit and browser | No public page calls the backend |
-| No clock: `netlify.toml` and the source hold no scheduled function | Unit | Nothing runs when nobody is there |
-| No database package in `package.json` | Unit | A deploy cannot switch a database on |
-
-## The slice, in two halves
-
-| Half | Adds | Needs |
-|---|---|---|
-| 2a | `PortalAuth`, the stand-in, the handlers, the new `/login` form, the layout's check, every test above | The owner's answer on how a client signs in. No account, no key |
-| 2b | The host's version behind the same interface, and the six points tried on a deploy | The owner's yes to the route, Identity switched on, and his word to start |
-
-With the portal off, `/login` stays exactly as it is today: the page with the token box. Production does
-not change until launch.
-
-| File | Holds |
-|---|---|
-| `src/lib/portalAuth.ts` | `PortalAuth`, `PortalClient`, the words sign-in says |
-| `src/lib/portalStandinAuth.ts` | The stand-in |
-| `src/lib/portalBackend.ts` | Reads `PORTAL_BACKEND` and gives the sign-in that goes with it |
-| `src/lib/portalNetlifyAuth.ts` | 2b: the only file that imports `@netlify/identity` |
-| `src/test/portalAuth.contract.ts` | The tests every sign-in must pass |
-| `src/app/api/portal/` | The handlers |
-| `src/app/login/` | The new form, shown when the portal is on |
-| `src/app/portal/layout.tsx` | Asks who is signed in, and tells the page which store to open |
-| `e2e/store/portal-sign-in.spec.ts` | The browser tests |
-
-Two packages would be new to the site, both server-only and both the host's own: `@netlify/identity`
-(2b) and `@netlify/blobs` (slice 3). Neither is added before the owner's yes.
-
-## Before a client is let in
-
-A release is a merge of `development` into `production`, on the owner's word. Letting a client in is a
-second decision, also his. In order:
-
-1. **Slices 2 and 3 are in `development`,** all checks green.
-2. **The six points of section 5 are tried on a deploy** and hold.
-3. **Identity is on,** set to "Invite only", and proven so: an address that was never invited cannot get in.
-4. **The privacy page** says what the portal stores, for how long, and how to have it deleted.
-5. **The portal's analytics question is answered** (open in [client-portal.md](client-portal.md)).
-6. **The release.** With `NEXT_PUBLIC_PORTAL` not set, the portal's pages and handlers answer 404 and
-   `/login` is today's page: the code is live and unreachable. Setting it to `on` takes a new production
-   build, because it is read at build time.
-7. **Proof it is live,** read from the live address, not from the host's word.
-8. **The owner signs in** as a test client with a second address of his own, answers, changes an answer,
-   signs out.
-9. **The backend is switched off once, by hand,** and the portal says so plainly and loses nothing.
-10. **The first client** is invited, and is told.
-
-After step 6 the sign-in page is public, and nobody can sign in but the owner's test client. Clients are
-"let in" one at a time, at step 10.
-
-**Turning it off again:** remove `NEXT_PUBLIC_PORTAL` and build, or publish the earlier deploy on the
-host. Pages and handlers answer 404 again. The data stays where it is.
-
-## Costs, side by side
+### Costs, side by side
 
 Figures from Netlify's pages on 2026-12-30. The load assumed: 10 clients, a few hundred short requests a
 day, about 50 MB of answers, about 2 GB of pictures.
 
 | Route | A month | Can it go higher | Needs first |
 |---|---|---|---|
-| **No database: Identity and Blobs.** Proposed | $0 added to today's plan | No | A look that Identity is offered on the account's plan. No plan switch |
+| No database: the host's sign-in and file store | $0 added to today's plan | No | A look that sign-in is offered on the account's plan. No plan switch |
 | Database, on the free credit plan | $0 | No. Every project pauses instead | A one-way plan switch. All builds, the database and all traffic under 300 credits |
 | Database, on Personal, auto recharge off | $9 | No. Every project pauses instead | The same switch. Builds and database under 1,000 credits |
 | Database, on Personal, auto recharge on | $9, and $5 for each 500 credits | Yes | The same switch |
@@ -489,9 +460,6 @@ No paid step, no plan switch and no feature is approved. Each is a question to t
 
 ## Open
 
-- **For the owner:** which route; an invitation and a password, or a mail key of his own for codes; and
-  who switches Identity on.
-- Whether Identity is offered on the account's present plan.
-- The six points of section 5, on a deploy.
-- What slows down a script that tries passwords all day: Identity, or a counter of ours in Blobs.
-- How long a session lasts.
+- **For the owner:** how the answers reach him with no server; whether answers outlast the tab; and
+  whether pictures, the server store and the builders' file are parked or dropped.
+- Whether sign-in ships off or on, when the portal is launched.
