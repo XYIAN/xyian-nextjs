@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 -   Client portal, first slice (off in production; only in builds with `NEXT_PUBLIC_PORTAL=on`): `/portal` asks five generic intake questions one at a time, a choice or a typed answer, and `/portal/decisions` lists every answer, lets each be changed and downloads them as Markdown and JSON. Answers go through a small store interface; the stand-in keeps them in the browser tab and sends nothing anywhere. See `docs/client-portal.md`.
+-   Client portal (still off in production): sign-in is built both ways and chosen by one build setting, `NEXT_PUBLIC_PORTAL_SIGN_IN`. Not set, the portal opens without sign-in, as before. With `standin`, a client follows an invitation, chooses a password and signs in at `/portal/sign-in`, where `/login` then leads, on a stand-in that runs in the browser, sends no mail and keeps nobody out. Any other value closes the portal. With the portal off, `/login` is unchanged.
 
 ### Changed
 
