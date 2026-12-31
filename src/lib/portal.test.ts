@@ -143,11 +143,30 @@ describe('intakeJson', () => {
 });
 
 describe('intakeMarkdown', () => {
-    const markdown = intakeMarkdown(intakeExport(TEST_INTAKE, RECORD, NOW));
+    const markdown = intakeMarkdown(intakeExport(TEST_INTAKE, RECORD, NOW), 'UTC');
 
     it('has a title, the day it was made and how much is answered', () => {
         expect(markdown).toMatch(/^# Test intake\n/);
         expect(markdown).toContain('Exported 2026-01-02. 2 of 3 answered.');
+    });
+
+    // Found in a downloaded file: on the evening of the 30th it said the 31st, the day it was in UTC.
+    it('names the day where the client is, not the day in UTC', () => {
+        const late = intakeExport(TEST_INTAKE, RECORD, new Date('2026-12-31T04:30:00.000Z'));
+        expect(intakeMarkdown(late, 'America/Chicago')).toContain('Exported 2026-12-30. ');
+        expect(intakeMarkdown(late, 'UTC')).toContain('Exported 2026-12-31. ');
+        const early = intakeExport(TEST_INTAKE, RECORD, new Date('2026-12-30T16:00:00.000Z'));
+        expect(intakeMarkdown(early, 'Asia/Tokyo')).toContain('Exported 2026-12-31. ');
+    });
+
+    it('still says when it was made if the time cannot be read', () => {
+        const odd = { ...intakeExport(TEST_INTAKE, RECORD, NOW), exported: 'not a time' };
+        expect(intakeMarkdown(odd, 'UTC')).toContain('Exported not a time. ');
+    });
+
+    it('keeps the exact time, in UTC, in the JSON file', () => {
+        const late = intakeExport(TEST_INTAKE, RECORD, new Date('2026-12-31T04:30:00.000Z'));
+        expect(late.exported).toBe('2026-12-31T04:30:00.000Z');
     });
 
     it('has a heading for each question, in order, with the answer under it', () => {
