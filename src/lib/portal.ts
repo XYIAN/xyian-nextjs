@@ -100,10 +100,22 @@ export const intakeExport = (intake: Intake, record: PortalRecord, now: Date): I
 export const intakeJson = (exported: IntakeExport): string => `${JSON.stringify(exported, null, 4)}\n`;
 
 /**
- * The same answers for reading. Every line a client typed is quoted, so nothing typed can pass for a
- * heading or change how the rest is read.
+ * The day of a moment, as year-month-day, where the reader is. A file made on the evening of the 30th
+ * says the 30th, though it is the 31st in UTC. `zone` is for tests; left out, it is the device's own.
  */
-export const intakeMarkdown = ({ intake, exported, answers }: IntakeExport): string => {
+const dayOf = (moment: string, zone?: string): string => {
+    const time = new Date(moment);
+    if (Number.isNaN(time.getTime())) return moment;
+    const parts = new Intl.DateTimeFormat('en-US', { timeZone: zone, year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(time);
+    const part = (type: string) => parts.find((found) => found.type === type)?.value;
+    return `${part('year')}-${part('month')}-${part('day')}`;
+};
+
+/**
+ * The same answers for reading. Every line a client typed is quoted, so nothing typed can pass for a
+ * heading or change how the rest is read. The JSON file keeps the exact time in UTC; this one names the day.
+ */
+export const intakeMarkdown = ({ intake, exported, answers }: IntakeExport, zone?: string): string => {
     const given = answers.filter(({ answer }) => answer !== null).length;
     const quoted = (text: string) =>
         text
@@ -116,7 +128,7 @@ export const intakeMarkdown = ({ intake, exported, answers }: IntakeExport): str
     });
     return [
         `# ${intake.title}\n`,
-        `Exported ${exported.slice(0, 10)}. ${given} of ${answers.length} answered.\n`,
+        `Exported ${dayOf(exported, zone)}. ${given} of ${answers.length} answered.\n`,
         ...sections,
     ].join('\n');
 };
