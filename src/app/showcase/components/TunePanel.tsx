@@ -6,7 +6,7 @@ import type { IdeaPartId } from '@/constants/ideaParts';
 import type { IdeaPiece } from '@/constants/ideaPieces';
 import { IDEA_NAME_LIMIT, IDEA_TUNE_WORDS } from '@/constants/ideaTune';
 import type { ExtraSwitch, IdeaSection } from '@/lib/ideas';
-import { revealOnKeyboardFocus } from './reveal';
+import { revealOnKeyboardFocus } from '@/components/questions/reveal';
 
 // The moods are the answers to "How should it feel?": one list, asked there and offered again here.
 const MOODS = IDEA_QUESTIONS.find(({ id }) => id === 'mood')?.choices ?? [];

@@ -21,6 +21,10 @@ describe('sitemap', () => {
             ])
         );
     });
+
+    it('leaves out the pages that only some builds have', () => {
+        expect(urls.filter((url) => /\/(portal|showcase)/.test(url))).toEqual([]);
+    });
 });
 
 describe('robots', () => {
