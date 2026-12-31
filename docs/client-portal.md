@@ -38,7 +38,7 @@ and what it would cost, is in [client-portal-sign-in.md](client-portal-sign-in.m
 |---|---|---|
 | `/portal` | The intake. One question at a time, how far along the client is, "Back", "Skip for now" and "Save and continue". It opens at the first question without an answer, and says so when none is left | 1 |
 | `/portal/decisions` | "Your decisions": every question with its answer, or "No answer yet". "Change" opens that question in place. Two buttons download the answers | 1 |
-| `/login` | Sign-in. The page is there today with a token box that accepts nothing; slice 2 replaces the box | 2 |
+| `/portal/sign-in` | Sign-in, when the portal asks for it. `/login`, today a token box that accepts nothing, then leads here | 2 |
 | A question that asks for pictures | The pictures added so far, with add, replace and remove | 4 |
 
 On every portal page:
@@ -210,7 +210,7 @@ and how to have it deleted.
 | # | Issue | What it adds | Needs first |
 |---|---|---|---|
 | 1 | [#143](https://github.com/XYIAN/xyian-nextjs/issues/143) | Questions, "your decisions", the download, the stand-in store | Nothing |
-| 2 | [#144](https://github.com/XYIAN/xyian-nextjs/issues/144) | Sign-in at `/login`, behind one setting: off, or an invitation and a password on a stand-in | Nothing. Real sign-in at the host is parked |
+| 2 | [#144](https://github.com/XYIAN/xyian-nextjs/issues/144) | Sign-in at `/portal/sign-in`, behind one setting: off, or an invitation and a password on a stand-in | Nothing. Real sign-in at the host is parked |
 | 3 | [#145](https://github.com/XYIAN/xyian-nextjs/issues/145) | A store on a server, one client apart from another | Parked: a backend |
 | 4 | [#146](https://github.com/XYIAN/xyian-nextjs/issues/146) | Pictures | Parked: slice 3 |
 | 5 | [#147](https://github.com/XYIAN/xyian-nextjs/issues/147) | The intake file for the people who build the site | Parked: slice 3. Until then the client's own download is that file |

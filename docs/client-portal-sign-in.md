@@ -49,23 +49,26 @@ store and the builders' file are parked or dropped.
 
 | Slice | What | Size | Needs |
 |---|---|---|---|
-| 2a | Sign-in behind `PortalAuth`, chosen by one setting: off, or the invitation and the password on a stand-in. The new `/login` form, the portal's check, the tests | One pull request. Two small files of logic, one form, one check, about a dozen tests | Nothing |
+| 2a | Sign-in behind `PortalAuth`, chosen by one setting: off, or the invitation and the password on a stand-in. A sign-in page in the portal, the portal's check, the tests | One pull request. Two small files of logic, one form, one check, and the tests | Nothing |
 | 2c, if the owner wants it | Answers that outlast the tab, a "Forget my answers" button, and a button that opens the client's own mail with the answers | One small pull request | His answer |
 | 2b | Real sign-in at the host | Parked | The owner's yes to a route |
 | 3, 4, 5 | The server store, pictures, the builders' file | Parked | A backend |
 
 ## Sign-in: off or on, by one setting
 
-| `NEXT_PUBLIC_PORTAL_SIGN_IN` | The portal | `/login`, with the portal on |
-|---|---|---|
-| Not set, or `off` | Opens without sign-in, as it does today | Today's page, unchanged |
-| `standin` | Asks who is signed in, and sends everyone else to `/login` | The new form, with a line that says it is a demo |
-| Anything else | "The portal is not available right now." It never opens without sign-in by mistake | The same line |
+| `NEXT_PUBLIC_PORTAL_SIGN_IN` | The portal | `/portal/sign-in` | `/login`, with the portal on |
+|---|---|---|---|
+| Not set, or `off` | Opens without sign-in, as it does today | Leads to the portal | Today's page, unchanged |
+| `standin` | Asks who is signed in, and sends everyone else to sign-in | The form, with a line that says it is a demo | Leads to `/portal/sign-in` |
+| Anything else | "The portal is not available right now." It never opens without sign-in by mistake | The same line | Leads to `/portal/sign-in` |
 
 - **It is read when the site is built,** like the portal's own switch. The site has no server code, so
   there is nothing to read it later. Changing it takes a production build, which a release is anyway.
 - **With the portal off, nothing changes:** `/login` is today's page with the token box, and the portal's
-  pages answer 404.
+  pages answer 404, the sign-in page among them.
+- **The form is a page of the portal, not of `/login`.** Built into `/login`, its script would be sent to
+  every visitor of that page, also while the portal is off: measured, 3.2 kB. As a portal page it is in no
+  build without the portal, and `/login` only leads to it.
 - **Later values** name a real sign-in, for example `netlify`. Until one is built, such a value falls
   under "anything else".
 
@@ -113,11 +116,11 @@ nobody out." A release that lets real clients in behind a sign-in must not run w
 ### The steps
 
 1. **The invitation.** With a real sign-in, the owner invites an address and the host mails a link. With
-   the stand-in, `/login` shows that link.
-2. **`/login`, from the link.** The client chooses a password and presses "Create my sign-in".
-3. **`/login`, any later day.** Address, password, "Sign in".
-4. **A portal page** asks who is signed in. Nobody: the visitor is sent to `/login`.
-5. **"Sign out"** ends the session, then shows `/login`.
+   the stand-in, the sign-in page shows that link.
+2. **`/portal/sign-in`, from the link.** The client chooses a password and presses "Create my sign-in".
+3. **`/portal/sign-in`, any later day.** Address, password, "Sign in".
+4. **A portal page** asks who is signed in. Nobody: the visitor is sent to sign-in.
+5. **"Sign out"** ends the session, then shows sign-in.
 
 ### Files and tests, slice 2a
 
@@ -126,9 +129,10 @@ nobody out." A release that lets real clients in behind a sign-in must not run w
 | `src/lib/portalAuth.ts` | `PortalAuth`, `PortalClient`, the setting, the stand-in |
 | `src/constants/portalSignIn.ts` | The words sign-in says, and the made-up client |
 | `src/test/portalAuth.contract.ts` | The tests every sign-in must pass |
-| `src/app/login/components/PortalSignIn.tsx` | The new form |
-| `src/app/portal/components/PortalGate.tsx` | Asks who is signed in |
-| `e2e/store/portal-sign-in.spec.ts` | The browser tests |
+| `src/app/portal/sign-in/page.tsx`, `components/PortalSignIn.tsx` | The sign-in page and its form |
+| `src/app/portal/(pages)/`, `components/PortalGate.tsx` | The pages a client works in, behind the check on who is signed in |
+| `src/app/login/page.tsx` | Leads to the portal's sign-in when the portal asks for one |
+| `e2e/store/portal-sign-in.spec.ts`, `e2e/store/portal.ts` | The browser tests, and what they share with the portal's own |
 
 | Test | Proves |
 |---|---|
@@ -136,11 +140,11 @@ nobody out." A release that lets real clients in behind a sign-in must not run w
 | The setting: not set is off, `standin` is the stand-in, anything else closes the portal | The portal never opens without sign-in by mistake |
 | The form and the check, with the setting off and on | Off: the portal opens as today. On: nobody gets in without signing in |
 | Browser tests in five browsers, with axe, by keyboard and touch, 320px to 1440px | The pages |
-| With the portal off: `/login` is today's page | Production does not change |
+| With the portal off: `/login` is today's page, and names the same scripts | Production does not change |
 
 The browser tests follow the build they run against. The flagged build in CI has the stand-in on, which
-also takes every existing portal test through sign-in. The same tests run with the setting off before a
-release that ships it off.
+also takes every existing portal test through sign-in. A second CI job builds with the setting off and
+runs the portal's tests again, so that both ways stay proven until the owner chooses one.
 
 ## The two seams
 
