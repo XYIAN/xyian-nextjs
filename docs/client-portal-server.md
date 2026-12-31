@@ -526,6 +526,11 @@ and is not planned here. Until then "ready to look at" in the tracker is words a
 
 Whichever is chosen:
 
+- **Not before the interview is answered.** The owner, 2026-12-31: "we won't show ... any of the
+  existing stuff, so that way it has a unbiased and uncluttered answer". A form can be marked as a
+  company's interview. While one is open (a question of it has no answer, and the owner has not closed
+  it), the server gives that company's pages no site address at all, in whichever way the look is
+  built. A page cannot then show one by mistake. The owner still sees the address on his own dashboard.
 - **The address is the owner's, never a person's.** He types it for a project; it must be `https://` with
   a host. A company cannot make the owner's dashboard load an address of its choosing.
 - **The frame is shut in:** it may run its own scripts and nothing else. It cannot move the page around
@@ -538,8 +543,9 @@ Whichever is chosen:
   made from the owner's template refuse every frame today, with two headers. One of them can only say
   "nobody" or "this site itself", so it goes; the other then names this site alone, never "any site".
   Checked on one such site on 2026-12-31: both headers are there.
-- **Tests that fail first:** an address that is not `https://` is refused on the server; a person cannot
-  set or change it; the frame's permissions are exactly the ones above; with the frame refused by the
+- **Tests that fail first:** a company with an open interview gets no site address from the server, and
+  gets it once every question is answered or the owner closes the interview; an address that is not
+  `https://` is refused on the server; a person cannot set or change it; the frame's permissions are exactly the ones above; with the frame refused by the
   other site, the picture and the link still show; and no sideways scroll at 375px with the frame open.
 
 ## A company's main info and links

@@ -91,6 +91,59 @@ chosen it:
 From slice 3 on, a client's own set of questions lives in storage, not in this repo, because the
 questions we ask one client can say something about them.
 
+### Question sets, and the vision interview
+
+The owner, 2026-12-31, asked for "a 10 to 15 question interview" of what a client wants the site to be,
+how it should look and feel, and how customers should use it: "that could give us a baseline to go from.
+And we won't show ... any of the existing stuff, so that way it has a unbiased and uncluttered answer,
+and it's pure."
+
+- **A question set is general or it is not in this repo.** A set that fits any client, with nothing about
+  one of them in a prompt, a hint or a choice, may live here. The generic five and the vision interview
+  are such sets. A set written for one client lives in storage.
+- **A build asks one set.** `NEXT_PUBLIC_PORTAL_INTAKE` names it when the site is built: not set, the
+  generic five (`website`); `vision`, the interview. A name that is no set fails the build, so that a
+  typing mistake never puts the wrong questions in front of somebody. Once answers are kept on the
+  server, a company's questions come from its form there, and this setting only matters without one.
+- **Each set keeps its own answers** in the browser, under the set's name. Changing the set of a build
+  neither shows nor removes what was answered under another.
+- **Nothing is shown first.** While a client answers the interview, the portal shows the questions and
+  nothing else of theirs: no picture of a site, no link to one, no draft, and none of our plan's words.
+  The [look at a company's site](client-portal-server.md#a-look-at-the-companys-site) stays off until
+  the interview is answered.
+
+The vision interview has 15 questions, 12 typed and 3 with choices. **Its wording is a draft until the
+owner has read it.**
+
+| # | Question | Kind |
+|---|---|---|
+| 1 | Picture your business three years from now. What does a really good day look like? | Typed |
+| 2 | What do you want people to know you for? | Typed |
+| 3 | Who do you most want to reach? | Typed |
+| 4 | If your website could do only one job for you, what would it be? | Typed |
+| 5 | How should somebody feel in the first few seconds on your site? | Typed |
+| 6 | How do you picture it? Describe the look in your own words. | Typed |
+| 7 | What do you love the look of, and why? | Typed |
+| 8 | What should your site never look or feel like? | Typed |
+| 9 | How much should be happening on the page? | Choice: very little, a little, a lot, not sure yet, something else |
+| 10 | What do you most want a visitor to do? | Choice: book a time, call or text, send a request, look at your work, find you, buy something, something else |
+| 11 | A new customer has just found your site. What should happen next, step by step? | Typed |
+| 12 | What do people ask or worry about before their first visit? | Typed |
+| 13 | How would you like changes to your site to happen? | Choice: I change it myself, I ask an AI assistant, I send someone a message, it hardly ever changes, something else |
+| 14 | What would you want to change or add most often, once it is there? | Typed |
+| 15 | What have we not asked that we should know? | Typed |
+
+What the questions cannot do yet, and how the interview is written around it:
+
+- **"Something else" has no room to type.** The choice says to put it into the last question, and the
+  last question asks for it.
+- **A choice takes one answer.** Question 10 asks for the one thing wanted most.
+- **There are no headings between groups of questions.** The order carries the groups: the business, the
+  site, the customers, looking after it.
+- **"Send by email" will not hold an interview.** A mail link holds about 1,900 characters, prompts
+  included. The page says so and asks for the downloaded file to be attached, as it does today for any
+  long set of answers. The download always holds everything.
+
 ## Data model
 
 | Thing | Holds | From slice |
