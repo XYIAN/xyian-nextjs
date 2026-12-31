@@ -114,13 +114,14 @@ const SignInForm = ({ auth, invitation, demo, onIn }: FormProps) => {
                 </Link>
             )}
             {demo && !invitation && (
-                <p className='portal-demo'>
-                    {SIGN_IN_WORDS.demoInvitation}{' '}
+                // The link has a line of its own: inside a sentence it would be too small to hit with a thumb.
+                <div className='portal-demo'>
+                    <p>{SIGN_IN_WORDS.demoInvitation}</p>
                     <Link href={`/portal/sign-in?invitation=${demo.invitation}`} prefetch={false} className='portal-link'>
                         {SIGN_IN_WORDS.demoLink}
                     </Link>
-                    . {SIGN_IN_WORDS.demoAfter(demo.email)}
-                </p>
+                    <p>{SIGN_IN_WORDS.demoAfter(demo.email)}</p>
+                </div>
             )}
         </section>
     );

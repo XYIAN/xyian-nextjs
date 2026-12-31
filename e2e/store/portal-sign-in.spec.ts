@@ -199,7 +199,16 @@ test.describe('with sign-in on', () => {
         await expect(signedIn(page)).toBeVisible();
 
         // Pages and their files, fetched from the site itself: nothing is posted, and nothing goes elsewhere.
-        expect(requests.filter((request) => !request.startsWith(`GET ${baseURL}/`) && !/^GET (blob|data):/.test(request))).toEqual([]);
+        // One exception, which is not sign-in's doing: every page of the site asks for its analytics tag as
+        // it loads, the portal's pages too. That is an open question in docs/client-portal.md, and the tag is
+        // kept from the network here.
+        const elsewhere = requests.filter(
+            (request) =>
+                !request.startsWith(`GET ${baseURL}/`) &&
+                !/^GET (blob|data):/.test(request) &&
+                !/^GET https:\/\/www\.googletagmanager\.com\/gtag\/js\?id=[\w-]+$/.test(request)
+        );
+        expect(elsewhere).toEqual([]);
         expect(requests.filter((request) => request.includes(STAND_IN.password))).toEqual([]);
         expect(page.url()).not.toContain(STAND_IN.password);
     });
