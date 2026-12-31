@@ -416,6 +416,9 @@ off, as in production today, nothing changes: `/login` is the page it was, scrip
 
 To see it: `NEXT_PUBLIC_PORTAL=on NEXT_PUBLIC_PORTAL_SIGN_IN=standin npm run dev`, then open `/portal/sign-in`.
 
+To see the vision interview with no sign-in: `NEXT_PUBLIC_PORTAL=on NEXT_PUBLIC_PORTAL_INTAKE=vision npm run dev`,
+then open `/portal`. The answers stay in that browser.
+
 | File | Holds |
 |---|---|
 | `src/lib/portalAuth.ts` | The sign-in interface, the setting and the stand-in |

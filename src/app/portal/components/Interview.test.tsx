@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import { PORTAL_INTAKE } from '@/constants/portalIntake';
 import { VISION_INTERVIEW } from '@/constants/portalVision';
 import { createBrowserStore } from '@/lib/portalStore';
 import Decisions from './Decisions';
@@ -68,9 +69,25 @@ describe('the vision interview on the portal pages', () => {
 
         await user.click(screen.getByRole('button', { name: /Markdown/ }));
         const [name, , text] = vi.mocked(download).mock.calls[0];
-        expect(name).toMatch(/vision/);
+        expect(name).toBe('intake-vision.md');
         expect(text).toContain(`# ${VISION_INTERVIEW.title}`);
         for (const question of questions) expect(text).toContain(question.prompt);
         expect(text).toContain('A full shop on a Saturday.');
+    });
+
+    it('names its files after the set, and the generic five keep the names their files always had', async () => {
+        const user = userEvent.setup();
+        vi.mocked(download).mockClear();
+        const { open } = stored();
+        const { unmount } = render(<Decisions intake={VISION_INTERVIEW} open={open} />);
+        await user.click(await screen.findByRole('button', { name: /Markdown/ }));
+        await user.click(screen.getByRole('button', { name: /JSON/ }));
+        unmount();
+
+        const generic = createBrowserStore(PORTAL_INTAKE, { getItem: () => null, setItem: () => {}, removeItem: () => {} });
+        render(<Decisions intake={PORTAL_INTAKE} open={() => generic} />);
+        await user.click(await screen.findByRole('button', { name: /Markdown/ }));
+        await user.click(screen.getByRole('button', { name: /JSON/ }));
+        expect(vi.mocked(download).mock.calls.map(([name]) => name)).toEqual(['intake-vision.md', 'intake-vision.json', 'intake.md', 'intake.json']);
     });
 });
