@@ -6,8 +6,9 @@ shared document. The portal moves that onto xyian.com: a client signs in, answer
 time, sees every decision on one page, changes any of them later, and adds pictures.
 
 **Status:** planned on 2026-12-30. Slice 1 is built: the questions, "your decisions" and the download, on
-a stand-in store. The work is split into the five slices below, one issue each, and every slice stays off
-for visitors until the owner says launch.
+a stand-in store. **For now the portal is built with no backend** (the owner, 2026-12-30): what is kept,
+what is parked and what slice 2 adds is in [client-portal-sign-in.md](client-portal-sign-in.md). Every
+slice stays off for visitors until the owner says launch.
 
 This repo is public. No client's name, answer or picture is ever committed here. Every client in an
 example or a test is made up.
@@ -26,10 +27,10 @@ example or a test is made up.
 | Where it lives | On xyian.com, in this repo, beside "Build your idea" |
 | The first slice | Questions, a "your decisions" page and a download, with a stand-in store and no account |
 | Who sees it | Nobody yet: the pages exist only in builds with `NEXT_PUBLIC_PORTAL=on` |
+| Where sign-in, answers and pictures live | Nowhere on a server for now: the portal is built with no backend, and nothing is set up at the host (the owner, 2026-12-30). His earlier answers, Neon with Resend and then the host's built-in database, are replaced. The answers stay in the client's browser and reach us as the file the client downloads and sends. A backend is parked behind two seams |
 
-**Not decided:** where sign-in, answers and pictures will live. The owner is leaning towards one hosted
-Postgres service that also brings sign-in and file storage. Until he has chosen, everything is built so
-that the choice plugs in behind the store interface below.
+A backend would plug in behind the store interface below and a second one for sign-in. Why it is parked,
+and what it would cost, is in [client-portal-sign-in.md](client-portal-sign-in.md).
 
 ## Screens
 
@@ -37,7 +38,7 @@ that the choice plugs in behind the store interface below.
 |---|---|---|
 | `/portal` | The intake. One question at a time, how far along the client is, "Back", "Skip for now" and "Save and continue". It opens at the first question without an answer, and says so when none is left | 1 |
 | `/portal/decisions` | "Your decisions": every question with its answer, or "No answer yet". "Change" opens that question in place. Two buttons download the answers | 1 |
-| `/login` | Sign-in. The page is there today with a token box that accepts nothing; slice 2 replaces the box | 2 |
+| `/portal/sign-in` | Sign-in, when the portal asks for it. `/login`, today a token box that accepts nothing, then leads here | 2 |
 | A question that asks for pictures | The pictures added so far, with add, replace and remove | 4 |
 
 On every portal page:
@@ -209,10 +210,10 @@ and how to have it deleted.
 | # | Issue | What it adds | Needs first |
 |---|---|---|---|
 | 1 | [#143](https://github.com/XYIAN/xyian-nextjs/issues/143) | Questions, "your decisions", the download, the stand-in store | Nothing |
-| 2 | [#144](https://github.com/XYIAN/xyian-nextjs/issues/144) | Sign-in at `/login`, and portal pages that need a session | The owner's choice of backend |
-| 3 | [#145](https://github.com/XYIAN/xyian-nextjs/issues/145) | A store on a server, one client apart from another | Slice 2 |
-| 4 | [#146](https://github.com/XYIAN/xyian-nextjs/issues/146) | Pictures | Slice 3 |
-| 5 | [#147](https://github.com/XYIAN/xyian-nextjs/issues/147) | The intake file for the people who build the site | Slice 3; slice 4 for pictures |
+| 2 | [#144](https://github.com/XYIAN/xyian-nextjs/issues/144) | Sign-in at `/portal/sign-in`, behind one setting: off, or an invitation and a password on a stand-in | Nothing. Real sign-in at the host is parked |
+| 3 | [#145](https://github.com/XYIAN/xyian-nextjs/issues/145) | A store on a server, one client apart from another | Parked: a backend |
+| 4 | [#146](https://github.com/XYIAN/xyian-nextjs/issues/146) | Pictures | Parked: slice 3 |
+| 5 | [#147](https://github.com/XYIAN/xyian-nextjs/issues/147) | The intake file for the people who build the site | Parked: slice 3. Until then the client's own download is that file |
 
 Each slice is one pull request, with tests written first.
 
@@ -272,15 +273,16 @@ portal test through sign-in, and `npm run test:e2e:portal-open` builds with sign
 
 ## What only the owner can do
 
-- Choose the backend, make its account and project, and put its keys into the host's environment
-  variables. No agent makes an account or handles a key.
-- Add the DNS records a mail sender needs, if sign-in is by an emailed code.
+- Say yes to a backend, if one is ever wanted, and to each setting that is switched on at the host. No
+  agent makes an account, handles a key or changes a plan.
+- Invite each client, once there is a real sign-in: the addresses are his clients'.
 - Decide when a client moves from their shared document to the portal.
 
 ## Open
 
 - The wording of the five questions, and whether five is the right number to start with.
-- How a client signs in: an emailed code, an emailed link or a password.
+- Whether sign-in ships off or on. It is built both ways: off, or an invitation and a password.
+- With no server: how the answers reach us, and whether they outlast the browser tab.
 - How long answers and pictures are kept after a project ends.
 - Whether a client should see when we have read their answers.
 - Whether the portal pages should load the site's analytics at all once clients sign in. Today every
