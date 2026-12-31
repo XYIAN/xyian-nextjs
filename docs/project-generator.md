@@ -325,13 +325,14 @@ address or an event.
 | After slice 2 | 245.0 kB | 88.6 kB |
 | After slice 3 | 247.9 kB | 89.4 kB |
 | After slice 4 | 248.4 kB | 89.8 kB |
-| Added so far | 7.7 kB | 2.4 kB |
+| After slice 5 | 250.6 kB | 90.1 kB |
+| Added so far | 9.9 kB | 2.7 kB |
 
 Measured as every script and stylesheet the page's HTML names, each compressed with gzip: the first two
-rows on 2026-12-29, slices 2 to 4 on 2026-12-30. Nearly all of it is the site's shared code: the privacy
-page loads 236.8 kB of script. Four slices have used a quarter of the limit for script and under a
-third of the limit for styles, with four questions, the flow, ten parts in two stages, four tasks, the
-name and four colour moods in place.
+rows on 2026-12-29, slices 2 to 5 on 2026-12-30. Nearly all of it is the site's shared code: the privacy
+page loads 236.8 kB of script. Five slices have used a third of the limit for script and a third of
+the limit for styles, with four questions, the flow, ten parts in two stages, four tasks, the name,
+four colour moods, the section switches and four extras in place.
 Each later slice adds a row.
 
 ## What can go wrong
