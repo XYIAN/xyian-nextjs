@@ -27,7 +27,7 @@ example or a test is made up.
 | Where it lives | On xyian.com, in this repo, beside "Build your idea" |
 | The first slice | Questions, a "your decisions" page and a download, with a stand-in store and no account |
 | Who sees it | Nobody yet: the pages exist only in builds with `NEXT_PUBLIC_PORTAL=on` |
-| Where sign-in, answers and pictures live | Neon, with Resend to carry the sign-in mail, on their free tiers at an estimated $0 a month (the owner, 2026-12-30). No paid step is approved |
+| Where sign-in, answers and pictures live | With the host, and with no vendor beside it (the owner, 2026-12-30, in place of his first answer, Neon with Resend). He asked for the host's built-in database under a hard cap of $5 a month. The host has no such cap, so the sign-in plan proposes the host's own sign-in and file store instead, at an estimated $0. No paid step, plan switch or feature is approved |
 
 The choice plugs in behind the store interface below and a second one for sign-in. A stand-in stays the
 default behind both, so that every check runs with no service. How that works, what it costs and what
@@ -211,7 +211,7 @@ and how to have it deleted.
 | # | Issue | What it adds | Needs first |
 |---|---|---|---|
 | 1 | [#143](https://github.com/XYIAN/xyian-nextjs/issues/143) | Questions, "your decisions", the download, the stand-in store | Nothing |
-| 2 | [#144](https://github.com/XYIAN/xyian-nextjs/issues/144) | Sign-in at `/login`, and portal pages that need a session | Nothing for the first half, on a stand-in. The owner's Neon project for the second |
+| 2 | [#144](https://github.com/XYIAN/xyian-nextjs/issues/144) | Sign-in at `/login`, and portal pages that need a session | The owner's answer on how a client signs in, for the first half, on a stand-in. His yes to a backend for the second |
 | 3 | [#145](https://github.com/XYIAN/xyian-nextjs/issues/145) | A store on a server, one client apart from another | Slice 2 |
 | 4 | [#146](https://github.com/XYIAN/xyian-nextjs/issues/146) | Pictures | Slice 3 |
 | 5 | [#147](https://github.com/XYIAN/xyian-nextjs/issues/147) | The intake file for the people who build the site | Slice 3; slice 4 for pictures |
@@ -237,16 +237,17 @@ To see it: `NEXT_PUBLIC_PORTAL=on npm run dev`, then open `/portal`.
 
 ## What only the owner can do
 
-- Make the backend's account and project, and put its keys into the host's environment variables. No
-  agent makes an account or handles a key. The steps are in
-  [client-portal-sign-in.md](client-portal-sign-in.md#what-only-the-owner-does).
-- Add the DNS records a mail sender needs, if sign-in is by an emailed code.
+- Say yes to a backend, and to each setting that is switched on at the host. No agent makes an account,
+  handles a key or changes a plan. Who does which step is in
+  [client-portal-sign-in.md](client-portal-sign-in.md#what-needs-the-owner).
+- Invite each client: the addresses are his clients', and each invitation sends a mail in his name.
 - Decide when a client moves from their shared document to the portal.
 
 ## Open
 
 - The wording of the five questions, and whether five is the right number to start with.
-- How a client signs in: an emailed code, an emailed link or a password. The sign-in plan proposes a code.
+- How a client signs in. The sign-in plan proposes an invitation by mail and a password, because a code or a
+  link needs a mail vendor and a key.
 - How long answers and pictures are kept after a project ends.
 - Whether a client should see when we have read their answers.
 - Whether the portal pages should load the site's analytics at all once clients sign in. Today every
