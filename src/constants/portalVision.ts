@@ -5,7 +5,8 @@ import type { Intake } from './portalIntake';
  * customers should use it, asked before anybody shows them anything (the owner, 2026-12-31). It fits any
  * client and holds nothing about one of them, which is why it may live in this public repo.
  *
- * The wording is a draft until the owner has read it. "Something else" has no room to type yet, so the
+ * The owner read the 15 questions on 2026-12-31 and chose them as they are. Ids stay as they are once
+ * anybody has answered: answers are kept by question id. "Something else" has no room to type yet, so the
  * last question asks for it.
  */
 export const VISION_INTERVIEW: Intake = {

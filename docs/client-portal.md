@@ -112,8 +112,8 @@ and it's pure."
   The [look at a company's site](client-portal-server.md#a-look-at-the-companys-site) stays off until
   the interview is answered.
 
-The vision interview has 15 questions, 12 typed and 3 with choices. **Its wording is a draft until the
-owner has read it.**
+The vision interview has 15 questions, 12 typed and 3 with choices. The owner read them on 2026-12-31
+and chose them as they are: "Use these 15".
 
 | # | Question | Kind |
 |---|---|---|
@@ -140,9 +140,15 @@ What the questions cannot do yet, and how the interview is written around it:
 - **A choice takes one answer.** Question 10 asks for the one thing wanted most.
 - **There are no headings between groups of questions.** The order carries the groups: the business, the
   site, the customers, looking after it.
-- **"Send by email" will not hold an interview.** A mail link holds about 1,900 characters, prompts
-  included. The page says so and asks for the downloaded file to be attached, as it does today for any
-  long set of answers. The download always holds everything.
+- **The interview's answers never depend on the mail link.** A mail link holds about 1,900 characters,
+  prompts included, and an interview's answers are longer. With sign-in by code, each answer is kept on
+  the server when the person saves it, and nothing has to be sent: that is how a client answers the
+  interview from their own phone. "Send by email" stays on the page as an extra, and where the answers
+  do not fit it, it says so. In a build without sign-in, the download holds everything and the page asks
+  for it to be attached.
+- **Test that fails first, with the pages that sign in by code:** a person whose saved answers are longer
+  than a mail link holds sees every one of them as kept on "Your decisions", after a reload and on
+  another device, without having pressed "Send by email" or the download.
 
 ## Data model
 
