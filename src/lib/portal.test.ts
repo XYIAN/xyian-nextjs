@@ -6,9 +6,11 @@ import {
     answerWords,
     answeredCount,
     cleanAnswer,
+    intakeEmail,
     intakeExport,
     intakeJson,
     intakeMarkdown,
+    MAIL_LINK_LIMIT,
     portalMetadata,
     type PortalRecord,
 } from './portal';
@@ -169,6 +171,89 @@ describe('intakeMarkdown', () => {
         const typed = intakeMarkdown(intakeExport(TEST_INTAKE, { intake: 'test', answers }, NOW));
         expect(typed).toContain('> # Not a heading\n>\n> ## Nor this\n');
         expect(typed.match(/^#+ .*$/gm)).toHaveLength(4);
+    });
+});
+
+describe('intakeEmail', () => {
+    const TO = 'hello@example.com';
+    const exported = intakeExport(TEST_INTAKE, RECORD, NOW);
+    /** What a mail app would read from the link. */
+    const read = (href: string) => {
+        const link = new URL(href);
+        return { to: link.pathname, fields: [...link.searchParams.keys()], subject: link.searchParams.get('subject'), body: link.searchParams.get('body') };
+    };
+
+    it('is a mail link to the address it is given, with a subject that names the questions and no answer', () => {
+        const { href, whole } = intakeEmail(exported, TO);
+        expect(href.startsWith('mailto:hello@example.com?subject=')).toBe(true);
+        expect(whole).toBe(true);
+        expect(read(href)).toMatchObject({ to: TO, fields: ['subject', 'body'], subject: 'My answers: Test intake' });
+    });
+
+    it('holds every question with its answer under it, as plain text', () => {
+        expect(read(intakeEmail(exported, TO).href).body).toBe(
+            [
+                'Test intake',
+                '2 of 3 answered.',
+                '',
+                'What is it called?',
+                'Example Bakery',
+                '',
+                'Which colour?',
+                'Blue',
+                '',
+                'Tell us more',
+                'No answer yet.',
+                '',
+            ].join('\r\n')
+        );
+    });
+
+    it('keeps the lines of a typed answer, with the line breaks mail uses', () => {
+        const answers = { story: { value: 'Bread.\nCakes on Fridays.', changed: AT } };
+        const { body } = read(intakeEmail(intakeExport(TEST_INTAKE, { intake: 'test', answers }, NOW), TO).href);
+        expect(body).toContain('Tell us more\r\nBread.\r\nCakes on Fridays.\r\n');
+    });
+
+    it('lets nothing typed add a recipient or a header', () => {
+        const typed = 'Hi&cc=someone@example.com&bcc=other@example.com?subject=Changed\nBcc: third@example.com';
+        const answers = { story: { value: typed, changed: AT } };
+        const { href } = intakeEmail(intakeExport(TEST_INTAKE, { intake: 'test', answers }, NOW), TO);
+        const mail = read(href);
+        expect(mail.to).toBe(TO);
+        expect(mail.fields).toEqual(['subject', 'body']);
+        expect(mail.subject).toBe('My answers: Test intake');
+        expect(mail.body).toContain('Hi&cc=someone@example.com&bcc=other@example.com?subject=Changed');
+        expect(href).not.toMatch(/[\r\n ]/);
+    });
+
+    it('past the limit, carries no answer and asks for the file instead', () => {
+        const { href, whole } = intakeEmail(exported, TO, 200);
+        expect(whole).toBe(false);
+        expect(href.length).toBeLessThanOrEqual(200);
+        const { body, subject } = read(href);
+        expect(subject).toBe('My answers: Test intake');
+        expect(body).toBe(['Test intake', '2 of 3 answered.', '', 'My answers are in the attached file.', ''].join('\r\n'));
+        expect(body).not.toContain('Example Bakery');
+    });
+
+    it('counts the link as a mail app gets it: letters outside ASCII take more room', () => {
+        const answers = { story: { value: 'é'.repeat(150), changed: AT } };
+        const accented = intakeExport(TEST_INTAKE, { intake: 'test', answers }, NOW);
+        expect(intakeEmail(accented, TO, 1900).whole).toBe(true);
+        expect(intakeEmail(accented, TO, 900).whole).toBe(false);
+    });
+
+    it('is too long for a link when the real questions are answered to their limits', () => {
+        const full = Object.fromEntries(
+            PORTAL_INTAKE.questions.map((question) => [
+                question.id,
+                { value: question.kind === 'text' ? 'x'.repeat(question.limit) : question.choices[0].id, changed: AT },
+            ])
+        );
+        const { whole, href } = intakeEmail(intakeExport(PORTAL_INTAKE, { intake: PORTAL_INTAKE.id, answers: full }, NOW), TO);
+        expect(whole).toBe(false);
+        expect(href.length).toBeLessThanOrEqual(MAIL_LINK_LIMIT);
     });
 });
 

@@ -13,6 +13,9 @@ const storeWith = (answers: Record<string, string> = {}) => {
         setItem: (key, value) => {
             items[key] = value;
         },
+        removeItem: (key) => {
+            delete items[key];
+        },
     });
     const ready = Object.entries(answers).reduce(
         (before, [question, value]) => before.then(() => store.save(question, value)),

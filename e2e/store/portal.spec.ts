@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
-import { openPortal } from './portal';
+import { openPortal, quiet } from './portal';
 
 // Lives here because, like the store and the showcase, /portal only exists in the build these tests use.
 
@@ -21,6 +21,9 @@ const CLIENT = {
     tone: 'Friendly',
     more: 'We open in March.',
 };
+
+/** The line on every portal page that says where the answers are kept. */
+const PORTAL_KEPT = 'Your answers are kept in this browser, on this device, until you remove them. The site sends them nowhere.';
 
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
 const field = (page: Page, name: string) => page.getByRole('textbox', { name, exact: true });
@@ -116,7 +119,22 @@ for (const width of [320, 390, 768, 1280]) {
     });
 }
 
-test('answers outlast a reload, and stay in the tab that made them', async ({ page, context }) => {
+/** The portal's own keys in the browser's storage that outlasts the tab. */
+const keptOnDevice = (page: Page) =>
+    page.evaluate(() => Object.keys(window.localStorage).filter((key) => key.startsWith('xyian-portal:')));
+/** What a mail app would read from the "Send by email" link. */
+const mailLink = async (page: Page) => {
+    const href = (await page.getByRole('link', { name: 'Send by email', exact: true }).getAttribute('href')) ?? '';
+    const link = new URL(href);
+    return { href, to: link.pathname, fields: [...link.searchParams.keys()], body: link.searchParams.get('body') ?? '' };
+};
+
+test('answers stay on the device: after a reload, in another tab, and not in another browser', async ({
+    page,
+    context,
+    browser,
+    baseURL,
+}) => {
     await field(page, ASKED.name).fill(CLIENT.name);
     await saveAndContinue(page);
     await expect(page.getByText('Question 2 of 5')).toBeVisible();
@@ -127,10 +145,144 @@ test('answers outlast a reload, and stay in the tab that made them', async ({ pa
     await openPortal(page, '/portal/decisions');
     await expect(decision(page, ASKED.name)).toContainText(CLIENT.name);
 
+    // Another tab of the same browser is the same device: it has the answers, as a tab opened another day would.
     const other = await context.newPage();
+    await quiet(other);
     await openPortal(other, '/portal/decisions');
-    await expect(decision(other, ASKED.name)).toContainText('No answer yet');
-    await expect(other.getByText('0 of 5 answered.')).toBeVisible();
+    await expect(decision(other, ASKED.name)).toContainText(CLIENT.name);
+    await expect(other.getByText('1 of 5 answered.')).toBeVisible();
+
+    // Another browser is another device, as far as the portal can tell: it has none.
+    const elsewhere = await browser.newContext({ baseURL });
+    const stranger = await elsewhere.newPage();
+    await quiet(stranger);
+    await openPortal(stranger, '/portal/decisions');
+    await expect(stranger.getByText('0 of 5 answered.')).toBeVisible();
+    await elsewhere.close();
+});
+
+for (const width of [320, 390, 1280]) {
+    test(`"Forget my answers" asks once and removes them from the device (${width}px)`, async ({ page }) => {
+        await page.setViewportSize({ width, height: 900 });
+        await answerAll(page);
+        await openPortal(page, '/portal/decisions');
+        await expect(page.getByText('5 of 5 answered.')).toBeVisible();
+        await expect(page.getByText(PORTAL_KEPT)).toBeVisible();
+        expect(await keptOnDevice(page)).toEqual(['xyian-portal:website']);
+        await page.waitForLoadState('networkidle');
+        const requests: string[] = [];
+        page.on('request', (request) => requests.push(`${request.method()} ${request.url()}`));
+
+        // Asking removes nothing, and "Keep them" leaves everything as it was.
+        await button(page, 'Forget my answers').click();
+        const ask = page.getByRole('group', { name: 'Remove all 5 answers from this device? This cannot be undone.' });
+        await expect(ask).toBeFocused();
+        expect(await pageWidth(page)).toBeLessThanOrEqual(width);
+        expect(await axeViolations(page)).toEqual([]);
+        await ask.getByRole('button', { name: 'Keep them', exact: true }).click();
+        await expect(ask).toHaveCount(0);
+        await expect(button(page, 'Forget my answers')).toBeFocused();
+        await expect(decision(page, ASKED.name)).toContainText(CLIENT.name);
+
+        await button(page, 'Forget my answers').click();
+        await ask.getByRole('button', { name: 'Yes, remove them', exact: true }).click();
+        await expect(page.getByRole('status').filter({ hasText: 'Your answers are removed from this device.' })).toBeVisible();
+        await expect(page.getByRole('heading', { name: 'On this device', exact: true })).toBeFocused();
+        await expect(page.getByText('0 of 5 answered.')).toBeVisible();
+        for (const question of Object.values(ASKED)) {
+            await expect(decision(page, question)).toContainText('No answer yet');
+        }
+        await expect(button(page, 'Forget my answers')).toHaveCount(0);
+        await expect(page.getByText('Nothing is kept yet.')).toBeVisible();
+        expect(await keptOnDevice(page)).toEqual([]);
+        expect(requests).toEqual([]);
+        expect(await axeViolations(page)).toEqual([]);
+
+        // They are gone for good: a reload brings nothing back.
+        await page.reload();
+        await expect(page.locator('[data-portal][data-ready]')).toBeVisible();
+        await expect(page.getByText('0 of 5 answered.')).toBeVisible();
+    });
+}
+
+test('"Forget my answers" works from the keyboard alone', async ({ page }) => {
+    await field(page, ASKED.name).fill(CLIENT.name);
+    await saveAndContinue(page);
+    await openPortal(page, '/portal/decisions');
+
+    await button(page, 'Forget my answers').focus();
+    await page.keyboard.press('Enter');
+    const ask = page.getByRole('group', { name: 'Remove your answer from this device? This cannot be undone.' });
+    await expect(ask).toBeFocused();
+    await ask.getByRole('button', { name: 'Keep them', exact: true }).focus();
+    await page.keyboard.press('Enter');
+    await expect(button(page, 'Forget my answers')).toBeFocused();
+
+    await page.keyboard.press('Enter');
+    await ask.getByRole('button', { name: 'Yes, remove them', exact: true }).focus();
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('heading', { name: 'On this device', exact: true })).toBeFocused();
+    await expect(page.getByText('0 of 5 answered.')).toBeVisible();
+});
+
+test('"Send by email" opens the client\'s own mail with the answers, and the page sends nothing', async ({ page }) => {
+    await openPortal(page, '/portal/decisions');
+    // With nothing answered there is nothing to send.
+    await expect(page.getByText('There is nothing to send yet.')).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Send by email', exact: true })).toHaveCount(0);
+
+    await openPortal(page);
+    await answerAll(page);
+    await openPortal(page, '/portal/decisions');
+    await page.waitForLoadState('networkidle');
+    const requests: string[] = [];
+    page.on('request', (request) => requests.push(`${request.method()} ${request.url()}`));
+
+    await expect(page.getByText(/This opens your own mail app/)).toContainText('Nothing is sent until you press send there.');
+    const mail = await mailLink(page);
+    expect(mail.href.startsWith('mailto:')).toBe(true);
+    expect(mail.to).toBe('support@xyian.com');
+    expect(mail.fields).toEqual(['subject', 'body']);
+    for (const [id, question] of Object.entries(ASKED)) {
+        expect(mail.body).toContain(`${question}\r\n${CLIENT[id as keyof typeof CLIENT]}`);
+    }
+    // The link is the only place an answer goes: not the address, and not the network.
+    for (const answer of Object.values(CLIENT)) {
+        expect(decodeURIComponent(page.url())).not.toContain(answer);
+    }
+    expect(requests).toEqual([]);
+});
+
+test('nothing a client types can add a recipient to the mail', async ({ page }) => {
+    const typed = 'Bread&cc=someone@example.com&bcc=other@example.com?subject=Changed';
+    await field(page, ASKED.name).fill(typed);
+    await saveAndContinue(page);
+    await openPortal(page, '/portal/decisions');
+
+    const mail = await mailLink(page);
+    expect(mail.to).toBe('support@xyian.com');
+    expect(mail.fields).toEqual(['subject', 'body']);
+    expect(mail.body).toContain(typed);
+});
+
+test('answers too long for a mail link are asked for as the file instead', async ({ page }) => {
+    await field(page, ASKED.name).fill(CLIENT.name);
+    await saveAndContinue(page);
+    await button(page, 'Skip for now').click();
+    await field(page, ASKED.customers).fill('Families nearby. '.repeat(35));
+    await saveAndContinue(page);
+    await button(page, 'Skip for now').click();
+    await field(page, ASKED.more).fill('We open in March. '.repeat(55));
+    await saveAndContinue(page);
+    await openPortal(page, '/portal/decisions');
+
+    await expect(
+        page.getByText('Your answers are too long for a mail link. Download the Markdown file and attach it to the message.')
+    ).toBeVisible();
+    const mail = await mailLink(page);
+    expect(mail.href.length).toBeLessThanOrEqual(1900);
+    expect(mail.body).toContain('My answers are in the attached file.');
+    expect(mail.body).not.toContain('Families nearby');
 });
 
 test('a question can be passed by and answered later', async ({ page }) => {
@@ -317,8 +469,20 @@ test('the portal works by touch, on controls big enough to hit', async ({ browse
     await expect(decision(page, ASKED.purpose)).toContainText('Sell online');
 
     const controls = page.locator('.portal a, .portal button, .portal label.idea-choice');
-    for (const box of await controls.evaluateAll((all) => all.map((el) => el.getBoundingClientRect().toJSON()))) {
-        expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(24);
-    }
+    const bigEnough = async () => {
+        for (const box of await controls.evaluateAll((all) => all.map((el) => el.getBoundingClientRect().toJSON()))) {
+            expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(24);
+        }
+    };
+    await expect(page.getByRole('link', { name: 'Send by email', exact: true })).toBeVisible();
+    await bigEnough();
+
+    // The step that asks before forgetting, by touch.
+    await button(page, 'Forget my answers').tap();
+    await expect(button(page, 'Yes, remove them')).toBeVisible();
+    await bigEnough();
+    await button(page, 'Yes, remove them').tap();
+    await expect(page.getByText('0 of 5 answered.')).toBeVisible();
+    await bigEnough();
     await context.close();
 });

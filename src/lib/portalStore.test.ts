@@ -9,6 +9,9 @@ const memory = (items: Record<string, string> = {}) => ({
     setItem: (key: string, value: string) => {
         items[key] = value;
     },
+    removeItem: (key: string) => {
+        delete items[key];
+    },
 });
 
 describePortalStore('the stand-in store', (now) => {
@@ -28,6 +31,14 @@ describe('the stand-in store', () => {
         const other = { ...TEST_INTAKE, id: 'other' };
         await createBrowserStore(TEST_INTAKE, keep).save('name', 'Example Bakery');
         expect((await createBrowserStore(other, keep).load()).answers).toEqual({});
+    });
+
+    it('takes its own key out of storage when everything is removed, and leaves the rest alone', async () => {
+        const keep = memory({ motion: 'still' });
+        const store = createBrowserStore(TEST_INTAKE, keep);
+        await store.save('name', 'Example Bakery');
+        await store.clear();
+        expect(keep.items).toEqual({ motion: 'still' });
     });
 
     it('starts afresh when what is kept cannot be read', async () => {
