@@ -18,7 +18,7 @@ It is a small site, built and maintained the way I'd run a production front end:
 | UI | [PrimeReact 10](https://primereact.org) components, PrimeFlex utilities, SCSS (`src/styles`), Font Awesome / PrimeIcons |
 | Tests | Vitest + Testing Library (unit), Playwright + axe-core (end-to-end, accessibility) |
 | CI | GitHub Actions: audit → lint → typecheck → unit + coverage → build → Playwright; checkout server typecheck + tests |
-| Hosting | Netlify (Next.js runtime), production on merge to `main` |
+| Hosting | Netlify (Next.js runtime). Work merges into `development`, the default branch; the live site is built from `production` only |
 | Runtime | Node.js 26 LTS (`.nvmrc`); supports ≥ 24.11 |
 
 ## Architecture
@@ -73,7 +73,7 @@ npm run dev        # http://localhost:3003
 
 ## Quality gates
 
-Every pull request runs [`ci.yml`](.github/workflows/ci.yml): `npm audit` (production deps, high and above), lint, typecheck, unit tests with coverage, a production build, then Playwright against that build in Chromium (desktop and mobile), Firefox and WebKit. The Playwright run checks status codes, titles, console and CSP errors, axe accessibility, navigation, 404s, security headers and the sitemap. Actions are pinned to commit SHAs and the workflow token is read-only. Netlify deploy previews are off, so changes are checked against a local production build. CodeQL scans run on GitHub's default setup.
+Every pull request, and every push to `development` or `production`, runs [`ci.yml`](.github/workflows/ci.yml): `npm audit` (production deps, high and above), lint, typecheck, unit tests with coverage, a production build, then Playwright against that build in Chromium (desktop and mobile), Firefox and WebKit. The Playwright run checks status codes, titles, console and CSP errors, axe accessibility, navigation, 404s, security headers and the sitemap. Actions are pinned to commit SHAs and the workflow token is read-only. Netlify builds the `production` branch only: deploy previews and branch deploys are off, and `netlify.toml` cancels any build outside the production context. So changes are checked against a local production build. CodeQL scans run on GitHub's default setup.
 
 ## How work moves
 

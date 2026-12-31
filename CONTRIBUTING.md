@@ -5,9 +5,10 @@ How work moves through this repo. The code is public to read but not licensed fo
 ## From idea to live
 
 1. **Issue.** Every change starts as an issue that describes a result, not a list of tasks. The template asks for four things: the goal, how we know it's done, what proof is expected, and notes.
-2. **Branch.** One branch per issue, cut from `main` and named for its kind: `feat/`, `fix/`, `refactor/`, `test/`, `docs/` or `chore/`.
+2. **Branch.** One branch per issue, cut from `development` (the default branch) and named for its kind: `feat/`, `fix/`, `refactor/`, `test/`, `docs/` or `chore/`.
 3. **Pull request.** One per issue, and small enough to review in one sitting. It says `Closes #` and the issue number, shows the proof, and names anything that wasn't checked.
-4. **Merge.** `main` is what xyian.com runs, so each merge is a release. Related pull requests go in together, and the live site is checked afterwards.
+4. **Merge.** A pull request merges into `development`. Nothing there is live, and Netlify does not build it.
+5. **Release.** `production` is what xyian.com runs. A release is one pull request from `development` into `production`, made when the owner says so. It carries everything merged since the last release, Netlify builds it once, and the live site is checked afterwards.
 
 A change that needs more than one pull request gets a parent issue with smaller ones under it. A change with a real design choice gets a short note in `docs/` first.
 
