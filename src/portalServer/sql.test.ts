@@ -19,9 +19,13 @@ const NO_SUCH = '00000000-0000-4000-8000-000000000000';
 const real = process.env.PORTAL_TEST_POSTGRES_URL;
 // The CI job that starts a real Postgres says so, so that it can never pass by quietly leaving it out.
 if (process.env.PORTAL_TEST_POSTGRES_NEEDED && !real) throw new Error('This run is meant for a real Postgres, and no address for one is set.');
-const engines: Array<() => Promise<TestDb>> = [pgliteDb, ...(real ? [() => postgresDb(real)] : [])];
+// Two requests at once need two connections, which only the real one has.
+const engines: Array<{ name: string; twice: boolean; open: () => Promise<TestDb> }> = [
+    { name: 'Postgres inside the test process', twice: false, open: pgliteDb },
+    ...(real ? [{ name: 'a real Postgres', twice: true, open: () => postgresDb(real) }] : []),
+];
 
-describe.each(engines.map((open) => [open] as const))('the portal on a database (%#)', (open) => {
+describe.each(engines)('the portal on $name', ({ open, twice }) => {
     let db: TestDb;
     let owner: Owner;
     let ownerCookie: string;
@@ -187,7 +191,7 @@ describe.each(engines.map((open) => [open] as const))('the portal on a database 
             expect(await count('portal_company')).toBe(0);
             const { company: to } = await company('Example Bakery', 'Robin');
             const ask = (questions: unknown) => makeProject(db.run, owner, { company: to, name: 'Website', title: 'Website intake', questions: questions as never }, NOW);
-            const options = PORTAL_INTAKE.questions[1] as { id: string; prompt: string; choices: Array<Record<string, string>> };
+            const options = PORTAL_INTAKE.questions[1] as unknown as { id: string; prompt: string; choices: Array<Record<string, string>> };
             const withOption = (option: Record<string, string>) => [{ ...options, choices: [options.choices[0], option] }];
             const long = (id: string) => ({ id, prompt: 'A?', choices: Array.from({ length: 12 }, (_, at) => ({ id: `c${at}`, label: 'x'.repeat(120), hint: 'y'.repeat(300), icon: 'pi-star' })) });
             const more = [
@@ -514,7 +518,7 @@ describe.each(engines.map((open) => [open] as const))('the portal on a database 
         });
     });
 
-    describe.runIf(real)('two requests at once', () => {
+    describe.runIf(twice)('two requests at once', () => {
         it('with the same code give one session', async () => {
             for (let round = 0; round < 15; round += 1) {
                 const { code } = await company(`Example Bakery ${round}`, 'Robin');
