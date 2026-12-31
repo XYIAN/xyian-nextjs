@@ -1,6 +1,8 @@
+import 'server-only';
 /**
  * The portal's tables: the one description of them, as SQL. Every statement can be run again without
- * harm, so "set up" and "update" are the same act. When this changes, LAYOUT_VERSION goes up.
+ * harm, so "set up" and "update" are the same act. Once a database has been set up from it, every change
+ * here raises LAYOUT_VERSION. Until then there is nothing to tell apart, and it stays at 1.
  *
  * Messages get their table in the slice that sends them.
  */

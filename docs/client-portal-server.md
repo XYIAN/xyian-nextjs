@@ -340,6 +340,79 @@ All under `/api/portal/`.
 The pages keep talking to `PortalStore` and `PortalAuth`. A third store and a third sign-in call these
 addresses and pass the tests that the stand-ins pass. `PortalAuth` gains a way to sign in with a code.
 
+### What every address checks first
+
+In this order, and the same for all of them. Nothing before the last step opens a connection.
+
+1. **Is the portal built in?** Without both switches in the build the address answers 404, as if it were
+   not there. The switches are read when the site is built; a setting at run time cannot turn them on.
+2. **Is this the live address?** The request's host must be the site's own, `xyian.com`. Any other
+   host, an older deploy's own address among them, gets the same 404.
+3. **Are both server settings there?** If not: 503, "unavailable".
+4. **For anything that changes something** (`POST`, `DELETE`): the request must come from the site's own
+   pages (its `Origin` is the site's, and a browser that says where a request came from says "same
+   origin"), or it gets 403. A body must be JSON, no longer than 40,000 bytes, and an object.
+5. **Who is asking?** By the cookie and nothing else. Its tag and its day are checked before the
+   database is asked anything. Two cookies of the portal's name are no cookie, and a name padded with
+   anything but a plain space or tab is another name: a browser holds such a name to none of the rules
+   that keep a subdomain from setting the portal's cookie.
+
+- **Every reply says `Cache-Control: no-store`** and is JSON.
+- **A reply never says why something failed inside.** A statement the database refused is logged by its
+  five-character code and answered with 503; anything else unexpected is logged by its kind and answered
+  with 500.
+- **One time for a whole request.** All the statements of one request share 8 seconds, so that the
+  function can still answer. See "A reply that never came" below.
+- **A cookie that no longer counts is taken away,** by whichever address finds it so. Two exceptions.
+  While the database has no tables, no cookie is taken away: the owner's first cookie is from before
+  them, and it is what opens their setup. And signing out takes the cookie away even when the database
+  cannot be reached; the reply is still 503, because the session's row is then still there until it
+  runs out.
+- **Next answers two things itself, before any of this:** `OPTIONS` (204 and the list of methods) and a
+  method an address does not have (405). None of the portal's code runs for them, on any host and in any
+  build.
+- **In a build, no browser script can reach this code.** Every file of it begins with `server-only`,
+  which makes Next refuse the build. The lint rule says the same earlier and in plainer words, and the
+  real-build check looks through the browser's scripts for the server's words.
+- **For runs on the developer's own machine and in the tests,** one more setting, `PORTAL_HOST`, names the
+  host to serve in place of `xyian.com`. It is accepted only when it names this machine (`localhost` or
+  `127.0.0.1`, with a port), so it can never open an older deploy's address. On such a host the cookie
+  has a plain name and no `Secure`, because not every browser keeps a `Secure` cookie on `http://localhost`.
+
+### What the first three addresses answer
+
+| Request | Answers |
+|---|---|
+| `GET session` | 200 with who is signed in: a person's name, their company's name and whether they are its admin, or nobody. No ids. A cookie that no longer counts is taken away |
+| `POST session` with `{ "code": … }` | 200 and the cookie, or 401 "refused". The reply is the same whatever was wrong with the code |
+| `DELETE session` | 200. The session's row is removed and the cookie taken away |
+| `GET mine` | 200 with the company's projects, forms and newest answers. 401 for nobody, 403 for the owner |
+| `POST answers` with `{ "form", "question", "seen", "value" }` | 200 with the new version. 401 for nobody. 404: no such form for this person. 409: somebody changed the answer since `seen`. 422 with the reason in words: the answer does not fit the question. 429: the company's day is full |
+
+#### A reply that never came
+
+Stopping a statement at the request's time ends the wait, not always the statement. Two things follow,
+and the pages in the next pull request are written for both:
+
+- **A code can be spent without its session arriving.** The first try answers 503 and the second 401.
+  The sign-in page then says to ask for a new code, not only that this one failed.
+- **An answer can be kept without its reply arriving.** The next try answers 409, "somebody changed
+  it", and the page shows what is kept.
+
+A page also waits for its own earlier requests to end before it signs somebody in: a late reply that
+takes a dead cookie away would otherwise take the new one.
+
+#### Accepted, and why
+
+- **A used code and a made-up one can be told apart by time,** and with the database down by 503 against
+  401. Both tell something only to somebody who already holds a real code.
+- **A link on another site that opens `session` in a tab** carries the cookie, as any link to this site
+  does. It can renew the cookie and note that the person was seen. It cannot go past the session's
+  end, sign anybody in or out, or read the reply.
+
+The owner's key is not taken at `session` yet. It comes with the owner's pages in slice 3, so that no
+address accepts it before there is a page that needs it.
+
 ## Limits, and what they protect
 
 | Limit | Where | Protects |
@@ -646,15 +719,20 @@ before code.
 
 Beside these, as small pull requests of their own: the pages built so far against the 44px rule.
 
-**Slice 2 comes in two pull requests,** so that each can be read whole:
+**Slice 2 comes in three pull requests,** so that each can be read whole:
 
 1. **Under the addresses:** the server's two settings, codes and cookies with their tags, the layout
    file, the SQL module, and signing in as functions. Nothing in it can be reached from a browser yet.
    The owner's two acts that the tests need are in it: making a company with its first person, and a
    project with its first form. Messages get their table in slice 5.
-2. **The addresses and the pages:** `session`, `mine` and `answers`, Neon's driver, the third store and
-   sign-in, the portal's own layout without outside scripts, the rule at Netlify's edge, and the check
-   that the release build holds no test database.
+2. **The addresses:** `session`, `mine` and `answers` as above, and Neon's driver. A build with
+   `codes` then answers at `/api/portal/`, while the pages still say "not available".
+3. **The pages:** the third store and sign-in, the portal's own layout without outside scripts, the
+   test database behind the browser tests, and the check that the release build holds none.
+
+The second became two while it was being built, for the same reason as the first split. **The rule at
+Netlify's edge** is not in either: it would switch a Netlify feature on, which is the owner's choice,
+and it is asked separately.
 
 **Still parked:**
 
