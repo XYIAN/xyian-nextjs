@@ -267,7 +267,7 @@ One Postgres database. Every table's name starts with `portal_`.
 | Table | Holds | Notes |
 |---|---|---|
 | `portal_meta` | The version of this layout | The dashboard says so when the database is a step behind the code, and the owner updates it there |
-| `portal_company` | An id, a name, the seats, when made, when switched off | |
+| `portal_company` | An id, a name, the seats, when made, when switched off | From slice 3 also its profile: [main info and links](#a-companys-main-info-and-links), one value |
 | `portal_person` | An id, their company, the name shown, whether an admin, when invited, when joined, when last there, when removed | No address and no phone number. The portal mails nobody, so it keeps none |
 | `portal_code` | The hash of a code, whose it is, when made, by whom, when it runs out, when used | Never the code. Always a person's: the owner has none |
 | `portal_session` | The hash of a session, a role (`owner` or `person`), whose it is, the code it came from, when made, when it runs out | Signing out deletes the row |
@@ -523,6 +523,92 @@ Whichever is chosen:
   set or change it; the frame's permissions are exactly the ones above; with the frame refused by the
   other site, the picture and the link still show; and no sideways scroll at 375px with the frame open.
 
+## A company's main info and links
+
+The owner, 2026-12-31: "each client could have a single json object that stores the main info and links".
+Issue [#172](https://github.com/XYIAN/xyian-nextjs/issues/172).
+
+Each company has **one object**, its profile. It has two parts and a version:
+
+```json
+{
+    "version": 1,
+    "info": {
+        "name": "Example Bakery",
+        "line": "Fresh bread every morning",
+        "site": "https://bakery.example",
+        "place": "12 Example Street"
+    },
+    "links": [
+        { "id": "book", "label": "Book a table", "url": "https://bakery.example/book", "kind": "booking", "confirmed": true },
+        { "id": "photos", "label": "Photos", "url": "https://photos.example/bakery", "kind": "social", "confirmed": false }
+    ]
+}
+```
+
+| Part | Is | Rules |
+|---|---|---|
+| `info` | The main info: the few facts about the business that are the same wherever they appear | `name` (1 to 80 characters), and optionally `line` (a short line under the name, up to 160), `site` (an `https://` address) and `place` (up to 200). Only what the business already shows in public. No person's address, phone or mail: the portal keeps none |
+| `links` | The links, in the order they are shown | Up to 40. Each has an `id` (as a question's id), a `label` (1 to 80), a `url`, a `kind` and whether it is confirmed |
+
+- **The list is called `links`.** Each entry is more than an address: it has a label, a kind and a mark.
+  `urls` would promise bare addresses, and `saved_urls` says where they are kept, not what they are.
+- **A `url` is `https://`, `mailto:` or `tel:`, and nothing else.** No `javascript:`, no `data:`, no name
+  and password inside it, at most 2,000 characters. It is read as an address by the server, not matched
+  by eye. A page shows it as a link's target and never as markup.
+- **A `kind` picks the icon:** `site`, `booking`, `shop`, `social`, `review`, `contact` or `other`. The
+  words are a proposal; they are one list in one file.
+- **The order is the list's own.** There is no drag yet. Keeping the order as one list means it can be
+  rearranged later without changing the shape, as the owner chose for the dashboard.
+- **It is stored whole,** as one value on the company's row. A change says which version it was looking
+  at, as an answer does, and is refused if somebody else changed it meanwhile.
+- **Typed text is text,** here as everywhere in the portal.
+
+### A link is the owner's guess until the company says it is theirs
+
+The owner often knows a company's links before the company has signed in: from its site, or from a
+search. Some of those will be wrong, or somebody else's with the same name.
+
+- **Only the server sets `confirmed`.** What a request says about it is ignored.
+- **A link the owner adds starts not confirmed.** A link that a person of the company adds is confirmed
+  at once: they typed it themselves.
+- **In the company's portal, a link that is not confirmed asks:** "Is this yours?", with "Yes, it is
+  ours" and "Not ours". "Not ours" removes it. Who answered, and when, is kept.
+- **Changing a link's address makes it not confirmed again,** unless a person of the company changed it.
+- **Nothing that is not confirmed leaves the portal.** Whatever reads the profile from outside gets
+  `info` and the confirmed links, and cannot tell that there were others.
+
+### How a company's own site could read it
+
+A company's site may want to show the same links, for example on a links page. Three ways, cheapest
+first. None is built in the slice that adds the profile; the owner picks when a site first wants it.
+
+| Way | How | Cost |
+|---|---|---|
+| **A file, handed over** | The owner's dashboard downloads the confirmed part as a JSON file; whoever builds the site puts it in the site | Nothing runs. A change reaches the site at its next build |
+| **Read when the site is built** | The site's build asks one address here for the confirmed part, with a read-only key of its own | One statement a build. A change reaches the site at its next build |
+| **Read when the page is opened** | The page asks this site each time somebody opens it | The database would be woken by every visitor of somebody else's site, which the free hours do not cover. Ruled out unless the reply is kept at Netlify's edge for hours, and then a change takes hours to show |
+
+A site that reads at build time needs its own content policy to allow nothing new: the file is part of
+the site by the time a browser sees it.
+
+### Who may see and change it
+
+| | A teammate | The company's admin | The owner |
+|---|---|---|---|
+| The profile of their company | Sees it; says "ours" or "not ours" to a link | Also changes `info` and the links | Sees and changes every company's. What the owner adds starts not confirmed |
+| Another company's | Nothing | Nothing | |
+
+### Tests that fail first
+
+- A person of one company never sees or changes another's profile.
+- `confirmed` in a request is ignored: a link the owner adds is not confirmed, whatever was sent.
+- A link's address that is not `https://`, `mailto:` or `tel:` is refused, and so is one with a name and
+  password in it. The test tries `javascript:`, `data:`, a mixed-case scheme and leading spaces.
+- What is given outside the portal holds no link that is not confirmed, and no trace of one.
+- Two changes at once: the second is refused and nothing is lost.
+- A profile with markup in a label shows it as text.
+
 ## Slices
 
 Each is one pull request into `development`, behind the portal's flag, documents first and failing tests
@@ -537,6 +623,7 @@ before code.
 | 5 | [#164](https://github.com/XYIAN/xyian-nextjs/issues/164) | The owner sends a message or a form; it waits in the company's portal; a person answers. With it, the [kinds of question](#the-kinds-of-question) beyond the three built, and what goes [around a question](#around-a-question). If that is too much for one pull request, the kinds go first | The same |
 | 6 | | What is left: the privacy page's paragraph, deleting a company's data on request, the launch checks | |
 | 7 | [#167](https://github.com/XYIAN/xyian-nextjs/issues/167) | [A look at the company's site](#a-look-at-the-companys-site), in the way the owner picks | Stills with a made-up site, phone first |
+| 8 | [#172](https://github.com/XYIAN/xyian-nextjs/issues/172) | [A company's main info and links](#a-companys-main-info-and-links) as one object: the owner's side with the dashboard of slice 3, the company's "Is this yours?" with the team list of slice 4, and reading it from a company's site when a site first wants it | Stills with a made-up company, phone first |
 
 Beside these, as small pull requests of their own: the pages built so far against the 44px rule.
 
