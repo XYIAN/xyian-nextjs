@@ -5,7 +5,11 @@ import { defineConfig } from 'vitest/config';
 export default defineConfig({
     plugins: [react()],
     resolve: {
-        alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
+        alias: {
+            '@': fileURLToPath(new URL('./src', import.meta.url)),
+            // Next's own rule in a build; nothing to load in a test. See src/test/serverOnly.ts.
+            'server-only': fileURLToPath(new URL('./src/test/serverOnly.ts', import.meta.url)),
+        },
     },
     test: {
         environment: 'jsdom',
