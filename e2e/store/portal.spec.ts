@@ -185,8 +185,9 @@ for (const width of [390, 768, 1280, 2560]) {
         for (const space of empty) expect(space).toBeGreaterThanOrEqual(16);
 
         // With answers a part ends in a button.
+        await page.goto('/portal');
         await answerAll(page);
-        await openPortal(page, '/portal/decisions');
+        await page.goto('/portal/decisions');
         await expect(page.getByRole('link', { name: 'Send by email' })).toBeVisible();
         const answered = await spaceUnderParts(page);
         expect(answered).toHaveLength(2);
