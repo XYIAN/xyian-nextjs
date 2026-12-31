@@ -11,7 +11,8 @@ what is parked and what slice 2 adds is in [client-portal-sign-in.md](client-por
 follows his answers of 2026-12-31: the answers stay on the client's device until removed, and
 "Your decisions" can forget them or send them by email. **A server is planned from 2026-12-31:** the owner
 asked for a dashboard where he sends clients messages and forms, tracks their projects and reads and
-changes their answers, and chose a database at Neon on its free plan with one-time codes. That plan is
+changes their answers, and chose a database at Neon on its free plan with one-time codes, sign-in by
+company with an admin for each, and phone-first screens. That plan is
 [client-portal-server.md](client-portal-server.md); nothing of it is built or switched on. Every slice
 stays off for visitors until the owner says launch.
 
@@ -38,6 +39,8 @@ example or a test is made up.
 | Pictures, the server store, the builders' file | Parked, not dropped. The owner, 2026-12-31: "option A for now we can document and have it as potential future additions". They are [written down below](#possible-future-additions) and their issues stay open |
 | How the owner and a client share data | Later on 2026-12-31 the owner asked for a dashboard and chose "Neon free tier, invite codes (Recommended)": a database at Neon on its free plan, a one-time code for each client, no mail service. This brings the server store and sign-in back. The browser-only portal stays, as the way it runs with no server |
 | How a client learns of a message or a new form | "A for now we will add B later if easy and cheap" (the owner, 2026-12-31). A: it waits in their portal and he tells them himself. B: also a mail |
+| Who signs in | A person of a company: "login by company (required)", with a code of their own. The company's first person is its admin and invites and removes teammates; the owner sets each company's seats (the owner, 2026-12-31) |
+| Which screen comes first | The phone's: "make sure its mobile first designed as most will likely be using mobile" (the owner, 2026-12-31). Rule 8 in [architecture.md](architecture.md) |
 
 The server plugs in behind the store interface below and a second one for sign-in. Its plan, and what it
 costs, is in [client-portal-server.md](client-portal-server.md).
@@ -288,7 +291,7 @@ and how to have it deleted.
 ## Out of scope
 
 - Quotes, invoices, payments and signatures.
-- Several people sharing one client's account, and roles among them.
+- Roles within a company beyond its admin and its teammates.
 - Files that are not pictures.
 - Chat that updates by itself. Messages wait until the page is opened.
 - AI help, at run time or to read the answers.
@@ -376,10 +379,10 @@ portal test through sign-in, and `npm run test:e2e:portal-open` builds with sign
 
 ## What only the owner can do
 
-- Make the database and paste its one setting, when the code is ready for it:
+- Make the database and paste the two settings, when the code is ready for them:
   [client-portal-setup.md](client-portal-setup.md). No agent makes an account, handles a key or changes a
   plan, and he says yes to each setting that is switched on at the host.
-- Make each client and hand them their code. The portal sends nothing.
+- Make each company and hand its first person their code. The portal sends nothing.
 - Decide when a client moves from their shared document to the portal.
 
 ## Open

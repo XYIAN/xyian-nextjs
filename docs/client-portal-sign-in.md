@@ -13,14 +13,14 @@ from the owner's accounts: only public prices, and the names of settings.
 ## Replaced in part on 2026-12-31
 
 The owner then asked for a dashboard and chose a server for it: a database at Neon on its free plan, and
-a one-time code for each client. The plan is [client-portal-server.md](client-portal-server.md). Where
+a one-time code for each person of a client's company. The plan is [client-portal-server.md](client-portal-server.md). Where
 the two documents differ, that one holds:
 
 | This document says | From 2026-12-31 |
 |---|---|
 | The portal is built with no backend for now | A server is planned. The browser-only portal stays as the way it runs with no server, and as the demo |
 | Answers kept on a server: parked | Planned, slice 2 of the server plan |
-| Real sign-in at the host: parked | Sign-in is planned with a one-time code checked by the portal's own server, not at the host |
+| Real sign-in at the host: parked | Sign-in is planned with a one-time code checked by the portal's own server, not at the host. It is by company, with an admin for each |
 | Neon: scrapped | Chosen again, on its free plan, for the database only |
 | Any mail sent by the portal: scrapped | Still not built. One place in the code is kept where a sender could plug in |
 | Route handlers on the site: not now | Planned: `/api/portal/*` |

@@ -1,16 +1,16 @@
-# Client portal: the server, the owner's dashboard, messages and forms
+# Client portal: the server, companies and teams, the owner's dashboard, messages and forms
 
 The plan for the portal's next slices. It adds to [client-portal.md](client-portal.md) and replaces
 "no backend for now" in [client-portal-sign-in.md](client-portal-sign-in.md) wherever the two differ.
 
 **Status:** planned on 2026-12-31. **Nothing in this document is built, and nothing is switched on:** no
 account, project, database, key or setting was made or changed, by anyone. The owner makes the database
-and pastes one setting himself, when the code is ready for it:
+and pastes the settings himself, when the code is ready for them:
 [client-portal-setup.md](client-portal-setup.md).
 
 This repo is public. No client's name, address or answer is ever in it, no value of a key, and no figure
-from the owner's accounts: only public prices, and the names of settings. Every client in a test, an
-example or a picture is made up.
+from the owner's accounts: only public prices, and the names of settings. Every company and person in a
+test, an example or a picture is made up.
 
 ## The owner's words, 2026-12-31
 
@@ -20,11 +20,14 @@ way possible", for two testers to start.
 
 | Asked | Answered | Read here as |
 |---|---|---|
-| The portal keeps everything in each person's own browser, so the owner and a client cannot see each other's data. Which way should it share data, for testing with two people | "Neon free tier, invite codes (Recommended)" | A database at Neon on its free plan. No mail service: each client gets a one-time code from the owner. The owner makes a new Neon project and pastes one setting into Netlify |
+| The portal keeps everything in each person's own browser, so the owner and a client cannot see each other's data. Which way should it share data, for testing with two people | "Neon free tier, invite codes (Recommended)" | A database at Neon on its free plan. No mail service: each person gets a one-time code. The owner makes a new Neon project himself |
 | When the owner sends a client a message or a new form, how do they find out | "A for now we will add B later if easy and cheap". A: it waits in their portal, and the owner tells them himself. B: also a mail from xyian.com | No mail now. The code keeps one place where a mail sender can plug in later |
+| Sign-in | "we will want to have login by company (required) so that you can have multiple teammates if needed for the same company" | Every person belongs to one company. Projects, answers, messages and forms belong to the company, never to a person alone |
+| How a teammate gets access. A: the owner issues each person's code | "Option A but i dont want to be the only one that manages company the main person that joins or makes it will be the admin and they can invite or remove people and i can oversee it like give them a max seat count and so on and then the admin can have edit buttons for their team while others jsut see the normal team list when toggled in menu" | Each person has a code of their own. A company's first person is its admin, who invites and removes teammates. The owner oversees every company and sets its seats. The portal's menu opens a team list: the admin sees edit buttons there, the others the plain list |
+| Everything on xyian.com | "make sure its mobile first designed as most will likely be using mobile" | [Phone first](#phone-first), for every page here, the owner's included |
 
-His answers of 2026-12-30 ("no backend for now") and of earlier that day are replaced by these for the
-portal. What they built stays: the pages, the two seams, and the browser-only way of running the portal.
+His answers of 2026-12-30 ("no backend for now") are replaced by these for the portal. What they built
+stays: the pages, the two seams, and the browser-only way of running the portal.
 
 ## What it costs
 
@@ -45,6 +48,7 @@ session that wrote this plan, through Neon's documentation connector:
 | Data sent out | 5 GB a project a month | 500 GB, then $0.09 a GB |
 | When idle | Not paused. Compute sleeps after 5 minutes without a query and wakes on the next one | The same |
 | At a limit | Compute is suspended until the next month, or writes fail. No data is deleted. "Neon does not bill overages on the Free plan" | Billed by use |
+| Going back in time | 6 hours of history, and one snapshot made by hand | Up to 7 days |
 
 - **Can the free plan bill at all without an upgrade?** No. It needs no card, and at a limit it stops; it
   does not charge. The one way to spend on it is to add a card and buy credits for Neon's AI gateway,
@@ -52,23 +56,24 @@ session that wrote this plan, through Neon's documentation connector:
 - **One trap.** Plans belong to a Neon *organization*, not to a project. A new project made inside an
   organization that is on a paid plan is billed by use from its first hour. The setup steps start with a
   look at which plan the organization is on.
-- **Estimate for three people** (the owner and two testers), my arithmetic: every time the database wakes
-  it stays awake at least 5 minutes, which at the smallest size is 0.02 CU-hours. Twenty wakes a day is
-  about 12 CU-hours a month, of 100. Rows: a few megabytes, of 1 GB. Data sent out: well under 100 MB, of
-  5 GB.
+- **Estimate for a handful of people,** my arithmetic: every time the database wakes it stays awake at
+  least 5 minutes, which at the smallest size is 0.02 CU-hours. Twenty wakes a day is about 12 CU-hours a
+  month, of 100. Rows: a few megabytes, of 1 GB. Data sent out: well under 100 MB, of 5 GB.
 - **If it were ever moved to "Launch":** about 12 CU-hours at $0.106, so about $1.30 a month.
-- **What could use the free compute up:** somebody who calls the sign-in address over and over keeps the
-  database awake. The cost of that is an outage until the next month, not a bill. See
-  [limits](#limits-and-what-they-protect).
+- **A database kept awake all month would run out:** 730 hours at the smallest size is 182 CU-hours, more
+  than the 100. The portal is then "not available" until the next month; nothing is billed. So no request
+  from somebody who is not signed in may reach the database:
+  [how that is held](#no-query-for-a-stranger).
 
 **At Netlify** the portal's server code runs as one function of the site. From Netlify's public pages,
 read on 2026-12-31 by a helper that fetched them: on the older plans 125,000 function calls a site a
 month are included; on the credit plans a function costs 10 credits a GB-hour and requests 2 credits for
-10,000. Three people make a few thousand calls a month. Which plan the owner's account is on is not in
-this file.
+10,000. A handful of people make a few thousand calls a month.
 
-- **No extra production build.** A message, a form, a client, a code and a project's state are rows in
-  the database. None of them needs a deploy.
+- **Not known, and to be read before launch:** what the owner's own plan does when the included calls are
+  used up. Which plan that is, is not in this file. "Nothing is billed" above is about Neon only.
+- **No extra production build.** A message, a form, a company, a person, a code and a project's state are
+  rows in the database. None of them needs a deploy.
 - **One build is needed once:** Netlify gives a new setting to the site at the next build. That build is
   the release that switches the portal on, which is a build anyway.
 
@@ -77,35 +82,42 @@ this file.
 ```
  browser                         Netlify                              Neon
  portal pages (static)  ──────▶  /api/portal/*  (one function)  ───▶  Postgres
-                        fetch,   reads the session cookie,     SQL    one project,
+                        fetch,   checks the cookie's tag,      SQL    one project,
                         same     works out who is asking,      over   free plan
                         origin   runs SQL for that person only HTTPS
 ```
 
-- **The pages stay static.** They are the pages of slices 1 to 2c, plus the owner's. They ask
-  `/api/portal/*` for data, on the site's own origin.
+- **The pages stay static.** They ask `/api/portal/*` for data, on the site's own origin.
 - **The handlers are the lock.** Every one works out who is asking from the session cookie, and from
-  nothing else. The check in the browser is a courtesy, as before.
+  nothing else. What a page shows or hides is a courtesy.
 - **One setting chooses how the portal runs,** read when the site is built:
 
 | `NEXT_PUBLIC_PORTAL_SIGN_IN` | Sign-in | Answers |
 |---|---|---|
 | Not set, or `off` | None | In the browser, as in slice 2c |
 | `standin` | The demo sign-in that keeps nobody out | In the browser |
-| `codes` | A one-time code from the owner, checked on the server | On the server |
+| `codes` | A one-time code, checked on the server | On the server |
 | Anything else | "The portal is not available right now." | |
 
-- **The server's own setting** is `PORTAL_DATABASE_URL`, the database's address with its password in it.
-  Only the function reads it. It is never in a script a browser loads, and never has `NEXT_PUBLIC_` in
-  its name.
+- **The server has two settings of its own.** Neither has `NEXT_PUBLIC_` in its name, and neither is ever
+  in a script a browser loads.
+
+| Setting | Is | Used for |
+|---|---|---|
+| `PORTAL_DATABASE_URL` | The database's address, with the random password Neon made in it | Every query. The key that every code and cookie is tagged with is derived from it |
+| `PORTAL_OWNER_KEY` | A passphrase of at least 32 characters, made by the owner's password manager | The owner's sign-in. It is only ever compared; nothing is derived from it, so nothing a client holds helps to guess it |
+
 - **The portal's two switches go into `netlify.toml`,** under the production context, when the owner says
-  launch. Switching the portal on is then a release, and no setting at the host changes but the one he
-  pastes.
-- **Off means absent, on the server too.** Without `NEXT_PUBLIC_PORTAL=on` the handlers answer 404 and
-  open no connection. Without `PORTAL_DATABASE_URL` they answer "not available" and open none.
+  launch. Switching the portal on is then a release.
+- **Off means absent, on the server too.** A handler answers 404 and opens no connection unless the build
+  has `NEXT_PUBLIC_PORTAL=on` and `NEXT_PUBLIC_PORTAL_SIGN_IN=codes`. With either server setting missing
+  or the owner key too short, it answers "not available" and opens none.
+- **Only the live address is served.** A handler refuses a request whose host is not the site's own.
+  Netlify keeps every older deploy reachable at an address of its own, with the settings it was built
+  with; such a copy must not be a second door to the database.
 - **When the server cannot be reached,** a page says so in plain words, and what was typed stays in the
   field. The download and "Send by email" of slice 2c stay on "Your decisions" in every way of running,
-  so a client can always send what they see. With `off` or `standin` the portal runs with no server at
+  so a person can always send what they see. With `off` or `standin` the portal runs with no server at
   all, as today.
 
 ### New packages
@@ -117,58 +129,136 @@ Two, both in slice 2. Neither is in a script a browser loads.
 | `@neondatabase/serverless` | Sends SQL to Neon over HTTPS. Made by Neon for functions that start cold | The function |
 | `@electric-sql/pglite` | Postgres inside the test process: the same SQL runs in unit tests and behind the browser tests, with no database server, no account and no network | Tests only |
 
-The SQL sits behind one small function type, `(text, values) => rows`, so that both fit and a third could.
-Slice 2 has to prove two things by trying them: that the setup file and every statement run the same on
-both, and that the test database is in no file of the production build.
+- The SQL sits behind one small function type, `(text, values) => rows`, so that both fit.
+- **The test database is chosen when a test build is made, never while the site runs.** The release build
+  holds no switch for it. A check in CI fails if the release build's files contain the test database or
+  its name.
+- Slice 2 has to prove by trying that the layout file and every statement run the same on both.
 
-## Sign-in with a code
+## Companies, people and the owner
 
-No mail, no password, no sign-up page.
+| Who | Is | Signs in with |
+|---|---|---|
+| The owner | XYIAN's side. One, and in no company | The owner key |
+| A company | A client. It has a name, a number of seats, and its projects | |
+| A person | Somebody at a company. Each belongs to exactly one | A one-time code of their own |
+| A company's admin | A person who may also invite and remove teammates. The first person of a company is its admin | The same |
 
-1. **The owner makes a client** in his dashboard and presses "New code". The server makes a code of 25
-   letters and digits (125 random bits), shows it once, and keeps only its SHA-256 hash.
-2. **The owner passes the code on himself,** by text or a call. The portal sends nothing.
-3. **The client opens `/portal/sign-in`** and types the code. A code works once and runs out after 7 days.
-4. **The server starts a session:** a random value of 32 bytes in a cookie that scripts cannot read
-   (`__Host-` name, `HttpOnly`, `Secure`, `SameSite=Lax`). The database keeps only its hash.
-5. **A session lasts 60 days,** on that browser. "Sign out" ends it on the server. For another device, or
-   after 60 days, the owner makes a new code.
+- **Only the owner makes a company,** with its first person, who is its admin. There is no page where a
+  stranger makes one: such a page would let anybody write to the database and use up what is free.
+  *Proposed; his words "joins or makes it" could also mean a client making their own.*
+- **An invitation is a code.** Whoever invites types the teammate's name and gets a one-time code, shown
+  once, with a link that carries it. They hand it over themselves. Nothing is mailed.
+- **Seats.** The owner sets how many people a company may have. People who were invited and have not yet
+  signed in count. No invitation goes past the number, also when two arrive at the same moment: the
+  count and the new person are one transaction that locks the company's row. *Proposed: 3 seats to start.*
+- **Removing a person** ends their sessions at once and voids their unused codes. What they answered and
+  wrote stays with the company, under their name.
+- **A company always keeps an admin.** An admin can make a teammate an admin as well, and the last admin
+  can neither be removed nor step down. The owner can change who is admin. *Proposed.*
+- **The owner oversees every company:** sets its seats, sees who was invited, who joined and when each was
+  last there, invites and removes anybody, and can switch a company off. Off ends every session of that
+  company and refuses its codes; its data stays. *"Switch off" and "last there" are proposed; his words
+  were "a max seat count and so on".*
+
+## Sign-in
+
+No mail, no password for clients, no sign-up page.
+
+**A person, with a code:**
+
+1. Somebody who may invite them does so and gets the code: 28 letters and digits. 20 are random (100
+   bits, from the function's cryptographic source), 2 say the day it runs out, and 6 are a tag over the
+   rest, made with the key. The server keeps only the code's SHA-256 hash.
+2. The code reaches the person by hand: a text, a call. The link that carries it holds it after a `#`,
+   which a browser sends to no server. The page takes it out of the address at once and puts it in the
+   field; the person presses "Sign in" themselves.
+3. The person opens `/portal/sign-in` and gives the code. It works once and runs out after 7 days. **A
+   new code for a person voids that person's older unused ones.**
+4. The server starts a session: a random value of 32 bytes, the day it runs out and a tag, in a cookie
+   that scripts cannot read (`__Host-` name, `HttpOnly`, `Secure`, `SameSite=Lax`). The database keeps
+   only its hash, and which code it came from.
+5. The page then says which company the person is in and under what name, on every page of the portal.
+6. A session lasts up to 60 days on that browser. Its cookie is good for 7 days and is renewed as it is
+   used. "Sign out" ends it on the server; "Sign out everywhere" ends all of that person's. A person has
+   at most five sessions. For another device, or after 60 days, an admin or the owner makes that person
+   a new code.
+
+**The owner, with the owner key:**
+
+1. The owner opens `/portal/sign-in` and gives the passphrase he pasted at Netlify. The function compares
+   it with its setting, in constant time, without asking the database.
+2. His session is a cookie of the same kind, for 14 days, that says "owner" inside its tagged value, and
+   a row in the database. "Sign out everywhere" ends all of his.
+3. **Before the tables exist** there can be no row. The tagged cookie alone opens one address,
+   `owner/database`, which sets the tables up. Every other address needs the row as well.
+4. **The heavy acts ask for the key again:** the export of everything, deleting a company's data, and
+   updating the database. A phone left unlocked does not give those.
+5. **The big lever is a new database password.** Resetting it at Neon and pasting the new address at
+   Netlify voids every cookie and every unused code, for everybody, after the next build: their tags no
+   longer match. It also shuts out every older copy of the site, which still holds the old address.
+   Changing the owner key alone is not enough, for that reason.
+
+### No query for a stranger
+
+Every code and every cookie carries a tag that only the server can make: a keyed hash, with a key derived
+from the random password in `PORTAL_DATABASE_URL`. The function checks the tag and the day inside it
+first. A made-up or run-out code or cookie fails there and never reaches the database, so nobody who was
+never let in can keep the database awake. The owner's sign-in asks the database nothing either.
+
+Somebody who *was* let in and is then removed still holds a cookie with a good tag. It is refused, but
+each try costs a query, until its 7 days are over. That is at most 42 CU-hours of the month's 100. The
+new database password ends it at once.
 
 | Rule | How |
 |---|---|
 | A code works once | One statement marks it used and gives back whose it was. A second use finds nothing |
-| A wrong code and a used code read the same | "That code did not work." Nothing says whether it ever existed |
-| Tries are limited | Five wrong tries from one address in 10 minutes, then that address waits. See [limits](#limits-and-what-they-protect) |
-| Nobody signs themselves up | Only the owner makes a client or a code. There is no page for it |
-| A code or a session is never written down by the server | Not in a log, an address, an error or a reply after the first |
-| The owner signs in the same way | With a code of his own. His first one comes from the setup step, in Neon's own console, where only he is signed in. Later ones come from his dashboard |
+| A wrong code, a used one and a run-out one read the same | "That code did not work." Nothing says whether it ever existed |
+| Nobody signs themselves up | Only the owner or a company's admin makes a code. There is no page for it |
+| A code or a session is never written down by the server | Not in a log, an address, an error, or a reply after the first |
+| Signing in gives a fresh session | Whatever cookie came with the request is ignored and replaced |
+| A removed person, or a company switched off, is out at once | Every request reads the session together with its person and company. One of them gone: "not signed in" |
+| A removed or demoted admin leaves nothing behind | Every unused code that person made is voided with them. The owner sees who invited whom, and which sessions came from whose codes, with "End" beside each |
+| Who wrote something is shown from the role, not the name | A message or a change by the owner carries the owner's mark from the server. A person named "XYIAN" by an admin does not get it |
 
-`PortalAuth` gains a third way of signing in beside the stand-in's two: `useCode(code)`. The stand-in keeps
-its invitation and password, as the demo. A password was the owner's choice of 2026-12-30 for a portal
-with no server; his answer of 2026-12-31 is a code, so the server keeps no password and has none to lose.
+A password was the owner's choice of 2026-12-30 for a portal with no server. His answer of 2026-12-31 is a
+code, so the server keeps no client's password and has none to lose.
 
-## Who may see what
+## Who may see and change what
 
-| | A client | The owner |
-|---|---|---|
-| Clients | Their own name | All; makes and archives them |
-| Projects | Their own, with the state | All; makes them, sets the state and a note |
-| Forms | Those sent to them | All; writes and sends them |
-| Answers | Their own; gives and changes them | All; reads and changes them. A change by the owner is marked, and the client sees who changed it and when |
-| Messages | Those of their own projects; writes replies | All; writes to any client |
-| Codes | None. They type one | Makes them. Sees one once |
+| | A teammate | The company's admin | The owner |
+|---|---|---|---|
+| Their company's projects, with the state | Sees | Sees | Sees all; makes them, sets the state and a note |
+| Forms sent to their company | Answers | Answers | Sees all; writes and sends them |
+| Their company's answers | Sees, gives, changes | The same | Sees and changes all. A change by the owner is marked as his |
+| Their company's messages | Sees, replies | The same | Sees all; writes to any company |
+| Their company's team list | Sees names and who is admin | Also invites, makes a new code, removes, makes an admin | The same for every company; sets seats; switches a company off |
+| Another company | Nothing. It reads as "not found" | Nothing | |
+| Codes | Types their own | Makes them for their company; sees one once | Makes them for anybody; sees one once |
 
-- **The client is taken from the session, never from the request.** A client's request may name a form or
-  a project. The server looks it up *together with* the session's client: one statement, both conditions.
+- **Who is asking comes from the session, never from the request.** A request may name a form, a project
+  or a person. The server looks it up *together with* the session's company: one statement, both
+  conditions.
 - **Somebody else's thing and a thing that does not exist read the same:** "not found".
 - **All SQL lives in one module.** Every function in it takes who is asking as its first value. A handler
   cannot run SQL any other way, and a review reads one file.
 - **Changing requests are checked twice more:** they must come from the site's own origin, and they must
-  be JSON. A form on another site can send neither with the cookie.
+  be JSON.
 - **Nothing is cached:** every reply says `no-store`.
-- **Typed text is text.** It is stored as text and shown as text. The server checks every answer as the
-  browser store does: a known question, a known choice, within the length limit.
-- **Logs hold no name, answer, code or session:** an event's word and its outcome, nothing more.
+- **Typed text is text.** It is stored as text and shown as text. No portal page puts markup it was given
+  into the page; a lint rule and a test hold that. The server checks every answer as the browser store
+  does: a known question, a known choice, within the length limit.
+- **No analytics and no outside script on a portal page** in this way of running. Today the site's layout
+  loads Google's tag on every page; a script from elsewhere on the owner's dashboard could do whatever he
+  can. The portal's pages get a layout of their own, and a content policy that names no outside host.
+  *This answers a question that was open; the owner can still say otherwise.*
+- **The export is a download,** sent as an attachment and as plain text, never shown as a page.
+- **Logs hold no name, answer, code or session:** an event's word and its outcome. Of a database error,
+  only its code, because its text can quote what was typed.
+- **Every change to a team locks the company's row:** inviting, removing, making or unmaking an admin. Two
+  admins cannot unmake each other at the same moment and leave none.
+- **Row-level security in Postgres is not used.** At this size, tests with two companies over every
+  function of the SQL module do that work. The function connects as the project's one role.
 
 ## Data model
 
@@ -176,78 +266,114 @@ One Postgres database. Every table's name starts with `portal_`.
 
 | Table | Holds | Notes |
 |---|---|---|
-| `portal_meta` | The version of this layout | The dashboard says so when the database is a step behind the code |
-| `portal_client` | An id, the name shown, when made, when archived | No address and no phone number. The portal mails nobody, so it keeps none |
-| `portal_project` | An id, its client, a name, a state, a note, when changed | The "HUD": one row a project |
-| `portal_code` | The hash of a code, whose it is (a client, or the owner), when made, when it runs out, when used | Never the code |
-| `portal_session` | The hash of a session, whose it is, when made, when it runs out | Signing out deletes the row |
-| `portal_form` | An id, its project, a title, the questions, when sent | The questions are the `Intake` shape of slice 1: typed answers and choices. A form is a draft until sent |
-| `portal_answer` | A form, a question, the value, when changed, by whom (client or owner) | One row a question. The `PortalRecord` of slice 1 is read from these |
-| `portal_message` | An id, its project, from whom (owner or client), the text, when sent, when seen | |
-| `portal_try` | When a sign-in try failed, and a hash of where from | Rows older than a day are deleted |
+| `portal_meta` | The version of this layout | The dashboard says so when the database is a step behind the code, and the owner updates it there |
+| `portal_company` | An id, a name, the seats, when made, when switched off | |
+| `portal_person` | An id, their company, the name shown, whether an admin, when invited, when joined, when last there, when removed | No address and no phone number. The portal mails nobody, so it keeps none |
+| `portal_code` | The hash of a code, whose it is, when made, by whom, when it runs out, when used | Never the code. Always a person's: the owner has none |
+| `portal_session` | The hash of a session, a role (`owner` or `person`), whose it is, the code it came from, when made, when it runs out | Signing out deletes the row |
+| `portal_project` | An id, its company, a name, a state, a note, when changed | The "HUD": one row a project |
+| `portal_form` | An id, its project, a title, the questions, when sent | The questions are the `Intake` shape of slice 1: typed answers and choices. A draft until sent |
+| `portal_answer` | A form, a question, a version number, the value, when given, by whom and in which role | **Rows are added, never changed.** The newest version of a question is its answer, and the older ones stay as its history. Two rows cannot have the same version |
+| `portal_message` | An id, its project, from whom and in which role, the text, when sent, when seen | |
 
+- **A session's role and its person agree by a rule in the table:** an owner's session names no person, a
+  person's session names one. A row that breaks the rule cannot be stored, so a missing person can never
+  read as the owner.
+- **Deleting goes downward only:** a company takes its people, projects, forms, answers, messages, codes
+  and sessions with it. Nothing is ever set to empty in place of a deleted row.
+- **A change does not overwrite silently.** Saving an answer says which version it was looking at. If
+  somebody else changed it meanwhile, the server refuses, and the page shows the newer answer.
 - **A project's state** is one of: `intake`, `design`, `build`, `review`, `live`, `paused`. The words are
   a proposal; they are one list in one file.
 - **The first form of a project** is a copy of the website intake of slice 1. Forms the owner writes for
-  one client live only in the database, never in this repo.
+  one company live only in the database, never in this repo.
 - **Ids are random** (`uuid`), so one cannot be guessed from another.
-- **Deleting a client** removes their projects, forms, answers, messages, codes and sessions with them.
-- **The layout is one file of SQL in the repo.** The owner pastes it once into Neon's console. It can be
-  run twice without harm. If a later slice has to change the layout, its pull request carries a second
-  file and says so.
+- **The layout is one file of SQL in the repo.** The owner's dashboard runs it: "Set up the database" on
+  the first day, "Update the database" if a later slice adds to it. It can be run twice without harm.
+- **"Forget my answers" is not on a page in this way of running.** Answers belong to the company. Deleting
+  a company's data is the owner's act, on their request, and the dashboard makes him download the backup
+  first.
+- **One person's data can be taken out without deleting the company:** the owner can blank a person's
+  name, and blank the value of an answer in every version.
+- **The backup is everything but codes and sessions,** as one JSON file, and it can be put back: a test
+  restores it into an empty database and compares. Neon's free plan itself goes back only 6 hours. The
+  dashboard asks for a fresh backup before it updates the database.
+- **A company can add only so much a day:** a number of answers and messages, held in the function. One
+  person cannot fill the 1 GB that all companies share.
 
 ## The handlers
 
-All under `/api/portal/`. Each answers 404 with the portal off.
+All under `/api/portal/`.
 
 | Address | Who | Does |
 |---|---|---|
-| `session` | Anybody | `POST` trades a code for a session. `GET` says who is signed in. `DELETE` signs out |
-| `mine` | A client | Their projects, forms, answers and messages |
-| `answers` | A client, the owner | Keeps one answer of one form |
-| `messages` | A client, the owner | Writes a message; marks messages seen |
-| `owner/clients` | The owner | Lists, makes and archives clients; makes a code |
+| `session` | Anybody | `POST` trades a code, or the owner key, for a session. `GET` says who is signed in. `DELETE` signs out |
+| `mine` | A person | Their company's projects, forms, answers and messages |
+| `answers` | A person, the owner | Adds one answer to one form |
+| `messages` | A person, the owner | Writes a message; marks messages seen |
+| `team` | A person | `GET`: the team list. The rest, for an admin only: invite, new code, remove, make an admin |
+| `owner/companies` | The owner | Lists and makes companies; sets seats; switches one off; everything `team` does, for any company |
 | `owner/projects` | The owner | Makes a project; sets its state and note |
 | `owner/forms` | The owner | Writes a form and sends it |
-| `owner/export` | The owner | One client's answers as the Markdown and JSON files of slice 1 |
+| `owner/export` | The owner | One company's answers as the Markdown and JSON files of slice 1. With the key given again: the backup of everything, and putting one back |
+| `owner/database` | The owner | Says whether the layout matches; sets it up. With the key given again: updates it |
 
 The pages keep talking to `PortalStore` and `PortalAuth`. A third store and a third sign-in call these
-addresses, and pass the tests that the stand-ins pass.
+addresses and pass the tests that the stand-ins pass. `PortalAuth` gains `useCode(code)`.
 
 ## Limits, and what they protect
 
 | Limit | Where | Protects |
 |---|---|---|
-| Requests to `/api/portal/*` from one address | At Netlify's edge, by a rule in `netlify.toml`, before the function runs. Netlify's page: every plan has rules in code, two a project on the free and older plans | The database's free hours and the site's function calls |
-| Wrong sign-in tries from one address | In the database: five in 10 minutes | The sign-in |
-| A code that is not 25 letters and digits | In the function, before any query | The database's free hours |
-| The length of an answer, a message, a name | In the function and in the table | The 1 GB |
+| The tag on every code and cookie | In the function, before any query | The database's free hours: a stranger never wakes it |
+| Requests to `/api/portal/*` from one address | At Netlify's edge, by a rule in `netlify.toml`, before the function runs. Netlify's page: every plan has rules in code, two a project on the free and older plans | The site's function calls |
+| The length of an answer, a message, a name; the seats of a company; what a company adds in a day | In the function and in the table | The 1 GB |
+| The day inside every code and cookie | In the function, before any query | The free hours, against somebody who was let in and then removed |
+| The database's size fixed at the smallest | A setting of the Neon project, in the setup steps | The free hours, if somebody who *is* signed in works it hard |
 
-- **What the limits cannot stop:** a flood from many addresses can still keep the database awake until the
-  month's free hours are gone. The portal then says "not available" until the next month. Nothing is
-  billed and nothing is lost, and the browser-only way of running still works after a release.
+- **There is no counter of wrong tries.** A code has 100 random bits and a tag, so guessing one is out of
+  reach, and a counter would write to the database for every stranger and lock out people who share an
+  address.
 - **To be tried in slice 2:** that Netlify's rule applies to a Next.js route handler's address.
 
 ## The seam for mail
 
-When the owner sends a message or a form, the server calls one function, `tell(client, what)`. Today it
-does nothing: the message waits in the portal and the owner tells the client himself. A mail sender would
-plug in there, and would add an address to `portal_client`. That is "B", for later, and it needs a mail
+When the owner sends a message or a form, the server calls one function, `tell(company, what)`. Today it
+does nothing: the message waits in the portal and the owner tells the people himself. A mail sender would
+plug in there, and would add an address to `portal_person`. That is "B", for later, and it needs a mail
 vendor, DNS records and the owner's yes to its cost.
 
 ## The pages
 
 | Address | For | Shows |
 |---|---|---|
-| `/portal/sign-in` | Anybody | One field for the code, when the setting is `codes` |
-| `/portal` | A client | What is waiting: messages not yet seen, forms not yet answered. Then the projects with their state |
-| `/portal/forms/…` | A client | One form, a question at a time: the page of slice 1 |
-| `/portal/decisions` | A client | Every form with its answers; "Change"; the download and "Send by email" |
-| `/portal/messages` | A client | The messages of their projects, and a field to reply |
-| `/portal/owner` | The owner | Every client and project on one page, with a state each, what is unanswered and what is unseen |
-| `/portal/owner/clients/…` | The owner | One client: projects, answers with "Change", messages, "New code", "Send a form", the export |
+| `/portal/sign-in` | Anybody | One field: a code, or the owner key. A link that carries a code fills it in |
+| `/portal` | A person | What is waiting: messages not yet seen, forms not yet answered. Then the projects with their state |
+| `/portal/forms/…` | A person | One form, a question at a time: the page of slice 1 |
+| `/portal/decisions` | A person | Every form with its answers and who gave each; "Change"; the download and "Send by email" |
+| `/portal/messages` | A person | The messages of their company's projects, and a field to reply |
+| The portal's menu, "Team" | A person | Opens the team list: names, who is admin, seats used. An admin also sees "Invite a teammate" and, on each teammate, "New code", "Remove" and "Make admin" |
+| `/portal/owner` | The owner | Every company and project, with a state each, what is unanswered and what is unseen |
+| `/portal/owner/companies/…` | The owner | One company: seats, team, projects, answers with "Change", messages, "Send a form", the export |
 
-A client who opens an owner's address gets "not found", and so does everybody who is not signed in.
+Somebody who is not the owner gets "not found" at every owner's address, signed in or not.
+
+### Phone first
+
+The owner, 2026-12-31: "make sure its mobile first designed as most will likely be using mobile". His own
+dashboard is used on a phone too.
+
+- **Each screen is designed and built at 390px wide first,** then checked at 375 and 412, then widened.
+- **A control is at least 44px in both directions,** and nothing needs a hover.
+- **A form works with the on-screen keyboard open:** the field being typed in and its button stay in view.
+- **The owner's dashboard and the team list are cards or a list on a phone,** never a wide table squeezed.
+  What is used most sits where a thumb reaches it.
+- **Tests that can fail:** no sideways scroll at 375; every control at least 44px; the team list and the
+  dashboard's main actions reachable at 375 without scrolling sideways.
+- **In pictures of the work, the phone comes first.**
+
+The pages built so far were tested for controls of at least 24px, and for no sideways scroll from 320px
+up. Measuring them against 44px, and mending what falls short, is its own small pull request.
 
 ## Slices
 
@@ -257,40 +383,73 @@ before code.
 | # | Issue | What | Shown by |
 |---|---|---|---|
 | 1 | [#162](https://github.com/XYIAN/xyian-nextjs/issues/162) | This plan, the data model, the setup steps | The documents |
-| 2 | [#144](https://github.com/XYIAN/xyian-nextjs/issues/144), [#145](https://github.com/XYIAN/xyian-nextjs/issues/145) | A client signs in with a code, and their answers are kept on the server: the layout file, the SQL module, `session`, `mine`, `answers`, the third store and sign-in | Two made-up clients in a test: each sees only their own |
-| 3 | [#163](https://github.com/XYIAN/xyian-nextjs/issues/163) | The owner's dashboard: clients and projects with a state each, a client's answers, changing them, "New code", the export ([#147](https://github.com/XYIAN/xyian-nextjs/issues/147), the owner's half) | Stills with made-up clients |
-| 4 | [#164](https://github.com/XYIAN/xyian-nextjs/issues/164) | The owner sends a message or a form; it waits in the client's portal; the client answers | The same |
-| 5 | | What is left: the privacy page's paragraph, deleting a client's data on request, and the launch checks | |
+| 2 | [#144](https://github.com/XYIAN/xyian-nextjs/issues/144), [#145](https://github.com/XYIAN/xyian-nextjs/issues/145) | A person signs in with a code, the owner with his key, and a company's answers are kept on the server: the layout file, the SQL module, `session`, `mine`, `answers`, the third store and sign-in, the portal's own layout without outside scripts | Two made-up companies in a test: each sees only its own |
+| 3 | [#163](https://github.com/XYIAN/xyian-nextjs/issues/163) | The owner's dashboard: companies with seats, people, projects with a state each, a company's answers, changing them, codes, the export ([#147](https://github.com/XYIAN/xyian-nextjs/issues/147), the owner's half), setting up the database | Stills with made-up companies, phone first |
+| 4 | [#165](https://github.com/XYIAN/xyian-nextjs/issues/165) | A company's team: the list in the menu, and the admin's invite, new code, remove and make admin | The same |
+| 5 | [#164](https://github.com/XYIAN/xyian-nextjs/issues/164) | The owner sends a message or a form; it waits in the company's portal; a person answers | The same |
+| 6 | | What is left: the privacy page's paragraph, deleting a company's data on request, the launch checks | |
+
+Beside these, as small pull requests of their own: the pages built so far against the 44px rule.
 
 **Still parked:**
 
 - **Pictures** ([#146](https://github.com/XYIAN/xyian-nextjs/issues/146)). Neon's free plan has 5 GB of
   file storage a project, so the storage would cost nothing. The work is not small: checking a file by its
   content, removing location data, and links that run out. It waits until the owner asks for it.
-- **A key for builders** (the other half of #147): a read-only key that lets an agent fetch a client's
+- **A key for builders** (the other half of #147): a read-only key that lets an agent fetch a company's
   file. Until then the owner downloads the file from his dashboard.
 - **Mail** ("B").
 
+## Tests that fail first
+
+Each of these is written before the code it holds, against the SQL module and the handlers, with made-up
+companies:
+
+- A teammate of one company never reads or changes anything of another: every function of the SQL module,
+  and every handler.
+- A plain teammate cannot invite, remove, make a code or make an admin.
+- The seat limit holds when two invitations arrive at once.
+- A removed person's session is refused on their next request; so is every session of a company switched
+  off.
+- A code works once; a used, a run-out and a made-up code read the same.
+- A made-up or run-out code or cookie causes no query. The test counts the queries.
+- Every `owner/*` handler refuses a request with no session, and one with a person's session.
+- With no tables yet, the owner's cookie opens `owner/database` and nothing else.
+- A new database address voids every cookie and unused code. A request to another host is refused.
+- Removing or unmaking an admin voids the unused codes they made. A new code voids the person's older ones.
+- Two admins unmaking each other at once leave one admin.
+- An answer changed by two people at once is refused for the second, and nothing is lost.
+- The backup, put back into an empty database, gives the same rows.
+- The release build holds neither the test database nor a switch for it.
+
+**Two engines for the tests.** The test database inside the process has one connection, so it cannot
+prove anything about two requests at once. The tests marked "at once" run in CI against a real Postgres
+that the CI job starts for itself, with no account and at no cost. Everything else runs on both.
+
 ## An independent read before each pull request
 
-Slices 2, 3 and 4 touch sign-in, the handlers or the rules above. Before each of their pull requests, a
-second agent that did not write the code reads the change with one question: can anybody see or change
-what is not theirs, or sign in without a code? Its findings, and what was done about each, go into the
-pull request. This plan had the same read before it was opened; see the pull request.
+Slices 2 to 5 touch sign-in, the handlers or the rules above. Before each of their pull requests, a second
+agent that did not write the code reads the change with one question: can anybody see or change what is
+not theirs, or sign in without a code? Its findings, and what was done about each, go into the pull
+request. This plan had the same read, twice; what each found, and what was changed, is in the plan's pull
+request. The changes made after the second read have not been read again.
 
 ## Before a real person is let in
 
-Letting the two testers in is the owner's decision, after the release.
+Letting the first people in is the owner's decision, after the release.
 
 1. The owner has done the [setup](client-portal-setup.md), and the dashboard says the database matches.
-2. The privacy page says what the portal keeps, where, for how long, and how to have it deleted.
-3. The portal's analytics question is answered (open in [client-portal.md](client-portal.md)).
-4. The release, with the two switches in `netlify.toml`.
-5. Proof from the live address: an owner's page without a session says "not found", and a wrong code is
-   refused.
+2. No AI connector, agent or tool that is signed in to the owner's Neon or Netlify account can reach the
+   portal's project or the site's secret settings. The setup steps say how to look.
+3. What the owner's Netlify plan does when its included function calls are used up has been read.
+4. The privacy page says what the portal keeps, where, for how long, and how to have it deleted.
+5. The release, with the two switches in `netlify.toml`.
+6. Proof from the live address: every `owner/*` handler refuses a request with no session and one with a
+   person's session; a made-up code is refused. And from an older deploy's own address: every handler
+   refuses.
 
 ## Open
 
 - The names of a project's states.
-- How long a client's data is kept after a project ends.
-- Whether the owner wants a second person on his side of the dashboard. Today there is one owner.
+- How long a company's data is kept after a project ends.
+- Whether a second person is ever wanted on the owner's side. Today there is one owner key.
