@@ -26,6 +26,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 -   Client portal: the Markdown file a client downloads names the day where the client is. It named the day in UTC, so a file made in the evening said tomorrow's date. The JSON file keeps the exact time in UTC.
+-   Client portal (still off in production): on "Your decisions", the dividing line above "Keep a copy" and "On this device" no longer sits against the button or the line of text above it. Each part now keeps the same space above its line as under it, on a phone, a tablet, a desktop and an ultrawide screen.
 
 ## [6.7.0] - 2026-12-23
 
