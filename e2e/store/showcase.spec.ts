@@ -1253,6 +1253,30 @@ const requestsFrom = async (page: Page) => {
     return sent;
 };
 
+// Found in a still, not by a test: with an arrow beside it, a card's name had too little room on a phone.
+for (const width of [320, 344, 360, 375, 390, 412]) {
+    test(`a card's name breaks between words, never inside one (${width}px)`, async ({ page }) => {
+        await page.setViewportSize({ width, height: 900 });
+        await openShowcase(page, FEW_PAGES);
+        await expect(card(page, 'Sourdough loaf')).toBeVisible();
+        const broken = await page.locator('.idea-sketch .idea-cards .idea-card__name').evaluateAll((names) =>
+            names.flatMap((name) => {
+                const text = name.firstChild as Text;
+                return [...text.data.matchAll(/\S+/g)]
+                    .filter((word) => {
+                        const range = document.createRange();
+                        range.setStart(text, word.index);
+                        range.setEnd(text, word.index + word[0].length);
+                        // A word on one line is one box. Broken in the middle, it is two.
+                        return range.getClientRects().length > 1;
+                    })
+                    .map((word) => word[0]);
+            })
+        );
+        expect(broken).toEqual([]);
+    });
+}
+
 for (const width of [320, 390, 1280]) {
     test(`a tab shows the parts of its page, and the task keeps its pick on the way back (${width}px)`, async ({ page }) => {
         await page.setViewportSize({ width, height: 900 });
