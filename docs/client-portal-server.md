@@ -383,16 +383,164 @@ The owner, 2026-12-31: "make sure its mobile first designed as most will likely 
 dashboard is used on a phone too.
 
 - **Each screen is designed and built at 390px wide first,** then checked at 375 and 412, then widened.
+- **Four sizes, from the phone up,** each designed for and each checked. The owner repeated it the same
+  day.
+
+  | Size | Checked at | What changes there |
+  |---|---|---|
+  | Phone | 390, with 375 and 412 | One column. Cards and lists, no tables. The main action within a thumb's reach |
+  | Tablet | 768 | Two columns where two things belong side by side. Still touch: 44px controls, no hover |
+  | Desktop | 1280 | The dashboard's parts side by side, in the same order. A table may be a table here |
+  | Ultrawide | 2560 | The page keeps a greatest width and stays in the middle. No line of text runs the width of the screen, and nothing is stretched to fill it |
 - **A control is at least 44px in both directions,** and nothing needs a hover.
 - **A form works with the on-screen keyboard open:** the field being typed in and its button stay in view.
 - **The owner's dashboard and the team list are cards or a list on a phone,** never a wide table squeezed.
   What is used most sits where a thumb reaches it.
 - **Tests that can fail:** no sideways scroll at 375; every control at least 44px; the team list and the
-  dashboard's main actions reachable at 375 without scrolling sideways.
+  dashboard's main actions reachable at 375 without scrolling sideways. At each of the four sizes: no
+  sideways scroll, nothing cut off or laid over something else, and the accessibility check. At 2560: the
+  page's content is no wider than its greatest width, and a paragraph's line stays within a readable
+  length.
 - **In pictures of the work, the phone comes first.**
 
 The pages built so far were tested for controls of at least 24px, and for no sideways scroll from 320px
 up. Measuring them against 44px, and mending what falls short, is its own small pull request.
+
+## Starter parts
+
+The owner, 2026-12-31, asked for "starter components and tempalte dashabord stuff", shaped by what his
+first two clients still owe. Their real lists are private notes outside this repo. What is here is
+generic: kinds of question, and made-up sample content. A company's real questions are data. The owner
+types them into his dashboard, and they live in the database, never in a commit, a test or a picture.
+
+Three such lists were read on 2026-12-31. One is of a company that starts with nothing answered at all.
+Between them they hold about 100 open questions. All eight kinds below are used, and all three ask for
+the same things around a question, which are set out under [Around a question](#around-a-question). All
+three also put the parts in the same order of use: forms first, then files, then the tracker, and
+messages last.
+
+### The kinds of question
+
+| Kind | The person sees | Kept as | Checked | State |
+|---|---|---|---|---|
+| Short text | One line | The text | Its length | Built, slice 1 |
+| Long text | Several lines, with how much is left | The text | Its length | Built, slice 1 |
+| One of several | Radio buttons | The choice's id | A known choice | Built, slice 1 |
+| Several of several | Checkboxes | The chosen ids, in the question's order | Known choices, each once; at least and at most so many, if the question says | Planned |
+| Yes or no | Two radio buttons | `yes` or `no` | One of the two | Planned |
+| Link | One line, with the phone's keyboard for addresses | The address | Starts with `https://` or `http://`, has a host, within the length. Nothing else is taken, so no address can run a script | Planned |
+| Date | The browser's own date field | `2027-01-31` | A real day, within the earliest and latest the question gives | Planned |
+| Picture | Add, replace, remove | | | Parked: [#146](https://github.com/XYIAN/xyian-nextjs/issues/146) |
+
+- **A kind is one small set of things, and adding one touches no page:** what a question of that kind
+  holds, its field, its check, and how its answer reads on "Your decisions", in the two downloads and in
+  the mail.
+- **One check, used twice.** The same function checks an answer in the browser, for the person's sake, and
+  on the server, which does not rely on the browser.
+- **An answer is always text in the store.** The kind says how to read it. A kind the code does not know
+  is shown as "This question cannot be shown here." and never guessed at.
+- **A link is shown as a link only where it is safe:** with its address in full as the words, opening in a
+  new tab, and telling the other site nothing about where the click came from.
+- **Each kind works by touch, keyboard and screen reader:** a named group, controls of at least 44px, the
+  field in view with the on-screen keyboard open, and its mistakes said in words beside it.
+- **Tests that fail first, a kind:** it keeps what it was given and gives it back; it refuses what its
+  check refuses, in the browser and on the server alike; it reads the same in the page, the downloads and
+  the mail; and the browser tests answer it by keyboard and by touch at 375px.
+
+### Around a question
+
+What the kinds alone do not cover. Every line here came up in at least two of the three lists.
+
+| What | How it works | Kept as |
+|---|---|---|
+| "Not sure yet" and "Leave this out" | Two answers of their own, beside the question's field, on every question. "Leave this out" is also how a person says "I don't have one" | A state on the answer: `given`, `unsure`, `left out`. Nothing kept means not answered yet, and is never read as a no |
+| A note beside an answer | A few words under any answer, also under a choice or a yes | Text, with the same version |
+| A question asked only after a certain answer | A question may name another question and the answer that brings it up. Until then it is not shown and not counted as open | Two fields on the question |
+| A question asked once for each choice | "For each one you picked: its price." The question names a several-of-several question, and is asked again for each choice picked | One answer for each choice |
+| A list that grows | A question may be a small set of fields, answered as many times as the person likes: "Add another". On a phone each entry is a card, never a table row. In the list of a company that starts with nothing, this is most of the work: one thing offered, with its price and its length, in one entry | One answer for each entry, in order |
+| A form that stays open | A form may be answered again whenever something changes, and is never finished. Each change is a new version and a task for the owner | A field on the form |
+| Something to look at beside a choice | A choice may carry a link, shown as a link under the same rules as a link answer | A field on the choice |
+| "Only for the owner" | A mark the person sets on one answer: use it, but do not put it on my site | A flag on the answer, shown wherever the answer is |
+| Short sets | A form holds five to seven questions, the most important first. Each answer is saved by itself, so a person can answer one on a phone and stop | The order of the questions |
+| Who answered, and when | Shown beside each answer to the company and to the owner | Already in every version of an answer |
+| A comment on one question | A message may point at one question, and is then shown beside it as well as under Messages | A field on the message |
+| What became of an answer | The owner marks an answer as used. A new or changed answer changes no site by itself: it is a task for the owner | A mark on the answer, by the owner |
+
+- **These come with the forms slice,** and none is in the three kinds built so far. The data model holds
+  them as fields of a question and of an answer, with no new table.
+- **Taking back a yes cannot wait.** When a person changes a yes to a no, the change goes to the top of
+  what is waiting for the owner, above everything else.
+- **Pictures stay parked,** and all three lists name them as the part that would help second most. When
+  they come, a picture carries more than a file: where it should go, who can be recognized in it, whether
+  each of them agreed, and who took it. That is kept with the picture, and no answer counts as no. Whose
+  yes it was is kept too, because being allowed to answer is not being allowed to agree for someone else.
+  The file as it was sent is never public.
+- **Tests that fail first, around a question:** "not sure yet" is not counted as answered and not as a no;
+  a question that waits for another one is not shown, not counted and not in the downloads until its
+  answer comes; a question asked for each choice loses the answers of a choice that is taken back, in the
+  page and the downloads, and keeps them in the history; an entry of a growing list can be added, changed
+  and removed by keyboard and by touch at 375px; an answer marked "only for the owner" carries its mark
+  into both downloads and the mail.
+
+### The dashboard a new company starts with
+
+On a phone, from the top. Wider screens put the same parts side by side, in the same order.
+
+| # | Part | Shows | When there is nothing |
+|---|---|---|---|
+| 1 | What is owed | The forms not yet finished, each with how many questions are open, and the newest message not yet seen | "Nothing is waiting for you." |
+| 2 | Messages | The latest few, newest first, and a way to all of them | "No messages yet." |
+| 3 | Projects | Each project with its state in words, the owner's note, a link to the site when it has one, three short lists (waiting for you, being made, ready to look at), and how many questions are still open: an honest number for how far along it is | "No project yet." |
+| 4 | Past answers | The forms already answered, each leading to "Your decisions" | "Nothing answered yet." |
+
+- **What somebody has to do comes first.** The rest is for looking things up.
+- **The order is fixed, and it is one list in one file.** The owner, 2026-12-31, asked whether people
+  should be able to rearrange the parts: "Fixed order for now (Recommended)". Because the order is one
+  list, moving parts with up and down buttons can be added later without rework. Dragging is not planned.
+- **What a company still owes is its first real use.** The owner enters the open questions of a project
+  as that company's first forms, in his dashboard. From then on they are answered in the portal, and an
+  answer becomes a task for him. Nothing of it is typed into this repo.
+- **A new company starts with the website intake of slice 1** as its first form, unless the owner picks
+  otherwise. The starter forms in this repo are generic and made up.
+- **The owner's own dashboard** follows the same order across all companies: what is waiting for *him*
+  first (replies not yet seen, forms come back), then the companies with their projects. Each company
+  shows how many answers are new since he last looked: "3 new answers". Both lists name that count as the
+  most useful single thing.
+- **A company that starts with nothing** is the third test: every part shows its empty state, the first
+  form is the only thing owed, and nothing on the page looks broken or unfinished.
+
+## A look at the company's site
+
+The owner, 2026-12-31: "if the client has a wbsite we can have a iframe preview or simialr potentially".
+A later slice of its own. It changes nothing before it.
+
+**What it shows: the live site only.** A version still being worked on has no address today, because
+the hosts make no preview builds. Showing one would mean switching those on, which is the owner's choice
+and is not planned here. Until then "ready to look at" in the tracker is words and a link.
+
+| Way | What the person gets | What it needs | On a phone |
+|---|---|---|---|
+| A picture that links out | The site's own share picture, the one a link shows in a text message, with the address and "Open the site" | Nothing in the company's site. The picture is a designed card, not the page as it is today | Light: one picture, loaded late |
+| A live frame | The real site, scrolling inside the dashboard | A change of headers in each company's site, naming this site alone as allowed to frame it. Without it the browser shows an empty box | Heavy: a whole second site loads and runs, and one scrolling page sits inside another |
+| The picture first, the frame on a tap | The picture, and "Look at it here" where the site allows it | The same header line, site by site. A site without it keeps the picture and the link | Light until the person asks |
+
+Whichever is chosen:
+
+- **The address is the owner's, never a person's.** He types it for a project; it must be `https://` with
+  a host. A company cannot make the owner's dashboard load an address of its choosing.
+- **The frame is shut in:** it may run its own scripts and nothing else. It cannot move the page around
+  it, open windows, send forms or ask for the camera, the microphone or the place. It has a title for
+  screen readers, loads only when in view or asked for, and always has the plain link beside it.
+- **This site's own rule changes on portal pages only:** today no page here may show a frame or a picture
+  from another site. The portal's pages would allow pictures and frames over `https://`, and every other
+  page stays as it is. No company's address is written into this repo.
+- **The header change in a company's site** is that site's own change, made in its own repo. The sites
+  made from the owner's template refuse every frame today, with two headers. One of them can only say
+  "nobody" or "this site itself", so it goes; the other then names this site alone, never "any site".
+  Checked on one such site on 2026-12-31: both headers are there.
+- **Tests that fail first:** an address that is not `https://` is refused on the server; a person cannot
+  set or change it; the frame's permissions are exactly the ones above; with the frame refused by the
+  other site, the picture and the link still show; and no sideways scroll at 375px with the frame open.
 
 ## Slices
 
@@ -402,11 +550,12 @@ before code.
 | # | Issue | What | Shown by |
 |---|---|---|---|
 | 1 | [#162](https://github.com/XYIAN/xyian-nextjs/issues/162) | This plan, the data model, the setup steps | The documents |
-| 2 | [#144](https://github.com/XYIAN/xyian-nextjs/issues/144), [#145](https://github.com/XYIAN/xyian-nextjs/issues/145) | A person signs in with a code, the owner with his key, and a company's answers are kept on the server: the layout file, the SQL module, `session`, `mine`, `answers`, the third store and sign-in, the portal's own layout without outside scripts | Two made-up companies in a test: each sees only its own |
+| 2 | [#144](https://github.com/XYIAN/xyian-nextjs/issues/144), [#145](https://github.com/XYIAN/xyian-nextjs/issues/145) | A person signs in with a code, the owner with his key, and a company's answers are kept on the server: the layout file, the SQL module, `session`, `mine`, `answers`, the third store and sign-in, the portal's own layout without outside scripts, [the dashboard a company starts with](#the-dashboard-a-new-company-starts-with) | Two made-up companies in a test: each sees only its own |
 | 3 | [#163](https://github.com/XYIAN/xyian-nextjs/issues/163) | The owner's dashboard: companies with seats, people, projects with a state each, a company's answers, changing them, codes, the export ([#147](https://github.com/XYIAN/xyian-nextjs/issues/147), the owner's half), setting up the database | Stills with made-up companies, phone first |
 | 4 | [#165](https://github.com/XYIAN/xyian-nextjs/issues/165) | A company's team: the list in the menu, and the admin's invite, new code, remove and make admin | The same |
-| 5 | [#164](https://github.com/XYIAN/xyian-nextjs/issues/164) | The owner sends a message or a form; it waits in the company's portal; a person answers | The same |
+| 5 | [#164](https://github.com/XYIAN/xyian-nextjs/issues/164) | The owner sends a message or a form; it waits in the company's portal; a person answers. With it, the [kinds of question](#the-kinds-of-question) beyond the three built, and what goes [around a question](#around-a-question). If that is too much for one pull request, the kinds go first | The same |
 | 6 | | What is left: the privacy page's paragraph, deleting a company's data on request, the launch checks | |
+| 7 | [#167](https://github.com/XYIAN/xyian-nextjs/issues/167) | [A look at the company's site](#a-look-at-the-companys-site), in the way the owner picks | Stills with a made-up site, phone first |
 
 Beside these, as small pull requests of their own: the pages built so far against the 44px rule.
 

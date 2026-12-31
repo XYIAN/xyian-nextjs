@@ -35,10 +35,11 @@ route lives beside that route.
 7. **One door between packages.** Only `lib/catalog.ts` imports from `server/`, so the site and the API
    share one price list and one set of response types. *Checked by ESLint.*
 8. **Phone first.** Most visitors are on a phone (the owner, 2026-12-31). A screen is designed and built
-   at 390px wide, checked at 375 and 412, and then widened. A control is at least 44px in both
+   at 390px wide, checked at 375 and 412, and then widened through four sizes: phone, tablet (768),
+   desktop (1280) and ultrawide (2560), where the page keeps a greatest width. A control is at least 44px in both
    directions, nothing needs a hover, a form works with the on-screen keyboard open, and a table becomes
    cards or a list on a phone. *Checked by browser tests on each new screen: no sideways scroll at 375,
-   and the size of every control. Screens built before this rule were tested against 24px; they are
+   the size of every control, and nothing cut off or laid over at each of the four sizes. Screens built before this rule were tested against 24px; they are
    measured and mended in pull requests of their own.*
 
 ## Worked examples
