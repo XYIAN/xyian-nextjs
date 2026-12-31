@@ -137,6 +137,12 @@
         margin: 0;
         color: var(--color-text-soft);
     }
+
+    // The rule belongs to the part below it: the same space above the rule as under it,
+    // so it never sits against the last button or line of the part before.
+    & + & {
+        margin-top: 1.5rem;
+    }
 }
 
 // Sign-in: one field under another, in a column narrow enough to read.
