@@ -1,0 +1,50 @@
+import { expect, type Page } from '@playwright/test';
+
+// What the portal's browser tests share. Not a test file: its name does not end in ".spec.ts".
+
+/**
+ * Which sign-in the build under test was made with: "standin" (as `npm run test:e2e:store` builds it) or
+ * "off" (as `npm run test:e2e:portal-open` does). A run says which it expects, and one test holds the
+ * build to it, so that a test is never skipped by mistake.
+ */
+export const SIGN_IN = process.env.E2E_PORTAL_SIGN_IN ?? 'standin';
+
+/** The stand-in's made-up client. No real client is ever in a test. */
+export const STAND_IN = {
+    name: 'Example Bakery',
+    email: 'client@example.com',
+    invitation: '/portal/sign-in?invitation=example-invitation',
+    password: 'bread-and-butter',
+};
+
+/** Keeps the site's analytics from the network. */
+export const quiet = (page: Page) =>
+    page.route(/googletagmanager\.com|google-analytics\.com/, (route) => route.fulfill({ status: 204, body: '' }));
+
+export const passwordField = (page: Page) => page.getByLabel('Password', { exact: true });
+const ready = (page: Page) => page.locator('[data-portal][data-ready]');
+
+/** Follows the invitation, chooses a password and waits for the portal. */
+export const acceptInvitation = async (page: Page, password = STAND_IN.password) => {
+    await page.goto(STAND_IN.invitation);
+    await passwordField(page).fill(password);
+    await page.getByRole('button', { name: 'Create my sign-in', exact: true }).click();
+    await expect(ready(page)).toBeVisible();
+};
+
+/**
+ * Opens a portal page and waits until the answers kept in the tab have been read. In a build with
+ * sign-in, a tab where nobody is signed in goes through the invitation first, as a client would.
+ */
+export const openPortal = async (page: Page, address = '/portal') => {
+    await page.goto(address);
+    if (SIGN_IN === 'standin') {
+        const form = page.locator('[data-sign-in-form]');
+        await expect(ready(page).or(form)).toBeVisible();
+        if (await form.isVisible()) {
+            await acceptInvitation(page);
+            if (address !== '/portal') await page.goto(address);
+        }
+    }
+    await expect(ready(page)).toBeVisible();
+};

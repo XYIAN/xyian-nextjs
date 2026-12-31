@@ -70,6 +70,15 @@ test('the showcase prototype is missing unless the build switches it on', async 
 test('the client portal is missing unless the build switches it on', async ({ page }) => {
     expect((await page.goto('/portal'))?.status()).toBe(404);
     expect((await page.goto('/portal/decisions'))?.status()).toBe(404);
+    expect((await page.goto('/portal/sign-in'))?.status()).toBe(404);
+});
+
+test('without the portal, the sign-in page is the one it always was', async ({ page }) => {
+    await page.goto('/login');
+    await expect(page).toHaveURL(/\/login$/);
+    await expect(page.getByRole('heading', { level: 1, name: 'XYS Client Portal' })).toBeVisible();
+    await expect(page.getByLabel('XYS client token')).toBeVisible();
+    await expect(page.locator('[data-sign-in], [data-sign-in-form]')).toHaveCount(0);
 });
 
 test('unknown routes and unknown projects return 404', async ({ page }) => {

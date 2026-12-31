@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
+import { openPortal } from './portal';
 
 // Lives here because, like the store and the showcase, /portal only exists in the build these tests use.
 
@@ -19,12 +20,6 @@ const CLIENT = {
     customers: 'Families nearby who want fresh bread.',
     tone: 'Friendly',
     more: 'We open in March.',
-};
-
-/** Opens a portal page and waits until the answers kept in the tab have been read. */
-const openPortal = async (page: Page, address = '/portal') => {
-    await page.goto(address);
-    await expect(page.locator('[data-portal][data-ready]')).toBeVisible();
 };
 
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
