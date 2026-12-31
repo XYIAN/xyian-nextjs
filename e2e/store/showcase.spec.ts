@@ -1257,7 +1257,8 @@ const requestsFrom = async (page: Page) => {
 for (const width of [320, 344, 360, 375, 390, 412]) {
     test(`a card's name breaks between words, never inside one (${width}px)`, async ({ page }) => {
         await page.setViewportSize({ width, height: 900 });
-        await openShowcase(page, FEW_PAGES);
+        // Food and drink has the longest word of the sample names.
+        await openShowcase(page, FEW_PAGES.replace('subject=health', 'subject=food'));
         await expect(card(page, 'Sourdough loaf')).toBeVisible();
         const broken = await page.locator('.idea-sketch .idea-cards .idea-card__name').evaluateAll((names) =>
             names.flatMap((name) => {
