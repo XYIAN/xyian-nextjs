@@ -172,12 +172,12 @@ const Mockup = ({ mockup, name, onSay = SILENT, children }: MockupProps) => {
                 )}
                 {/* The tabs to press, where there is room for words. */}
                 {pages.length > 0 && (
-                    <div className='idea-pages' role='group' aria-label={IDEA_PAGE_WORDS.group}>
+                    <div className='idea-tabs' role='group' aria-label={IDEA_PAGE_WORDS.group}>
                         {pages.map(({ label }, at) => (
                             <button
                                 key={label}
                                 type='button'
-                                className='idea-page'
+                                className='idea-tab'
                                 aria-current={at === page ? 'page' : undefined}
                                 onClick={() => showPage(at)}
                             >

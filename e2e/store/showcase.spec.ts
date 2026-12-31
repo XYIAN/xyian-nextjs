@@ -1261,6 +1261,13 @@ for (const width of [320, 390, 1280]) {
         await expect(pageTabs(page).getByRole('button')).toHaveText(['Home', 'Book', 'More']);
         await expect(pageTab(page, 'Home')).toHaveAttribute('aria-current', 'page');
         expect(await onPage(page)).toEqual(['first-screen', 'cards']);
+        // The tabs start at the frame's edge, and the page around the sketch has not taken a tab's look.
+        const edge = await page.locator('.idea-sketch').boundingBox();
+        const first = await pageTab(page, 'Home').boundingBox();
+        expect(first!.x - edge!.x).toBeLessThan(24);
+        expect(
+            await page.locator('main').evaluate((main) => [getComputedStyle(main).borderTopWidth, getComputedStyle(main).cursor])
+        ).toEqual(['0px', 'auto']);
 
         // With a pointer.
         await pageTab(page, 'Book').click();

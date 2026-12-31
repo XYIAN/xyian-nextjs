@@ -121,7 +121,8 @@ already shows what this page does (brainstorm).
   keys move through the answers of a question, so choosing one must not also change the question.
 - After question 4 the visitor chooses **"See it now"** or **"Go a little deeper"**. Deeper adds two
   optional questions: "What else should it do?", which is the prototype's eight pieces, and "How many
-  pages?", which draws tabs in the frame. Either can be passed by.
+  pages?", which adds tabs to the frame. With more than one page, the tabs switch pages. Either can be
+  passed by.
 - **"See it now"** ends the questions. On a phone the mockup stops being small and pinned and is shown
   whole. A link that holds all four answers opens this way.
 - A changed answer keeps the others. Changing "buy something" to "pick a time" turns the same products
@@ -212,22 +213,39 @@ takes focus. That is a phone or a narrow window while a question is open, when t
 The words and the task are there once the mockup is shown whole, after "See it now". Slice 8 adds the
 full-size view on a phone.
 
-| Part | Used by | When touched | In slice 3 |
+| Part | Used by | When touched | State |
 |---|---|---|---|
-| Frame and tabs | All | Pages switch and keep what was picked | The tabs are drawn. Pages do not switch yet |
+| Frame and tabs | All | Pages switch and keep what was picked | Built, with more than one page chosen |
 | First screen | All | The main button opens the kind's task | Built |
-| Service or product cards | Website, booking, shop | A card opens | Shown. A card does not open yet. In the shop each card adds to the basket |
+| Service or product cards | Website, booking, shop | A card opens | Built. A card opens to a few sample lines, one card at a time. In the shop each card also adds to the basket |
 | Enquiry | Website | A topic is picked and a sample message appears. Nothing is sent | Built |
 | Time picker | Booking | A slot is picked and a sample ticket appears | Built |
 | Basket | Shop | The count and a sample total change | Built |
 | Work queue | Dashboard | A task is ticked and the count changes | Built |
-| Reviews or examples | All, from question 3 | Moves to the next one | Three examples and one sample review are shown. Nothing moves yet |
+| Reviews or examples | All, from question 3 | Moves to the next one | Built. Three examples, and three sample reviews shown one at a time |
 | Map | All, from question 3 | Shows sample hours | Built |
 | Detail strip | All, from question 3 | Prices, a timeline or what is included | Prices and the timeline are built |
 
-Three things in the "When touched" column are not built: pages that switch, a card that opens, and
-moving to the next review. Slice 3's issue asks for the four tasks only, so they have an issue of
-their own, [#150](https://github.com/XYIAN/xyian-nextjs/issues/150), which comes right after slice 5.
+Pages that switch, a card that opens and a review that moves on came after slice 5, in
+[#150](https://github.com/XYIAN/xyian-nextjs/issues/150). Each says what changed in the page's status
+line, works by pointer, keyboard and touch, and sends nothing anywhere.
+
+**Pages.** With one page, or before pages are chosen, the frame shows everything at once.
+
+| Pages chosen | Tabs | What each shows |
+|---|---|---|
+| A few | Home, the kind's own page, More | The first screen and the cards; the kind's main part; the detail and the extras |
+| Many | Home, Services, the kind's own page, Details, Extras | One place each. A kind with no card row has no Services tab, and a page past the last place is called "Page 5" and says it is empty |
+
+The kind's own page is called Contact, Book, Shop or Work.
+
+- **A place on another page is hidden, not taken away.** A pick in the task, an open card and the review
+  are as they were left on the way back.
+- **What was just added is shown.** The first screen's button opens the task's page. A part or an extra
+  that is newly inked opens its page.
+- **Which page is open is in no link.** A link opens on the first page.
+- **Small and pinned, the mockup stays a drawing of the whole site:** every part, a drawn tab for each
+  page with the open one inked, and nothing to press.
 
 Four extras, off until switched on: a sample **account**, a **chart**, a **payment** receipt and
 **AI help**. AI help is three prepared questions with written answers, marked as a scripted demo.
@@ -327,13 +345,15 @@ address or an event.
 | After slice 4 | 248.4 kB | 89.8 kB |
 | After slice 5 | 250.6 kB | 90.1 kB |
 | Slice 5 with the client portal's first slice merged in | 251.6 kB | 90.5 kB |
-| Added so far, by the showcase | 9.9 kB | 2.7 kB |
+| After #150: pages, cards and reviews | 252.9 kB | 90.7 kB |
+| Added so far, by the showcase | 11.2 kB | 2.9 kB |
 
 Measured as every script and stylesheet the page's HTML names, each compressed with gzip: the first two
 rows on 2026-12-29, slices 2 to 5 on 2026-12-30. Nearly all of it is the site's shared code: the privacy
-page loads 236.8 kB of script. Five slices have used a third of the limit for script and a third of
-the limit for styles, with four questions, the flow, ten parts in two stages, four tasks, the name,
-four colour moods, the section switches and four extras in place. The portal's first slice shares the
+page loads 237.1 kB of script. Five slices and #150 have used under two fifths of the limit for script
+and under two fifths of the limit for styles, with four questions, the flow, ten parts in two stages,
+four tasks, the name, four colour moods, the section switches, four extras, pages, opening cards and
+moving reviews in place. The portal's first slice shares the
 question step with this page and adds its styles to the site's one stylesheet: 1.0 kB of script and
 0.4 kB of styles here, which are the portal's and not counted against this page's limit. The next
 slice is measured against that row.

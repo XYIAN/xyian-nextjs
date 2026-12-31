@@ -821,14 +821,14 @@
 }
 
 // The tabs to press: one for each page, the open one filled.
-.idea-pages {
+.idea-tabs {
     display: flex;
     flex-wrap: wrap;
     gap: 0.3rem;
     padding: 0.5rem 0.75rem 0;
 }
 
-.idea-page {
+.idea-tab {
     @include press.press;
 
     min-height: 2rem;
@@ -1241,7 +1241,7 @@
         }
 
         .idea-live,
-        .idea-pages,
+        .idea-tabs,
         .idea-sketch__brand,
         .idea-frame__label {
             display: none;
