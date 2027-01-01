@@ -398,7 +398,7 @@ In this order, and the same for all of them. Nothing before the last step opens 
 |---|---|
 | `GET session` | 200 with who is signed in: a person's name, their company's name and whether they are its admin, or nobody. No ids. A cookie that no longer counts is taken away |
 | `POST session` with `{ "code": … }` | 200 and the cookie, or 401 "refused". The reply is the same whatever was wrong with the code |
-| `DELETE session` | 200. The session's row is removed and the cookie taken away |
+| `DELETE session` | 200, and `ended`: whether the cookie named a session. Its row is then removed. The cookie is taken away |
 | `GET mine` | 200 with the company's projects, forms and newest answers. 401 for nobody, 403 for the owner |
 | `POST answers` with `{ "form", "question", "seen", "value" }` | 200 with the new version. 401 for nobody. 404: no such form for this person. 409: somebody changed the answer since `seen`. 422 with the reason in words: the answer does not fit the question. 429: the company's day is full |
 
@@ -430,8 +430,8 @@ One small module sends the requests and one signs in with them. No page shows it
 | 200 and `ok` | `in` |
 | 401, and every earlier try of this code had a reply | `refused` |
 | 401, after a try of the same code that got no reply, a 500 or a 503 | `new-code`: it may be spent, so ask for another |
-| No reply, a 500, a 503, or anything not understood, and asking who is signed in then names somebody: the cookie had arrived | `in` |
-| The same, and asking names nobody or gets no answer | `unavailable` |
+| No reply, a 500, a 503, or anything not understood, where the browser had nobody just before and now names somebody: the cookie had arrived | `in` |
+| The same in any other case: somebody was already signed in, or it could not be asked | `unavailable` |
 | The browser says it is offline | `offline` |
 
 A code typed with other spaces, dashes or capitals is the same code: the browser and the server tidy it
@@ -440,12 +440,12 @@ with one function.
 | Asking or ending | Resolves | Rejects |
 |---|---|---|
 | Who is signed in | A person's name, company and whether they are its admin; or nobody | Anything else, no reply included: `null` is only ever an answer |
-| Sign out | 200 and `ok` | Anything else. The server may have dropped the cookie and still not ended the session |
+| Sign out | 200, `ok` and `ended` | Anything else. The server may have dropped the cookie and still not ended the session |
 
-**A second try after a sign-out that was not confirmed** first asks who is signed in. Nobody: the cookie
-is gone, so nothing can end the session from here, and the try rejects with `SessionMayRemain`. It never
-reports success. The page with codes (slice 3) then says that this device is signed out and that the
-server could not confirm the end of the session.
+**A sign-out that ended nothing rejects with `SessionMayRemain`**: a second try after a failed one, from
+this tab or any other, finds the cookie gone and cannot end the session. It never reports success. Two
+presses at once are one sign-out. The page with codes (slice 3) then says that this device is signed out
+and that the server could not confirm the end of the session.
 
 The owner's session reads as nobody here. His pages come with their own slice.
 

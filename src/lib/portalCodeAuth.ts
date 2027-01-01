@@ -6,8 +6,8 @@ import type { PortalRequests } from './portalRequests';
 export type CodeSignIn = 'in' | 'refused' | 'new-code' | 'unavailable' | 'offline';
 
 /**
- * Signing out, when this browser is no longer signed in and the server never confirmed that it ended the
- * session. Its row may stay until it runs out, and no further try from here can end it.
+ * Signing out, when this browser is no longer signed in and the server ended nothing: an earlier try may
+ * have taken the cookie and failed, and its session's row then stays until it runs out.
  */
 export class SessionMayRemain extends Error {
     name = 'SessionMayRemain';
@@ -24,24 +24,35 @@ const record = (value: unknown): Record<string, unknown> | undefined =>
 export const createCodeAuth = (requests: PortalRequests, online: () => boolean = () => navigator.onLine): CodeAuth => {
     /** Codes whose try got no clear answer. The server may have spent any of them. */
     const unsure = new Set<string>();
-    /** A sign-out was sent and not confirmed. */
-    let unended = false;
+    /** The sign-out under way, which a second press joins. */
+    let leaving: Promise<void> | undefined;
+
+    const end = async (): Promise<void> => {
+        const reply = await requests.sendAlone('session', { method: 'DELETE' });
+        const body = record(reply.body);
+        if (reply.status !== 200 || body?.ok !== true) throw new Error('signing out could not be confirmed');
+        if (body.ended !== true) throw new SessionMayRemain();
+    };
 
     const auth: CodeAuth = {
         async signInWithCode(code) {
             // Nothing leaves the browser, so the code is certainly still good.
             if (!online()) return 'offline';
+            // Asked first: a lost reply may count as "in" only in a browser that had nobody.
+            const nobody = await auth.client().then(
+                (who) => who === null,
+                () => false
+            );
             const tidy = tidyCode(code);
             const reply = await requests.sendAlone('session', { method: 'POST', body: { code } }).catch(() => undefined);
             const traded = reply?.status === 200 && record(reply.body)?.ok === true;
             if (reply?.status === 401) return unsure.has(tidy) ? 'new-code' : 'refused';
             // With no clear reply the cookie may have arrived all the same, so ask before saying it failed.
-            if (!traded && !(await auth.client().catch(() => null))) {
+            if (!traded && !(nobody && (await auth.client().catch(() => null)))) {
                 unsure.add(tidy);
                 return 'unavailable';
             }
             unsure.delete(tidy);
-            unended = false;
             return 'in';
         },
 
@@ -59,13 +70,8 @@ export const createCodeAuth = (requests: PortalRequests, online: () => boolean =
             return { name, company, admin };
         },
 
-        async signOut() {
-            // After an unconfirmed try, a second one ends something only if the browser still holds the cookie.
-            if (unended && !(await auth.client())) throw new SessionMayRemain();
-            unended = true;
-            const reply = await requests.sendAlone('session', { method: 'DELETE' });
-            if (reply.status !== 200 || record(reply.body)?.ok !== true) throw new Error('signing out could not be confirmed');
-            unended = false;
+        signOut() {
+            return (leaving ??= end().finally(() => (leaving = undefined)));
         },
     };
     return auth;
