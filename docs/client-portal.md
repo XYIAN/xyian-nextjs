@@ -91,6 +91,65 @@ chosen it:
 From slice 3 on, a client's own set of questions lives in storage, not in this repo, because the
 questions we ask one client can say something about them.
 
+### Question sets, and the vision interview
+
+The owner, 2026-12-31, asked for "a 10 to 15 question interview" of what a client wants the site to be,
+how it should look and feel, and how customers should use it: "that could give us a baseline to go from.
+And we won't show ... any of the existing stuff, so that way it has a unbiased and uncluttered answer,
+and it's pure."
+
+- **A question set is general or it is not in this repo.** A set that fits any client, with nothing about
+  one of them in a prompt, a hint or a choice, may live here. The generic five and the vision interview
+  are such sets. A set written for one client lives in storage.
+- **A build asks one set.** `NEXT_PUBLIC_PORTAL_INTAKE` names it when the site is built: not set, the
+  generic five (`website`); `vision`, the interview. A name that is no set fails the build, so that a
+  typing mistake never puts the wrong questions in front of somebody. Once answers are kept on the
+  server, a company's questions come from its form there, and this setting only matters without one.
+- **Each set keeps its own answers** in the browser, under the set's name. Changing the set of a build
+  neither shows nor removes what was answered under another.
+- **Nothing is shown first.** While a client answers the interview, the portal shows the questions and
+  nothing else of theirs: no picture of a site, no link to one, no draft, and none of our plan's words.
+  The [look at a company's site](client-portal-server.md#a-look-at-the-companys-site) stays off until
+  the interview is answered.
+
+The vision interview has 15 questions, 12 typed and 3 with choices. The owner read them on 2026-12-31
+and chose them as they are: "Use these 15".
+
+| # | Question | Kind |
+|---|---|---|
+| 1 | Picture your business three years from now. What does a really good day look like? | Typed |
+| 2 | What do you want people to know you for? | Typed |
+| 3 | Who do you most want to reach? | Typed |
+| 4 | If your website could do only one job for you, what would it be? | Typed |
+| 5 | How should somebody feel in the first few seconds on your site? | Typed |
+| 6 | How do you picture it? Describe the look in your own words. | Typed |
+| 7 | What do you love the look of, and why? | Typed |
+| 8 | What should your site never look or feel like? | Typed |
+| 9 | How much should be happening on the page? | Choice: very little, a little, a lot, not sure yet, something else |
+| 10 | What do you most want a visitor to do? | Choice: book a time, call or text, send a request, look at your work, find you, buy something, something else |
+| 11 | A new customer has just found your site. What should happen next, step by step? | Typed |
+| 12 | What do people ask or worry about before their first visit? | Typed |
+| 13 | How would you like changes to your site to happen? | Choice: I change it myself, I ask an AI assistant, I send someone a message, it hardly ever changes, something else |
+| 14 | What would you want to change or add most often, once it is there? | Typed |
+| 15 | What have we not asked that we should know? | Typed |
+
+What the questions cannot do yet, and how the interview is written around it:
+
+- **"Something else" has no room to type.** The choice says to put it into the last question, and the
+  last question asks for it.
+- **A choice takes one answer.** Question 10 asks for the one thing wanted most.
+- **There are no headings between groups of questions.** The order carries the groups: the business, the
+  site, the customers, looking after it.
+- **The interview's answers never depend on the mail link.** A mail link holds about 1,900 characters,
+  prompts included, and an interview's answers are longer. With sign-in by code, each answer is kept on
+  the server when the person saves it, and nothing has to be sent: that is how a client answers the
+  interview from their own phone. "Send by email" stays on the page as an extra, and where the answers
+  do not fit it, it says so. In a build without sign-in, the download holds everything and the page asks
+  for it to be attached.
+- **Test that fails first, with the pages that sign in by code:** a person whose saved answers are longer
+  than a mail link holds sees every one of them as kept on "Your decisions", after a reload and on
+  another device, without having pressed "Send by email" or the download.
+
 ## Data model
 
 | Thing | Holds | From slice |
@@ -229,17 +288,23 @@ be undone.", with "Yes, remove them" and "Keep them". No dialog opens over the p
   does not remove them either.
 - Answers typed before this slice lived in the tab and are not carried over. Nobody has been let in yet.
 
-### Book a call (proposed, not built)
+### Book a call (decided, not built)
 
-The owner's answer was "A + calendly maybe?". "Maybe" is not a decision, so this is a proposal and a
-question for him.
+The owner's first answer was "A + calendly maybe?". On 2026-12-31 he took the recommended way: a plain
+"Book a call" link.
 
-- **What it would be:** a "Book a call" link beside "Send by email" that opens the owner's Calendly page
-  in a new tab. Nothing is embedded, so no script from another company loads on a portal page.
-- **What is there today:** nothing to reuse. The site has no booking link in its code. "Build your idea"
-  plans the same button for its last slice ([project-generator.md](project-generator.md)), and both
-  would read one address from one place.
-- **What it needs:** the address of the Calendly page, from the owner, and his yes.
+- **What it is:** a "Book a call" link beside "Send by email" that opens the owner's Calendly page in a
+  new tab. Nothing is embedded, so no script from another company loads on a portal page, and the page
+  asks Calendly for nothing before the tap.
+- **The address:** `https://calendly.com/xyian`. He did not type one. It is the address his own public
+  site, kyledilbeck.com, gives its "Book a call" button, read from that site's home page on 2026-12-31.
+  It is confirmed with him before a release.
+- **One address in one place.** The site has no booking link in its code today. "Build your idea" plans
+  the same button for its last slice ([project-generator.md](project-generator.md)); both read the one
+  address from the site's constants.
+- **A small pull request of its own, tests first:** the link opens that address in a new tab and cannot
+  reach back into the portal's page; it is at least 44px in both directions; no request goes to another
+  host while the page is open; and it is there in every way of running the portal.
 
 ## Possible future additions
 
@@ -278,8 +343,8 @@ and how to have it deleted.
 
 ## Phone, keyboard, screen reader, motion off
 
-- **Phone:** one question fills the screen. Controls are at least 24px in both directions. Nothing needs
-  a hover.
+- **Phone:** one question fills the screen. Everything a finger presses is at least 44px in both
+  directions: buttons, links, choices, fields. Nothing needs a hover.
 - **Keyboard:** a choice is a group of radio buttons, a typed answer a labeled field. "Save and
   continue" is a button; an answer does not move on by itself. "Enter" in a one-line answer or on a
   choice saves it. After a move, the new question has the keyboard; after "Save" or "Cancel" on "Your
@@ -363,6 +428,9 @@ off, as in production today, nothing changes: `/login` is the page it was, scrip
 
 To see it: `NEXT_PUBLIC_PORTAL=on NEXT_PUBLIC_PORTAL_SIGN_IN=standin npm run dev`, then open `/portal/sign-in`.
 
+To see the vision interview with no sign-in: `NEXT_PUBLIC_PORTAL=on NEXT_PUBLIC_PORTAL_INTAKE=vision npm run dev`,
+then open `/portal`. The answers stay in that browser.
+
 | File | Holds |
 |---|---|
 | `src/lib/portalAuth.ts` | The sign-in interface, the setting and the stand-in |
@@ -390,9 +458,10 @@ portal test through sign-in, and `npm run test:e2e:portal-open` builds with sign
 - The wording of the five questions, and whether five is the right number to start with.
 - Whether the browser-only portal ships at all before the server, and then with sign-in off or on. It is
   built both ways: off, or an invitation and a password on a stand-in.
-- Whether a "Book a call" link joins "Send by email", and the address it opens. Asked of the owner.
 - How long answers and pictures are kept after a project ends.
 - Whether a client should see when we have read their answers.
-- Whether the portal pages should load the site's analytics at all once clients sign in. Today every
-  page of the site does. The portal's addresses and titles hold no answer, so analytics learns that a
-  portal page was opened and nothing more; leaving it out would take the portal out of the root layout.
+
+Decided on 2026-12-31, and no longer open: the portal's pages load no analytics and no outside script.
+They get a layout of their own with the pages that sign in
+([client-portal-server.md](client-portal-server.md#who-may-see-and-change-what)). Until that layout is
+merged, a portal page still loads what every page of the site loads.

@@ -1,3 +1,4 @@
+import 'server-only';
 import { answerProblem, cleanAnswer } from '@/lib/portal';
 import type { Question } from '@/types';
 import { ask, errorCode, fromJson, isId, iso, NO_TABLE, type Run } from './db';
@@ -51,9 +52,13 @@ function mustBe(who: Who, role?: Role): void {
 }
 
 const when = (moment: Date): string => moment.toISOString();
+/**
+ * Text Postgres can store. It cannot store a zero character or half of a pair of characters, and would
+ * say so in an error that quotes the rest.
+ */
+const storable = (text: string): boolean => !text.includes('\u0000') && text.isWellFormed();
 const named = (text: unknown, most: number): string | undefined => {
-    // Postgres cannot store a zero character, and would say so in an error that quotes the rest.
-    if (typeof text !== 'string' || text.length > 10 * most || text.includes('\u0000')) return undefined;
+    if (typeof text !== 'string' || text.length > 10 * most || !storable(text)) return undefined;
     const name = text.replace(/\s+/g, ' ').trim();
     return name.length >= 1 && name.length <= most ? name : undefined;
 };
@@ -148,7 +153,7 @@ export const tradeCode = async (run: Run, code: string, session: { hash: string;
  * person, a company switched off, a session that is over or was never kept: nobody. The role in the
  * cookie has to be the role in the row.
  */
-export const whoIs = async (run: Run, read: { role: Role; hash: string }, now: Date): Promise<{ who: Who; ends: Date } | undefined> => {
+export const whoIs = async (run: Run, read: { role: Role; hash: string }, now: Date): Promise<{ who: Who; ends: Date } | 'no tables' | undefined> => {
     let rows;
     try {
         rows = await ask(run, 
@@ -169,7 +174,8 @@ export const whoIs = async (run: Run, read: { role: Role; hash: string }, now: D
             [read.hash, read.role, when(now)]
         );
     } catch (problem) {
-        if (errorCode(problem) === NO_TABLE) return undefined;
+        // Not the same as a session that is gone: the owner's first cookie is from before the tables.
+        if (errorCode(problem) === NO_TABLE) return 'no tables';
         throw problem;
     }
     if (rows.length !== 1) return undefined;
@@ -242,7 +248,7 @@ export const formQuestions = (given: unknown): Question[] | undefined => {
     const questions: Question[] = [];
     for (const asked of given) {
         const text = (value: unknown, most: number): value is string =>
-            typeof value === 'string' && value.length >= 1 && value.length <= most && !value.includes('\u0000');
+            typeof value === 'string' && value.length >= 1 && value.length <= most && storable(value);
         if (typeof asked !== 'object' || asked === null) return undefined;
         const { id, prompt } = asked as Record<string, unknown>;
         if (!id_(id) || !text(prompt, 300)) return undefined;
@@ -409,7 +415,7 @@ export const addAnswer = async (
     const invalid = (problem: string): Added => ({ ok: false, why: 'invalid', problem });
     const asked = fromJson<Question[]>(found.questions).find(({ id }) => id === given.question);
     if (!asked) return invalid('That is not one of the questions.');
-    if (typeof given.value !== 'string' || given.value.includes('\u0000')) return invalid('That is not an answer.');
+    if (typeof given.value !== 'string' || !storable(given.value)) return invalid('That is not an answer.');
     // Before any work is done on it: nothing that could be kept is this long.
     if (given.value.length > 2 * LIMITS.answer) return invalid('That is too long.');
     const value = cleanAnswer(asked, given.value);

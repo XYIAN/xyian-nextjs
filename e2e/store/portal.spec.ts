@@ -501,10 +501,11 @@ test('the portal works by touch, on controls big enough to hit', async ({ browse
     await button(page, 'Save').tap();
     await expect(decision(page, ASKED.purpose)).toContainText('Sell online');
 
-    const controls = page.locator('.portal a, .portal button, .portal label.idea-choice');
+    const controls = page.locator('.portal a, .portal button, .portal label.idea-choice, .portal textarea, .portal input:not([type="radio"])');
     const bigEnough = async () => {
         for (const box of await controls.evaluateAll((all) => all.map((el) => el.getBoundingClientRect().toJSON()))) {
-            expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(24);
+            // A finger, not a pointer: 44px, the size the portal's document names.
+            expect(Math.min(box.width, box.height), JSON.stringify(box)).toBeGreaterThanOrEqual(44);
         }
     };
     await expect(page.getByRole('link', { name: 'Send by email', exact: true })).toBeVisible();

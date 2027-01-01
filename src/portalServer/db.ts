@@ -1,3 +1,4 @@
+import 'server-only';
 /**
  * The one shape every database engine is given to the portal in: a statement and its values in, rows
  * out. One call is one statement, and so one transaction. Neon's driver, the test database inside the

@@ -12,6 +12,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 -   Client portal, first slice (off in production; only in builds with `NEXT_PUBLIC_PORTAL=on`): `/portal` asks five generic intake questions one at a time, a choice or a typed answer, and `/portal/decisions` lists every answer, lets each be changed and downloads them as Markdown and JSON. Answers go through a small store interface; the stand-in keeps them in the browser tab and sends nothing anywhere. See `docs/client-portal.md`.
 -   Client portal (still off in production): sign-in is built both ways and chosen by one build setting, `NEXT_PUBLIC_PORTAL_SIGN_IN`. Not set, the portal opens without sign-in, as before. With `standin`, a client follows an invitation, chooses a password and signs in at `/portal/sign-in`, where `/login` then leads, on a stand-in that runs in the browser, sends no mail and keeps nobody out. Any other value closes the portal. With the portal off, `/login` is unchanged.
 -   Client portal (still off in production): a client's answers stay in the browser on their device until they remove them, so they can come back another day. "Your decisions" gains "Send by email", which opens the client's own mail app with the answers (the site sends nothing), and "Forget my answers", which asks once and removes them from the device. The parts that need a server are written down as possible future additions. See `docs/client-portal.md`.
+-   Client portal (still off in production): three addresses under `/api/portal/`, for the sign-in by code that comes next. `session` trades a one-time code for a session, says who is signed in, and signs out; `mine` gives a person their company's projects, forms and answers; `answers` adds one answer. They exist only in a build with `NEXT_PUBLIC_PORTAL=on` and `NEXT_PUBLIC_PORTAL_SIGN_IN=codes`, answer only on the site's own address, and need the server's two settings. In every other build they answer 404, and the portal's pages are unchanged.
+-   Client portal (still off in production): a build can ask another set of questions. `NEXT_PUBLIC_PORTAL_INTAKE=vision` asks the vision interview: 15 general questions about what a client wants a site to be, how it should look and feel, and how customers should use it, asked before anything is shown. Not set, a build asks the five generic questions as before. Each set keeps its own answers in the browser.
 
 ### Changed
 
@@ -22,11 +24,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 -   Showcase prototype: once the questions are done, a visitor can type a business name, which shows in the mockup and is kept nowhere, and choose one of four color moods. A mood is now two colors, an ink and a window color, and changes nothing else.
 -   Showcase prototype: once the questions are done, a visitor can switch sections of the mockup off and on, and add four extras: a sample account, a sample chart, a sample receipt and AI help as a scripted demo with three prepared questions. A kind's main part cannot be switched off, every extra is marked as a sample, and none has anything to type into. Sections that are off travel in the link as `without=`.
 -   Showcase prototype: three more parts of the mockup answer a touch. With more than one page chosen, the tabs switch pages and keep what was picked on the way back; a service or product card opens to a few sample lines; and the review moves to the next sample review. Each is said in the page's status line, and nothing leaves the page.
+-   Showcase prototype (still off in production): the label over the four moods reads "Color mood", in American spelling like the rest of the site. It read "Colour mood".
 
 ### Fixed
 
 -   Client portal: the Markdown file a client downloads names the day where the client is. It named the day in UTC, so a file made in the evening said tomorrow's date. The JSON file keeps the exact time in UTC.
 -   Client portal (still off in production): on "Your decisions", the dividing line above "Keep a copy" and "On this device" no longer sits against the button or the line of text above it. Each part now keeps the same space above its line as under it, on a phone, a tablet, a desktop and an ultrawide screen.
+-   Client portal (still off in production): every button is now at least 44px tall, so it is easier to hit with a finger. The buttons were 41px. The browser tests for touch now ask for 44px where they asked for 24px.
 
 ## [6.7.0] - 2026-12-23
 

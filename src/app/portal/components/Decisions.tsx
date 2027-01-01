@@ -31,6 +31,8 @@ interface DecisionsProps {
  * mail, downloaded, or removed from the device. All of it is made in the page.
  */
 const Decisions = ({ intake, open = openBrowserStore }: DecisionsProps) => {
+    // The generic five keep the name their files always had; another set says which it is.
+    const fileName = intake.id === 'website' ? 'intake' : `intake-${intake.id}`;
     const { questions } = intake;
     const { record, said, save, clear } = usePortal(open);
     // The question being changed, and its answer so far.
@@ -168,14 +170,14 @@ const Decisions = ({ intake, open = openBrowserStore }: DecisionsProps) => {
                         label='Download as Markdown'
                         icon='pi pi-download'
                         outlined
-                        onClick={() => download('intake.md', 'text/markdown', intakeMarkdown(exported()))}
+                        onClick={() => download(`${fileName}.md`, 'text/markdown', intakeMarkdown(exported()))}
                     />
                     <Button
                         type='button'
                         label='Download as JSON'
                         icon='pi pi-download'
                         outlined
-                        onClick={() => download('intake.json', 'application/json', intakeJson(exported()))}
+                        onClick={() => download(`${fileName}.json`, 'application/json', intakeJson(exported()))}
                     />
                 </div>
             </div>

@@ -280,7 +280,7 @@ describe('mockupStatus', () => {
             `${label('subject', 'food')}. The first screen is inked in. The card row is inked in.`
         );
         expect(said('ask', 'where')).toBe('The map is inked in.');
-        expect(said('mood', 'warm')).toBe(`Colour mood: ${label('mood', 'warm')}.`);
+        expect(said('mood', 'warm')).toBe(`Color mood: ${label('mood', 'warm')}.`);
         expect(said('pages', 'many')).toBe(`${label('pages', 'many')}.`);
         expect(mockupStatus(FOUR, FOUR)).toBe('');
     });
@@ -303,7 +303,7 @@ describe('mockupStatus', () => {
 
     it('says all of it for an idea that arrives whole, in the questions\' order', () => {
         expect(mockupStatus({ mood: 'calm', ask: 'cost', kind: 'booking' })).toBe(
-            `A booking site. The time picker is inked in. The price list is inked in. Colour mood: ${label('mood', 'calm')}.`
+            `A booking site. The time picker is inked in. The price list is inked in. Color mood: ${label('mood', 'calm')}.`
         );
     });
 });

@@ -26,6 +26,18 @@ way possible", for two testers to start.
 | How a teammate gets access. A: the owner issues each person's code | "Option A but i dont want to be the only one that manages company the main person that joins or makes it will be the admin and they can invite or remove people and i can oversee it like give them a max seat count and so on and then the admin can have edit buttons for their team while others jsut see the normal team list when toggled in menu" | Each person has a code of their own. A company's first person is its admin, who invites and removes teammates. The owner oversees every company and sets its seats. The portal's menu opens a team list: the admin sees edit buttons there, the others the plain list |
 | Everything on xyian.com | "make sure its mobile first designed as most will likely be using mobile" | [Phone first](#phone-first), for every page here, the owner's included |
 
+Six more choices were put to him later that day as one question that named the recommended way of each.
+His answer: "All six as recommended".
+
+| Asked | The recommended way, which he took | Where it is in this plan |
+|---|---|---|
+| What the owner sets at the host: one value or two | Two: the database's address, and a key of his own | [Sign-in](#sign-in), and the [setup steps](client-portal-setup.md) |
+| What an AI connector that is signed in to the database account may reach | Nothing of the portal's: it is signed in again for one named project that is not the portal's. The owner does that himself; no agent changes a connector's sign-in | [Before a real person is let in](#before-a-real-person-is-let-in), and step 2 of the setup |
+| Whether a portal page loads the site's analytics | No. No analytics and no outside script on a portal page | [Who may see and change what](#who-may-see-and-change-what) |
+| "Book a call" | A plain link to his booking page, beside "Send by email". Nothing is embedded | [client-portal.md](client-portal.md#book-a-call-decided-not-built) |
+| How the dashboard shows a company's site | A picture first, the live site on a tap | [A look at the company's site](#a-look-at-the-companys-site) |
+| When pictures come | Right after forms, before messages | [Slices](#slices) |
+
 His answers of 2026-12-30 ("no backend for now") are replaced by these for the portal. What they built
 stays: the pages, the two seams, and the browser-only way of running the portal.
 
@@ -265,7 +277,7 @@ code, so the server keeps no client's password and has none to lose.
 - **No analytics and no outside script on a portal page** in this way of running. Today the site's layout
   loads Google's tag on every page; a script from elsewhere on the owner's dashboard could do whatever he
   can. The portal's pages get a layout of their own, and a content policy that names no outside host.
-  *This answers a question that was open; the owner can still say otherwise.*
+  The owner's answer of 2026-12-31.
 - **The export is a download,** sent as an attachment and as plain text, never shown as a page.
 - **Logs hold no name, answer, code or session:** an event's word and its outcome. Of a database error,
   only its code, because its text can quote what was typed.
@@ -286,7 +298,7 @@ One Postgres database. Every table's name starts with `portal_`.
 | Table | Holds | Notes |
 |---|---|---|
 | `portal_meta` | The version of this layout | The dashboard says so when the database is a step behind the code, and the owner updates it there |
-| `portal_company` | An id, a name, the seats, when made, when switched off | |
+| `portal_company` | An id, a name, the seats, when made, when switched off | From slice 3 also its profile: [main info and links](#a-companys-main-info-and-links), one value |
 | `portal_person` | An id, their company, the name shown, whether an admin, when invited, when joined, when last there, when removed | No address and no phone number. The portal mails nobody, so it keeps none |
 | `portal_code` | The hash of a code, whose it is, when made, by whom, when it runs out, when used | Never the code. Always a person's: the owner has none |
 | `portal_session` | The hash of a session, a role (`owner` or `person`), whose it is, the code it came from, when made, when it runs out | Signing out deletes the row |
@@ -339,6 +351,79 @@ All under `/api/portal/`.
 
 The pages keep talking to `PortalStore` and `PortalAuth`. A third store and a third sign-in call these
 addresses and pass the tests that the stand-ins pass. `PortalAuth` gains a way to sign in with a code.
+
+### What every address checks first
+
+In this order, and the same for all of them. Nothing before the last step opens a connection.
+
+1. **Is the portal built in?** Without both switches in the build the address answers 404, as if it were
+   not there. The switches are read when the site is built; a setting at run time cannot turn them on.
+2. **Is this the live address?** The request's host must be the site's own, `xyian.com`. Any other
+   host, an older deploy's own address among them, gets the same 404.
+3. **Are both server settings there?** If not: 503, "unavailable".
+4. **For anything that changes something** (`POST`, `DELETE`): the request must come from the site's own
+   pages (its `Origin` is the site's, and a browser that says where a request came from says "same
+   origin"), or it gets 403. A body must be JSON, no longer than 40,000 bytes, and an object.
+5. **Who is asking?** By the cookie and nothing else. Its tag and its day are checked before the
+   database is asked anything. Two cookies of the portal's name are no cookie, and a name padded with
+   anything but a plain space or tab is another name: a browser holds such a name to none of the rules
+   that keep a subdomain from setting the portal's cookie.
+
+- **Every reply says `Cache-Control: no-store`** and is JSON.
+- **A reply never says why something failed inside.** A statement the database refused is logged by its
+  five-character code and answered with 503; anything else unexpected is logged by its kind and answered
+  with 500.
+- **One time for a whole request.** All the statements of one request share 8 seconds, so that the
+  function can still answer. See "A reply that never came" below.
+- **A cookie that no longer counts is taken away,** by whichever address finds it so. Two exceptions.
+  While the database has no tables, no cookie is taken away: the owner's first cookie is from before
+  them, and it is what opens their setup. And signing out takes the cookie away even when the database
+  cannot be reached; the reply is still 503, because the session's row is then still there until it
+  runs out.
+- **Next answers two things itself, before any of this:** `OPTIONS` (204 and the list of methods) and a
+  method an address does not have (405). None of the portal's code runs for them, on any host and in any
+  build.
+- **In a build, no browser script can reach this code.** Every file of it begins with `server-only`,
+  which makes Next refuse the build. The lint rule says the same earlier and in plainer words, and the
+  real-build check looks through the browser's scripts for the server's words.
+- **For runs on the developer's own machine and in the tests,** one more setting, `PORTAL_HOST`, names the
+  host to serve in place of `xyian.com`. It is accepted only when it names this machine (`localhost` or
+  `127.0.0.1`, with a port), so it can never open an older deploy's address. On such a host the cookie
+  has a plain name and no `Secure`, because not every browser keeps a `Secure` cookie on `http://localhost`.
+
+### What the first three addresses answer
+
+| Request | Answers |
+|---|---|
+| `GET session` | 200 with who is signed in: a person's name, their company's name and whether they are its admin, or nobody. No ids. A cookie that no longer counts is taken away |
+| `POST session` with `{ "code": … }` | 200 and the cookie, or 401 "refused". The reply is the same whatever was wrong with the code |
+| `DELETE session` | 200. The session's row is removed and the cookie taken away |
+| `GET mine` | 200 with the company's projects, forms and newest answers. 401 for nobody, 403 for the owner |
+| `POST answers` with `{ "form", "question", "seen", "value" }` | 200 with the new version. 401 for nobody. 404: no such form for this person. 409: somebody changed the answer since `seen`. 422 with the reason in words: the answer does not fit the question. 429: the company's day is full |
+
+#### A reply that never came
+
+Stopping a statement at the request's time ends the wait, not always the statement. Two things follow,
+and the pages in the next pull request are written for both:
+
+- **A code can be spent without its session arriving.** The first try answers 503 and the second 401.
+  The sign-in page then says to ask for a new code, not only that this one failed.
+- **An answer can be kept without its reply arriving.** The next try answers 409, "somebody changed
+  it", and the page shows what is kept.
+
+A page also waits for its own earlier requests to end before it signs somebody in: a late reply that
+takes a dead cookie away would otherwise take the new one.
+
+#### Accepted, and why
+
+- **A used code and a made-up one can be told apart by time,** and with the database down by 503 against
+  401. Both tell something only to somebody who already holds a real code.
+- **A link on another site that opens `session` in a tab** carries the cookie, as any link to this site
+  does. It can renew the cookie and note that the person was seen. It cannot go past the session's
+  end, sign anybody in or out, or read the reply.
+
+The owner's key is not taken at `session` yet. It comes with the owner's pages in slice 3, so that no
+address accepts it before there is a page that needs it.
 
 ## Limits, and what they protect
 
@@ -430,7 +515,7 @@ messages last.
 | Yes or no | Two radio buttons | `yes` or `no` | One of the two | Planned |
 | Link | One line, with the phone's keyboard for addresses | The address | Starts with `https://` or `http://`, has a host, within the length. Nothing else is taken, so no address can run a script | Planned |
 | Date | The browser's own date field | `2027-01-31` | A real day, within the earliest and latest the question gives | Planned |
-| Picture | Add, replace, remove | | | Parked: [#146](https://github.com/XYIAN/xyian-nextjs/issues/146) |
+| Picture | Add, replace, remove | | | After forms, before messages: [#146](https://github.com/XYIAN/xyian-nextjs/issues/146) |
 
 - **A kind is one small set of things, and adding one touches no page:** what a question of that kind
   holds, its field, its check, and how its answer reads on "Your decisions", in the two downloads and in
@@ -470,8 +555,8 @@ What the kinds alone do not cover. Every line here came up in at least two of th
   them as fields of a question and of an answer, with no new table.
 - **Taking back a yes cannot wait.** When a person changes a yes to a no, the change goes to the top of
   what is waiting for the owner, above everything else.
-- **Pictures stay parked,** and all three lists name them as the part that would help second most. When
-  they come, a picture carries more than a file: where it should go, who can be recognized in it, whether
+- **Pictures come right after forms and before messages** (the owner, 2026-12-31). All three lists name
+  them as the part that would help second most. A picture carries more than a file: where it should go, who can be recognized in it, whether
   each of them agreed, and who took it. That is kept with the picture, and no answer counts as no. Whose
   yes it was is kept too, because being allowed to answer is not being allowed to agree for someone else.
   The file as it was sent is never public.
@@ -518,6 +603,10 @@ A later slice of its own. It changes nothing before it.
 the hosts make no preview builds. Showing one would mean switching those on, which is the owner's choice
 and is not planned here. Until then "ready to look at" in the tracker is words and a link.
 
+**The owner's answer, 2026-12-31: the third way below.** The picture first, and the live site on a tap
+where that site allows it. Nothing of a company's site is shown before that company has answered its
+first interview.
+
 | Way | What the person gets | What it needs | On a phone |
 |---|---|---|---|
 | A picture that links out | The site's own share picture, the one a link shows in a text message, with the address and "Open the site" | Nothing in the company's site. The picture is a designed card, not the page as it is today | Light: one picture, loaded late |
@@ -526,6 +615,11 @@ and is not planned here. Until then "ready to look at" in the tracker is words a
 
 Whichever is chosen:
 
+- **Not before the interview is answered.** The owner, 2026-12-31: "we won't show ... any of the
+  existing stuff, so that way it has a unbiased and uncluttered answer". A form can be marked as a
+  company's interview. While one is open (a question of it has no answer, and the owner has not closed
+  it), the server gives that company's pages no site address at all, in whichever way the look is
+  built. A page cannot then show one by mistake. The owner still sees the address on his own dashboard.
 - **The address is the owner's, never a person's.** He types it for a project; it must be `https://` with
   a host. A company cannot make the owner's dashboard load an address of its choosing.
 - **The frame is shut in:** it may run its own scripts and nothing else. It cannot move the page around
@@ -538,9 +632,96 @@ Whichever is chosen:
   made from the owner's template refuse every frame today, with two headers. One of them can only say
   "nobody" or "this site itself", so it goes; the other then names this site alone, never "any site".
   Checked on one such site on 2026-12-31: both headers are there.
-- **Tests that fail first:** an address that is not `https://` is refused on the server; a person cannot
-  set or change it; the frame's permissions are exactly the ones above; with the frame refused by the
+- **Tests that fail first:** a company with an open interview gets no site address from the server, and
+  gets it once every question is answered or the owner closes the interview; an address that is not
+  `https://` is refused on the server; a person cannot set or change it; the frame's permissions are exactly the ones above; with the frame refused by the
   other site, the picture and the link still show; and no sideways scroll at 375px with the frame open.
+
+## A company's main info and links
+
+The owner, 2026-12-31: "each client could have a single json object that stores the main info and links".
+Issue [#172](https://github.com/XYIAN/xyian-nextjs/issues/172).
+
+Each company has **one object**, its profile. It has two parts and a version:
+
+```json
+{
+    "version": 1,
+    "info": {
+        "name": "Example Bakery",
+        "line": "Fresh bread every morning",
+        "site": "https://bakery.example",
+        "place": "12 Example Street"
+    },
+    "links": [
+        { "id": "book", "label": "Book a table", "url": "https://bakery.example/book", "kind": "booking", "confirmed": true },
+        { "id": "photos", "label": "Photos", "url": "https://photos.example/bakery", "kind": "social", "confirmed": false }
+    ]
+}
+```
+
+| Part | Is | Rules |
+|---|---|---|
+| `info` | The main info: the few facts about the business that are the same wherever they appear | `name` (1 to 80 characters), and optionally `line` (a short line under the name, up to 160), `site` (an `https://` address) and `place` (up to 200). Only what the business already shows in public. No person's address, phone or mail: the portal keeps none |
+| `links` | The links, in the order they are shown | Up to 40. Each has an `id` (as a question's id), a `label` (1 to 80), a `url`, a `kind` and whether it is confirmed |
+
+- **The list is called `links`.** Each entry is more than an address: it has a label, a kind and a mark.
+  `urls` would promise bare addresses, and `saved_urls` says where they are kept, not what they are.
+- **A `url` is `https://`, `mailto:` or `tel:`, and nothing else.** No `javascript:`, no `data:`, no name
+  and password inside it, at most 2,000 characters. It is read as an address by the server, not matched
+  by eye. A page shows it as a link's target and never as markup.
+- **A `kind` picks the icon:** `site`, `booking`, `shop`, `social`, `review`, `contact` or `other`. The
+  words are a proposal; they are one list in one file.
+- **The order is the list's own.** There is no drag yet. Keeping the order as one list means it can be
+  rearranged later without changing the shape, as the owner chose for the dashboard.
+- **It is stored whole,** as one value on the company's row. A change says which version it was looking
+  at, as an answer does, and is refused if somebody else changed it meanwhile.
+- **Typed text is text,** here as everywhere in the portal.
+
+### A link is the owner's guess until the company says it is theirs
+
+The owner often knows a company's links before the company has signed in: from its site, or from a
+search. Some of those will be wrong, or somebody else's with the same name.
+
+- **Only the server sets `confirmed`.** What a request says about it is ignored.
+- **A link the owner adds starts not confirmed.** A link that a person of the company adds is confirmed
+  at once: they typed it themselves.
+- **In the company's portal, a link that is not confirmed asks:** "Is this yours?", with "Yes, it is
+  ours" and "Not ours". "Not ours" removes it. Who answered, and when, is kept.
+- **Changing a link's address makes it not confirmed again,** unless a person of the company changed it.
+- **Nothing that is not confirmed leaves the portal.** Whatever reads the profile from outside gets
+  `info` and the confirmed links, and cannot tell that there were others.
+
+### How a company's own site could read it
+
+A company's site may want to show the same links, for example on a links page. Three ways, cheapest
+first. None is built in the slice that adds the profile; the owner picks when a site first wants it.
+
+| Way | How | Cost |
+|---|---|---|
+| **A file, handed over** | The owner's dashboard downloads the confirmed part as a JSON file; whoever builds the site puts it in the site | Nothing runs. A change reaches the site at its next build |
+| **Read when the site is built** | The site's build asks one address here for the confirmed part, with a read-only key of its own | One statement a build. A change reaches the site at its next build |
+| **Read when the page is opened** | The page asks this site each time somebody opens it | The database would be woken by every visitor of somebody else's site, which the free hours do not cover. Ruled out unless the reply is kept at Netlify's edge for hours, and then a change takes hours to show |
+
+A site that reads at build time needs its own content policy to allow nothing new: the file is part of
+the site by the time a browser sees it.
+
+### Who may see and change it
+
+| | A teammate | The company's admin | The owner |
+|---|---|---|---|
+| The profile of their company | Sees it; says "ours" or "not ours" to a link | Also changes `info` and the links | Sees and changes every company's. What the owner adds starts not confirmed |
+| Another company's | Nothing | Nothing | |
+
+### Tests that fail first
+
+- A person of one company never sees or changes another's profile.
+- `confirmed` in a request is ignored: a link the owner adds is not confirmed, whatever was sent.
+- A link's address that is not `https://`, `mailto:` or `tel:` is refused, and so is one with a name and
+  password in it. The test tries `javascript:`, `data:`, a mixed-case scheme and leading spaces.
+- What is given outside the portal holds no link that is not confirmed, and no trace of one.
+- Two changes at once: the second is refused and nothing is lost.
+- A profile with markup in a label shows it as text.
 
 ## Slices
 
@@ -553,27 +734,37 @@ before code.
 | 2 | [#144](https://github.com/XYIAN/xyian-nextjs/issues/144), [#145](https://github.com/XYIAN/xyian-nextjs/issues/145) | A person signs in with a code, the owner with his key, and a company's answers are kept on the server: the layout file, the SQL module, `session`, `mine`, `answers`, the third store and sign-in, the portal's own layout without outside scripts, [the dashboard a company starts with](#the-dashboard-a-new-company-starts-with) | Two made-up companies in a test: each sees only its own |
 | 3 | [#163](https://github.com/XYIAN/xyian-nextjs/issues/163) | The owner's dashboard: companies with seats, people, projects with a state each, a company's answers, changing them, codes, the export ([#147](https://github.com/XYIAN/xyian-nextjs/issues/147), the owner's half), setting up the database | Stills with made-up companies, phone first |
 | 4 | [#165](https://github.com/XYIAN/xyian-nextjs/issues/165) | A company's team: the list in the menu, and the admin's invite, new code, remove and make admin | The same |
-| 5 | [#164](https://github.com/XYIAN/xyian-nextjs/issues/164) | The owner sends a message or a form; it waits in the company's portal; a person answers. With it, the [kinds of question](#the-kinds-of-question) beyond the three built, and what goes [around a question](#around-a-question). If that is too much for one pull request, the kinds go first | The same |
+| 5 | [#164](https://github.com/XYIAN/xyian-nextjs/issues/164), [#146](https://github.com/XYIAN/xyian-nextjs/issues/146) | The owner sends a form or a message; it waits in the company's portal; a person answers. In three parts, in the order the owner chose: forms, with the [kinds of question](#the-kinds-of-question) beyond the three built and what goes [around a question](#around-a-question); then pictures; then messages | The same |
 | 6 | | What is left: the privacy page's paragraph, deleting a company's data on request, the launch checks | |
-| 7 | [#167](https://github.com/XYIAN/xyian-nextjs/issues/167) | [A look at the company's site](#a-look-at-the-companys-site), in the way the owner picks | Stills with a made-up site, phone first |
+| 7 | [#167](https://github.com/XYIAN/xyian-nextjs/issues/167) | [A look at the company's site](#a-look-at-the-companys-site): the picture first, the live site on a tap | Stills with a made-up site, phone first |
+| 8 | [#172](https://github.com/XYIAN/xyian-nextjs/issues/172) | [A company's main info and links](#a-companys-main-info-and-links) as one object: the owner's side with the dashboard of slice 3, the company's "Is this yours?" with the team list of slice 4, and reading it from a company's site when a site first wants it | Stills with a made-up company, phone first |
 
 Beside these, as small pull requests of their own: the pages built so far against the 44px rule.
 
-**Slice 2 comes in two pull requests,** so that each can be read whole:
+**Slice 2 comes in three pull requests,** so that each can be read whole:
 
 1. **Under the addresses:** the server's two settings, codes and cookies with their tags, the layout
    file, the SQL module, and signing in as functions. Nothing in it can be reached from a browser yet.
    The owner's two acts that the tests need are in it: making a company with its first person, and a
    project with its first form. Messages get their table in slice 5.
-2. **The addresses and the pages:** `session`, `mine` and `answers`, Neon's driver, the third store and
-   sign-in, the portal's own layout without outside scripts, the rule at Netlify's edge, and the check
-   that the release build holds no test database.
+2. **The addresses:** `session`, `mine` and `answers` as above, and Neon's driver. A build with
+   `codes` then answers at `/api/portal/`, while the pages still say "not available".
+3. **The pages:** the third store and sign-in, the portal's own layout without outside scripts, the
+   test database behind the browser tests, and the check that the release build holds none.
+
+The second became two while it was being built, for the same reason as the first split. **The rule at
+Netlify's edge** is not in either: it would switch a Netlify feature on, which is the owner's choice,
+and it is asked separately.
+
+**Pictures are no longer parked** ([#146](https://github.com/XYIAN/xyian-nextjs/issues/146)). The owner,
+2026-12-31: right after forms, before messages. So slice 5 comes in this order, each part a pull request
+of its own: the owner sends a form, with the kinds of question and what goes around one; then pictures;
+then messages. Neon's free plan has 5 GB of file storage a project, so the storage costs nothing at this
+size; what it would cost beyond that is put to the owner before the part is built. The work is not
+small: checking a file by its content, removing location data, and links that run out.
 
 **Still parked:**
 
-- **Pictures** ([#146](https://github.com/XYIAN/xyian-nextjs/issues/146)). Neon's free plan has 5 GB of
-  file storage a project, so the storage would cost nothing. The work is not small: checking a file by its
-  content, removing location data, and links that run out. It waits until the owner asks for it.
 - **A key for builders** (the other half of #147): a read-only key that lets an agent fetch a company's
   file. Until then the owner downloads the file from his dashboard.
 - **Mail** ("B").
@@ -618,7 +809,9 @@ Letting the first people in is the owner's decision, after the release.
 
 1. The owner has done the [setup](client-portal-setup.md), and the dashboard says the database matches.
 2. No AI connector, agent or tool that is signed in to the owner's Neon or Netlify account can reach the
-   portal's project or the site's secret settings. The setup steps say how to look.
+   portal's project or the site's secret settings. The owner's answer of 2026-12-31: any connector to
+   the database account is signed in again for one named project that is not the portal's. He does that
+   himself, and the setup steps say how to look.
 3. What the owner's Netlify plan does when its included function calls are used up has been read.
 4. The privacy page says what the portal keeps, where, for how long, and how to have it deleted.
 5. The release, with the two switches in `netlify.toml`.

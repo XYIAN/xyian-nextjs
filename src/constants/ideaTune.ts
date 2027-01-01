@@ -11,7 +11,7 @@ export const IDEA_TUNE_WORDS = {
     title: 'Make it yours',
     name: 'Business name',
     nameHint: 'Shown in the mockup only. It is not in the link and is not saved.',
-    mood: 'Colour mood',
+    mood: 'Color mood',
     /** The line that opens the two groups of switches. They are folded away until asked for. */
     more: 'Sections and extras',
     sections: 'Sections',

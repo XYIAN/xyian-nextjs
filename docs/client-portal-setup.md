@@ -12,8 +12,9 @@ copies or pastes either value below.
    project will be in, open **Billing**. It must say **Free**. If it says Launch or Scale, stop: a project
    there is billed by use.
 2. **Check who else can reach it.** An AI connector or a command-line tool that is signed in to your Neon
-   account can read a project's address and run SQL in it. Before real people's answers go in, either
-   sign such a connector out, or sign it in again for one named project that is not this one. The same
+   account can read a project's address and run SQL in it. Before real people's answers go in, sign
+   such a connector in again for one named project that is not this one (your answer of 2026-12-31), or
+   sign it out. The same
    goes for Netlify: an agent that Netlify runs for a project is given that project's secret settings.
 3. **Make the project.** **New Project**, with a name of its own, for example `xyian-portal`, and a region
    in the US. It is a new project: leave every other project as it is.

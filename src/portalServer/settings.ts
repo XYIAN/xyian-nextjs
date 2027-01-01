@@ -1,3 +1,4 @@
+import 'server-only';
 import { createHash, hkdfSync, timingSafeEqual } from 'node:crypto';
 
 /** The fewest characters the owner key may have. A shorter one counts as not set. */

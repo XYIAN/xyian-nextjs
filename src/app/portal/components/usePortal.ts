@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { PORTAL_INTAKE, PORTAL_WORDS } from '@/constants/portalIntake';
+import { PORTAL_SET, PORTAL_WORDS } from '@/constants/portalIntake';
 import type { PortalRecord } from '@/lib/portal';
 import { createBrowserStore, PortalStoreError, type PortalStore } from '@/lib/portalStore';
 
@@ -11,7 +11,7 @@ export type OpenStore = () => PortalStore;
  * The store in the browser: the answers stay on this device, in this browser, until the client removes
  * them (the owner, 2026-12-31). A store on a server can take its place later, and the pages do not change.
  */
-export const openBrowserStore: OpenStore = () => createBrowserStore(PORTAL_INTAKE, window.localStorage);
+export const openBrowserStore: OpenStore = () => createBrowserStore(PORTAL_SET, window.localStorage);
 
 /**
  * A portal page's answers: read once the page is in a browser, and kept through the store. `said` is
