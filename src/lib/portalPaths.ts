@@ -12,6 +12,8 @@ const SIGN_IN = '/portal/sign-in';
 
 /** Sign-in, as somebody who has just signed out reaches it. */
 export const SIGNED_OUT = `${SIGN_IN}?signed=out`;
+/** The same, when the server could not confirm that it ended the session. */
+export const SIGNED_OUT_HERE = `${SIGN_IN}?signed=here`;
 
 /**
  * Where signing in leads, from the `next` of the sign-in page's address. Compared letter for letter: a

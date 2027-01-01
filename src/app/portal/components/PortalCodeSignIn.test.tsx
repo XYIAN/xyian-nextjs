@@ -1,4 +1,4 @@
-import { act, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CodeAuth, CodeSignIn } from '@/lib/portalCodeAuth';
@@ -31,6 +31,8 @@ const at = (rest = '') => window.history.replaceState(null, '', `/portal/sign-in
 const field = () => screen.findByRole('textbox', { name: 'Your code' });
 const button = () => screen.getByRole('button', { name: 'Sign in' });
 const said = () => screen.getByRole('status');
+/** The field holding the code: it arrives a tick after the page. */
+const holding = (code: string) => vi.waitFor(() => expect(screen.getByRole('textbox', { name: 'Your code' })).toHaveValue(code));
 const tick = () => act(() => new Promise<void>((done) => setTimeout(done, 5)));
 
 beforeEach(() => at());
@@ -103,6 +105,8 @@ describe('PortalCodeSignIn: the form', () => {
         expect(said()).toHaveTextContent('Signing in.');
         expect(button()).toBeDisabled();
         await userEvent.type(await field(), '{Enter}');
+        // A disabled button holds back the keyboard. The form holds back anything else that sends it.
+        fireEvent.submit(button().closest('form')!);
         expect(auth.signInWithCode).toHaveBeenCalledTimes(1);
         await act(async () => answer('refused'));
         expect(button()).toBeEnabled();
@@ -177,7 +181,7 @@ describe('PortalCodeSignIn: a link that carries a code', () => {
         at('?next=%2Fportal%2Fdecisions#code=ABCD-EFGH');
         const { auth, open } = authThat();
         render(<PortalCodeSignIn open={open} />);
-        expect(await field()).toHaveValue('ABCD-EFGH');
+        await holding('ABCD-EFGH');
         await tick();
         expect(window.location.hash).toBe('');
         expect(window.location.search).toBe('?next=%2Fportal%2Fdecisions');
@@ -187,7 +191,7 @@ describe('PortalCodeSignIn: a link that carries a code', () => {
     it('shows the form with the code even on a signed-out address', async () => {
         at('?signed=out#code=ABCD');
         render(<PortalCodeSignIn open={authThat().open} />);
-        expect(await field()).toHaveValue('ABCD');
+        await holding('ABCD');
     });
 
     it('takes the code of a second link opened on the same page', async () => {
@@ -197,7 +201,7 @@ describe('PortalCodeSignIn: a link that carries a code', () => {
             at('#code=WXYZ');
             window.dispatchEvent(new HashChangeEvent('hashchange'));
         });
-        expect(await field()).toHaveValue('WXYZ');
+        await holding('WXYZ');
         await tick();
         expect(window.location.hash).toBe('');
     });

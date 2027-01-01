@@ -42,3 +42,25 @@ export const SIGN_IN_WORDS = {
     demoLink: 'Open the invitation',
     demoAfter: (email: string) => `After that, the address to sign in with is ${email}.`,
 };
+
+/** What sign-in by code says. The words drawn for the owner: one field, one button. */
+export const CODE_SIGN_IN_WORDS = {
+    title: 'Sign in',
+    lead: 'Paste the code you were sent.',
+    code: 'Your code',
+    placeholder: '28 letters and digits',
+    signIn: 'Sign in',
+    noCode: 'No code? Ask the person who invited you.',
+    checking: SIGN_IN_WORDS.checking,
+    signingIn: 'Signing in.',
+    empty: 'Paste your code first.',
+    refused: 'That code did not work. Check it, or ask for a new one.',
+    'new-code': 'That code did not work. Ask for a new one.',
+    unavailable: SIGN_IN_WORDS.unavailable,
+    offline: 'You are offline. Nothing was sent. Connect, then try again.',
+    held: (name: string) => `This device is signed in as ${name}.`,
+    go: 'Go to your portal',
+    again: 'Sign in again',
+    out: { title: 'You are signed out', line: 'You can close this page now.' },
+    here: { title: 'You are signed out on this device', line: 'The server could not confirm that it ended your session.' },
+};
