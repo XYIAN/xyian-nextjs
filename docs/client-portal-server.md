@@ -356,8 +356,9 @@ All under `/api/portal/`.
 | `owner/export` | The owner | One company's answers as the Markdown and JSON files of slice 1. With the key given again: the backup of everything, and putting one back |
 | `owner/database` | The owner | Says whether the layout matches; sets it up. With the key given again: updates it |
 
-The pages keep talking to `PortalStore` and `PortalAuth`. A third store and a third sign-in call these
-addresses and pass the tests that the stand-ins pass. `PortalAuth` gains a way to sign in with a code.
+The pages keep talking to `PortalStore` and `PortalAuth`. A third store calls these addresses and passes
+the tests that the stand-in stores pass. Sign-in by code is `CodeAuth`: a code in place of an address and
+a password, with the same `client` and `signOut` as `PortalAuth`.
 
 ### What every address checks first
 
@@ -404,7 +405,7 @@ In this order, and the same for all of them. Nothing before the last step opens 
 |---|---|
 | `GET session` | 200 with who is signed in: a person's name, their company's name and whether they are its admin, or nobody. No ids. A cookie that no longer counts is taken away |
 | `POST session` with `{ "code": … }` | 200 and the cookie, or 401 "refused". The reply is the same whatever was wrong with the code |
-| `DELETE session` | 200. The session's row is removed and the cookie taken away |
+| `DELETE session` | 200, and `ended`: whether the cookie named a session. Its row is then removed. The cookie is taken away |
 | `GET mine` | 200 with the company's projects, forms and newest answers. 401 for nobody, 403 for the owner |
 | `POST answers` with `{ "form", "question", "seen", "value" }` | 200 with the new version. 401 for nobody. 404: no such form for this person. 409: somebody changed the answer since `seen`. 422 with the reason in words: the answer does not fit the question. 429: the company's day is full |
 
@@ -420,6 +421,67 @@ and the pages in the next pull request are written for both:
 
 A page also waits for its own earlier requests to end before it signs somebody in: a late reply that
 takes a dead cookie away would otherwise take the new one.
+
+#### The browser's side
+
+One small module sends the requests and one signs in with them. No page shows it yet.
+
+- **A request waits 15 seconds,** longer than the server's 8, and is then dropped. A dropped request can
+  no longer set or take a cookie.
+- **Signing in and signing out go alone:** each waits for every earlier request to end, and later ones
+  wait for it. A late reply cannot then set or take the cookie behind their back.
+- **Offline sends nothing:** the code is not spent, and the page can say why.
+
+| What came back to a code | Signing in says |
+|---|---|
+| 200 and `ok` | `in` |
+| 401, and every earlier try of this code had a reply | `refused` |
+| 401, after a try of the same code that got no reply, a 500 or a 503 | `new-code`: it may be spent, so ask for another |
+| No reply, a 500, a 503, or anything not understood, where the browser had nobody just before and now names somebody: the cookie had arrived | `in` |
+| The same in any other case: somebody was already signed in, or it could not be asked | `unavailable` |
+| The browser says it is offline | `offline` |
+
+A code typed with other spaces, dashes or capitals is the same code: the browser and the server tidy it
+with one function. After `unavailable`, the page with codes (slice 3) asks who is signed in again and names whoever
+is, so that it never suggests that nobody is.
+
+| Asking or ending | Resolves | Rejects |
+|---|---|---|
+| Who is signed in | A person's name, company and whether they are its admin; or nobody | Anything else, no reply included: `null` is only ever an answer |
+| Sign out | 200, `ok` and `ended` | Anything else. The server may have dropped the cookie and still not ended the session |
+
+**A sign-out that ended nothing rejects with `SessionMayRemain`**: a second try after a failed one, from
+this tab or any other, finds the cookie gone and cannot end the session. It never reports success. Two
+presses at once are one sign-out. The page with codes (slice 3) then says that this device is signed out
+and that the server could not confirm the end of the session.
+
+The owner's session reads as nobody here. His pages come with their own slice.
+
+#### The page with codes
+
+Built, with no look of its own yet, and not shown: `codes` stays "not available" until the answers are
+kept on the server. Its words are the ones drawn for the owner.
+
+| When | The page |
+|---|---|
+| Nobody is signed in, or it cannot be asked | One field, "Your code", and one button |
+| A link carried a code, as `/portal/sign-in#code=…` | Has it in the field. The person presses "Sign in" |
+| Somebody is signed in already | Opens the portal |
+| The button, with nothing typed | Asks for the code and sends nothing |
+| A try is under way | Says so. The button does nothing more, and the field cannot be changed |
+| `refused`, `new-code` | Says so under the field, marks the field, and puts the keyboard there. Names whoever is signed in, if somebody is |
+| `unavailable` | Says so. Names whoever is signed in, if somebody is, with a way to the portal |
+| `offline` | Says that nothing was sent |
+| Signed out | Says so in place of the form, with "Sign in again". The keyboard is at its heading |
+| Signed out, but the server could not confirm it | The same, and says that |
+
+**A code in a link is taken out of the address by a script in the `<head>`,** before any other script
+of the page runs: the site's analytics reads addresses. It holds the code in memory for the page, which
+takes it once. A reply that arrives after the person has left the sign-in page moves them nowhere.
+
+What was typed stays in the field after every try that fails. "Signed out" is said only when sign-in
+answered that nobody is here. One set of requests serves every page, so that a late sign-out cannot take
+away the session of a sign-in that follows it.
 
 #### Accepted, and why
 
@@ -471,9 +533,10 @@ Somebody who is not the owner gets "not found" at every owner's address, signed 
 
 ### The sign-in screens
 
-Designed again before the sign-in page by code is built (the third part of slice 2). Two directions are
-drawn as stills with a made-up company, and the owner picks one. Whichever it is:
+The look is picked from stills before the screens are switched on, and is not picked yet. The page by
+code is built first, with no look of its own, so that the picked one can be laid over it. Whichever it is:
 
+- **The XYIAN mark stands with no background behind it.**
 - **Three states are designed, not one:** signing in, a code that did not work, and signed out.
 - **One field and one button.** The code is pasted or typed. Nothing else is asked.
 - **A code that did not work is said beside the field,** and the field is marked as wrong. The words are

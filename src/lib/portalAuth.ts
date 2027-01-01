@@ -1,10 +1,14 @@
 import { PASSWORD_MIN, SIGN_IN_LOCK_MINUTES, SIGN_IN_TRIES, STAND_IN_CLIENT } from '@/constants/portalSignIn';
 import { PORTAL_ENABLED } from './portal';
 
-/** A signed-in client: an id, and the name we show them. */
+/** A signed-in client, by the name we show them. */
 export interface PortalClient {
-    id: string;
+    /** The stand-in's only. The server gives a page no ids. */
+    id?: string;
     name: string;
+    /** With sign-in by code: the person's company, and whether they are its admin. */
+    company?: string;
+    admin?: boolean;
 }
 
 /**

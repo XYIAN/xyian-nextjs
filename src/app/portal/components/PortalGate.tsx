@@ -3,8 +3,12 @@
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { SIGN_IN_WORDS } from '@/constants/portalSignIn';
-import { openStandInAuth, type OpenAuth, type PortalAuth, type PortalClient } from '@/lib/portalAuth';
-import { SIGNED_OUT, signInFor } from '@/lib/portalPaths';
+import { openStandInAuth, type PortalAuth, type PortalClient } from '@/lib/portalAuth';
+import { SessionMayRemain } from '@/lib/portalCodeAuth';
+import { SIGNED_OUT, SIGNED_OUT_HERE, signInFor } from '@/lib/portalPaths';
+
+/** What the gate needs of a sign-in, whichever it is. */
+type Gatekeeper = Pick<PortalAuth, 'client' | 'signOut'>;
 
 /**
  * Asks who is signed in before it shows a portal page, and sends everybody else to sign-in.
@@ -12,11 +16,11 @@ import { SIGNED_OUT, signInFor } from '@/lib/portalPaths';
  * This runs in the browser, so it is a courtesy and not a lock: with the stand-in there is nothing to
  * protect, and a store on a server must ask again for every request.
  */
-const PortalGate = ({ open = openStandInAuth, children }: { open?: OpenAuth; children: React.ReactNode }) => {
+const PortalGate = ({ open = openStandInAuth, children }: { open?: () => Gatekeeper; children: React.ReactNode }) => {
     const router = useRouter();
     // The sign-in a page opens with is the one it keeps.
     const opener = useRef(open);
-    const auth = useRef<PortalAuth | null>(null);
+    const auth = useRef<Gatekeeper | null>(null);
     const [client, setClient] = useState<PortalClient | null>(null);
     const [stuck, setStuck] = useState(false);
 
@@ -38,13 +42,15 @@ const PortalGate = ({ open = openStandInAuth, children }: { open?: OpenAuth; chi
 
     const signOut = async () => {
         setStuck(false);
+        let to: string = SIGNED_OUT;
         try {
             await auth.current?.signOut();
-        } catch {
-            return setStuck(true);
+        } catch (problem) {
+            if (!(problem instanceof SessionMayRemain)) return setStuck(true);
+            to = SIGNED_OUT_HERE;
         }
         setClient(null);
-        router.replace(SIGNED_OUT);
+        router.replace(to);
     };
 
     if (!client) {

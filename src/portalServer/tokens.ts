@@ -1,5 +1,6 @@
 import 'server-only';
 import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
+import { tidyCode } from '@/lib/portalCode';
 
 /**
  * One-time codes and session cookies. Each carries a tag that only the server can make, and the day it
@@ -65,7 +66,7 @@ export const makeCode = (key: Buffer, now: Date, random: (size: number) => Buffe
 export const readCode = (key: Buffer, typed: string, now: Date): { hash: string } | undefined => {
     // Far longer than any way of typing a code. Nothing is done with more.
     if (typeof typed !== 'string' || typed.length > 4 * CODE_LENGTH) return undefined;
-    const code = typed.replace(/[\s-]/g, '').toUpperCase().replace(/O/g, '0').replace(/[IL]/g, '1');
+    const code = tidyCode(typed);
     if (code.length !== CODE_LENGTH || [...code].some((letter) => !CODE_ALPHABET.includes(letter))) return undefined;
     const body = code.slice(0, RANDOM + DAYS);
     if (!same(Buffer.from(codeTag(key, body)), Buffer.from(code.slice(RANDOM + DAYS)))) return undefined;
