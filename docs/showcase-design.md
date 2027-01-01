@@ -49,7 +49,7 @@ A is the better game. If the gallery grows to a dozen or more real projects, it 
 
 ## How B fits the site
 
-- **Colours** all come from existing theme roles. No new colour was needed.
+- **Colors** all come from existing theme roles. No new color was needed.
 - **Content** is one list, `src/constants/ideaPieces.ts`. A piece names the project features that show it,
   and a test fails if a feature doesn't exist.
 - **Logic** is plain functions in `src/lib/ideas.ts`: match projects, write the email, pick a surprise.
@@ -74,18 +74,18 @@ every piece is seen to land. On very short screens, such as a phone on its side,
 
 **Since the prototype** the page starts with a question, and the sketch is a blueprint until the answer
 inks in its main part. That is the first slice of [project-generator.md](project-generator.md). It added
-two colour roles, for the blueprint's lines and its squared paper.
+two color roles, for the blueprint's lines and its squared paper.
 
 The second slice asks four questions, one at a time, with four ink swatches to go back by. Each answer
 inks its own place in the frame, and the last one picks the ink. The eight pieces are now the first of
-two optional questions after the four, behind "Go a little deeper". It added four colour roles, one for
-each colour mood.
+two optional questions after the four, behind "Go a little deeper". It added four color roles, one for
+each color mood.
 
 The third slice gives each of the four kinds parts of its own and one small task that works: pick a
 topic, pick a time, add to the basket, tick a task. An inked part now has sample words that follow the
 subject, and every made-up price, ticket and review is marked as a sample. Where the mockup is small and
 pinned, it stays a drawing. Outside the frame it says "Interactive sketch". It added one size, for the
-smallest text in the mockup, and no colour role.
+smallest text in the mockup, and no color role.
 
 **Left for later:**
 
