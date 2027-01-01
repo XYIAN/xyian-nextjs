@@ -38,6 +38,13 @@ His answer: "All six as recommended".
 | How the dashboard shows a company's site | A picture first, the live site on a tap | [A look at the company's site](#a-look-at-the-companys-site) |
 | When pictures come | Right after forms, before messages | [Slices](#slices) |
 
+Two more, on 2027-01-01, once the order of work was the sign-in and the dashboard first:
+
+| Asked | His answer | Read here as |
+|---|---|---|
+| Which dashboard gets built first once sign-in works: his small part, where he makes a company, a person and their code, or the company's home | "Yours first (Recommended)" | The owner's sign-in and the making of a company, a person and a code come before the company's home |
+| What happens to the demo password sign-in once sign-in by code works | "A remove or rework it to use the existing one and give it major ui ux overhaul or comepltely different" | The demo password sign-in is removed. If the portal is to be shown, it is shown through the one real sign-in, never a second way in. The sign-in screens are designed again. See [The sign-in screens](#the-sign-in-screens) |
+
 His answers of 2026-12-30 ("no backend for now") are replaced by these for the portal. What they built
 stays: the pages, the two seams, and the browser-only way of running the portal.
 
@@ -461,6 +468,25 @@ vendor, DNS records and the owner's yes to its cost.
 | `/portal/owner/companies/…` | The owner | One company: seats, team, projects, answers with "Change", messages, "Send a form", the export |
 
 Somebody who is not the owner gets "not found" at every owner's address, signed in or not.
+
+### The sign-in screens
+
+Designed again before the sign-in page by code is built (the third part of slice 2). Two directions are
+drawn as stills with a made-up company, and the owner picks one. Whichever it is:
+
+- **Three states are designed, not one:** signing in, a code that did not work, and signed out.
+- **One field and one button.** The code is pasted or typed. Nothing else is asked.
+- **A code that did not work is said beside the field,** and the field is marked as wrong. The words are
+  the same whatever was wrong with the code.
+- **Signed out says so,** with one way back in, and the keyboard is at its heading.
+- **Phone first,** at the [four sizes](#phone-first). Every control is at least 44px, and nothing needs a
+  hover.
+- **Tests that fail first:** no sideways scroll at 375, 768, 1280 and 2560; the field and the button in
+  view on a phone with no scrolling; every control at least 44px; the accessibility check on all three
+  states; the wrong field marked for a screen reader.
+
+The demo password sign-in goes when sign-in by code works: its page, its stand-in and its build value.
+The browser tests then sign in by code against the test database.
 
 ### Phone first
 
