@@ -18,5 +18,6 @@ changes when motion is off inside `@include still`. Without JavaScript, the syst
 | Pointer light | `_pointer-light.scss`, `pointerLight.ts` | `--fx-light` |
 | Picture that travels between pages | `_view-transition.scss` | React's `<ViewTransition share='fx-travel'>` |
 | Slow sky | `sky.ts` | The canvas's `color`, and what to keep clear of |
+| Jump through the stars | `warp.ts` | The canvas's `color`, `--fx-glow` and `--fx-glow-2` |
 
-The sky is on the home page only: snow from 1 December to 6 January, stars the rest of the year (`lib/sky.ts`).
+The jump is behind sign-in by code: 2.6 seconds, then still. The sky is on the home page only: snow from 1 December to 6 January, stars the rest of the year (`lib/sky.ts`).

@@ -18,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 -   The logo on the home page and the not-found page no longer sits on a black square: the mark is the same, in the same place, with nothing behind it.
 -   Client portal (still off in production): `DELETE /api/portal/session` now also says `ended`, whether it ended a session. The browser's side of sign-in by code is written and tested; no page shows it yet.
 -   Client portal (still off in production): the sign-in page by code is built, and no address shows it yet. A code carried in a link's `#` part is taken out of the address before any other script on the page runs.
+-   Client portal (still off in production): sign-in by code has its look, a dark card over a jump through the stars that holds still after 2.6 seconds, or from the start with reduced motion. In a build with `codes`, `/portal/sign-in` now shows it.
 
 ### Changed
 

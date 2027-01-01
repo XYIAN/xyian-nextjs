@@ -308,3 +308,106 @@
         margin-top: 1rem;
     }
 }
+
+// Sign-in by code, as the owner picked it: a dark card in the middle, over the star warp.
+.portal-sign {
+    display: grid;
+    justify-items: center;
+    align-content: center;
+    min-height: calc(100svh - 12rem);
+
+    &__sky {
+        position: fixed;
+        inset: 0;
+        z-index: -1;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+        color: var(--color-text);
+        --fx-glow: var(--color-primary);
+        --fx-glow-2: var(--color-accent);
+    }
+
+    &__card {
+        width: 100%;
+        max-width: 28rem;
+        min-width: 0;
+        padding: 1.5rem;
+        text-align: center;
+        // Nearly solid, so that the words keep their contrast over any star.
+        background: var(--color-panel-deep);
+        border: 1px solid var(--color-panel-border-strong);
+        border-radius: 24px;
+        box-shadow: 0 0 4rem var(--color-light);
+
+        h1 {
+            margin: 0.25rem 0 0.5rem;
+            // A heading that takes the keyboard is not a control, so it shows no ring.
+            &:focus {
+                outline: none;
+            }
+        }
+
+        p {
+            margin: 0 0 1.25rem;
+            color: var(--color-text-soft);
+        }
+
+        .portal-field {
+            text-align: left;
+
+            input {
+                background: var(--color-bg);
+                border-width: 1px;
+                border-color: var(--color-panel-muted);
+
+                &::placeholder {
+                    color: var(--color-text-soft);
+                }
+
+                &[aria-invalid='true'] {
+                    border-width: 3px;
+                    border-color: var(--color-text);
+                }
+            }
+        }
+
+        .portal-status {
+            margin: 0;
+        }
+
+        .portal-actions {
+            margin-top: 0;
+        }
+
+        .p-button {
+            justify-content: center;
+            width: 100%;
+            min-height: 3rem;
+            font-weight: var(--font-semibold);
+            color: var(--color-on-accent);
+            background: var(--color-accent);
+            border-color: var(--color-accent);
+
+            &:focus-visible {
+                outline: 2px solid var(--color-text);
+                outline-offset: 2px;
+            }
+        }
+
+        .portal-link {
+            margin-top: 0.75rem;
+        }
+
+        > p:last-child {
+            margin: 1rem 0 0;
+            font-size: var(--text-sm);
+        }
+    }
+
+    @media (min-width: 48rem) {
+        &__card {
+            padding: 2rem 3rem;
+        }
+    }
+}
