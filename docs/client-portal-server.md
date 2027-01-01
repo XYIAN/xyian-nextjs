@@ -457,6 +457,28 @@ and that the server could not confirm the end of the session.
 
 The owner's session reads as nobody here. His pages come with their own slice.
 
+#### The page with codes
+
+Built, with no look of its own yet, and not shown: `codes` stays "not available" until the answers are
+kept on the server. Its words are the ones drawn for the owner.
+
+| When | The page |
+|---|---|
+| Nobody is signed in, or it cannot be asked | One field, "Your code", and one button |
+| A link carried a code, as `/portal/sign-in#code=…` | Takes it out of the address and puts it in the field. The person presses "Sign in" |
+| Somebody is signed in already | Opens the portal |
+| The button, with nothing typed | Asks for the code and sends nothing |
+| A try is under way | Says so, and the button does nothing more |
+| `refused`, `new-code` | Says so under the field, marks the field, and puts the keyboard there |
+| `unavailable` | Says so, then asks who is signed in again. If somebody is, it names them, with a way to the portal |
+| `offline` | Says that nothing was sent |
+| Signed out | Says so in place of the form, with "Sign in again". The keyboard is at its heading |
+| Signed out, but the server could not confirm it | The same, and says that |
+
+What was typed stays in the field after every try that fails. "Signed out" is said only when sign-in
+answered that nobody is here. One set of requests serves every page, so that a late sign-out cannot take
+away the session of a sign-in that follows it.
+
 #### Accepted, and why
 
 - **A used code and a made-up one can be told apart by time,** and with the database down by 503 against
