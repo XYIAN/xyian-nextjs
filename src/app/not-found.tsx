@@ -6,7 +6,7 @@ export default function NotFound() {
     return (
         <main className='pt-4 flex flex-column w-full h-full justify-content-center align-items-center gap-2'>
             <Image
-                src='/svg-logos/XYIAN_Primary.svg'
+                src='/svg-logos/XYIAN_Primary_clear.svg'
                 alt='XYIAN Logo'
                 width={250}
                 height={250}
