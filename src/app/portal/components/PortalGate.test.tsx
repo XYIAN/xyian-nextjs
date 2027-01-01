@@ -62,8 +62,22 @@ describe('PortalGate', () => {
         render(<PortalGate open={open}>{PAGE}</PortalGate>);
         await userEvent.click(await screen.findByRole('button', { name: 'Sign out' }));
         expect(auth.signOut).toHaveBeenCalledOnce();
-        expect(replace).toHaveBeenCalledWith('/portal/sign-in');
+        expect(replace).toHaveBeenCalledWith('/portal/sign-in?signed=out');
         expect(screen.queryByText('The questions.')).not.toBeInTheDocument();
+    });
+
+    it('remembers which page was asked for', async () => {
+        window.history.replaceState({}, '', '/portal/decisions');
+        render(<PortalGate open={authWith(async () => null).open}>{PAGE}</PortalGate>);
+        await vi.waitFor(() => expect(replace).toHaveBeenCalledWith('/portal/sign-in?next=%2Fportal%2Fdecisions'));
+        window.history.replaceState({}, '', '/');
+    });
+
+    it('says who is signed in, with the way out, above the page', async () => {
+        render(<PortalGate open={authWith(async () => BAKERY).open}>{PAGE}</PortalGate>);
+        const page = await screen.findByText('The questions.');
+        const out = screen.getByRole('button', { name: 'Sign out' });
+        expect(out.compareDocumentPosition(page) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     });
 });
 

@@ -153,3 +153,46 @@ describe('PortalSignIn: from an invitation', () => {
         expect(replace).not.toHaveBeenCalled();
     });
 });
+
+describe('PortalSignIn: the ways in and out', () => {
+    const signInNow = async () => {
+        await userEvent.type(await address(), 'client@example.com');
+        await userEvent.type(password(), 'bread-and-butter{Enter}');
+    };
+
+    it('leads back to the page that was asked for', async () => {
+        at('?next=%2Fportal%2Fdecisions');
+        render(<PortalSignIn open={authThat().open} />);
+        await signInNow();
+        expect(replace).toHaveBeenCalledWith('/portal/decisions');
+    });
+
+    it('never leads away from the portal, whatever the address says', async () => {
+        at('?next=https%3A%2F%2Fevil.example%2F');
+        render(<PortalSignIn open={authThat().open} />);
+        await signInNow();
+        expect(replace).toHaveBeenCalledWith('/portal');
+        expect(replace).toHaveBeenCalledTimes(1);
+    });
+
+    it('takes somebody who is signed in already to the page that was asked for', async () => {
+        at('?next=%2Fportal%2Fdecisions');
+        render(<PortalSignIn open={authThat({ client: async () => ({ id: 'x', name: 'Example Bakery' }) }).open} />);
+        await vi.waitFor(() => expect(replace).toHaveBeenCalledWith('/portal/decisions'));
+    });
+
+    it('says that somebody has signed out, with the keyboard at the heading', async () => {
+        at('?signed=out');
+        render(<PortalSignIn open={authThat().open} />);
+        const heading = await screen.findByRole('heading', { level: 1, name: 'Sign in to your portal' });
+        await vi.waitFor(() => expect(said()).toHaveTextContent('You are signed out.'));
+        expect(heading).toHaveFocus();
+    });
+
+    it('says nothing of signing out to somebody who just arrived', async () => {
+        render(<PortalSignIn open={authThat().open} />);
+        await address();
+        expect(said()).toBeEmptyDOMElement();
+        expect(document.body).toHaveFocus();
+    });
+});
