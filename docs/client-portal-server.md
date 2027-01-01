@@ -465,15 +465,19 @@ kept on the server. Its words are the ones drawn for the owner.
 | When | The page |
 |---|---|
 | Nobody is signed in, or it cannot be asked | One field, "Your code", and one button |
-| A link carried a code, as `/portal/sign-in#code=…` | Takes it out of the address and puts it in the field. The person presses "Sign in" |
+| A link carried a code, as `/portal/sign-in#code=…` | Has it in the field. The person presses "Sign in" |
 | Somebody is signed in already | Opens the portal |
 | The button, with nothing typed | Asks for the code and sends nothing |
-| A try is under way | Says so, and the button does nothing more |
-| `refused`, `new-code` | Says so under the field, marks the field, and puts the keyboard there |
-| `unavailable` | Says so, then asks who is signed in again. If somebody is, it names them, with a way to the portal |
+| A try is under way | Says so. The button does nothing more, and the field cannot be changed |
+| `refused`, `new-code` | Says so under the field, marks the field, and puts the keyboard there. Names whoever is signed in, if somebody is |
+| `unavailable` | Says so. Names whoever is signed in, if somebody is, with a way to the portal |
 | `offline` | Says that nothing was sent |
 | Signed out | Says so in place of the form, with "Sign in again". The keyboard is at its heading |
 | Signed out, but the server could not confirm it | The same, and says that |
+
+**A code in a link is taken out of the address by a script in the `<head>`,** before any other script
+of the page runs: the site's analytics reads addresses. It holds the code in memory for the page, which
+takes it once. A reply that arrives after the person has left the sign-in page moves them nowhere.
 
 What was typed stays in the field after every try that fails. "Signed out" is said only when sign-in
 answered that nobody is here. One set of requests serves every page, so that a late sign-out cannot take
