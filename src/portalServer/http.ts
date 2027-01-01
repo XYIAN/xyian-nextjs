@@ -222,7 +222,8 @@ export const sessionDelete = (request: Request, setting: Setting): Promise<Respo
             if (problem instanceof DbProblem) return unavailable(problem, through.clearCookie);
             throw problem;
         }
-        return reply(200, { ok: true }, through.clearCookie);
+        // `ended`: the cookie named a session, and its row is gone. Without one, nothing was ended.
+        return reply(200, { ok: true, ended: Boolean(read) }, through.clearCookie);
     });
 
 /** Everything of the asking person's company. */
