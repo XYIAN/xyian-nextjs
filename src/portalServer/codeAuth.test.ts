@@ -1,14 +1,14 @@
 // @vitest-environment node
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PORTAL_INTAKE } from '@/constants/portalIntake';
-import { sessionDelete, sessionGet, sessionPost, type Setting } from '@/portalServer/http';
-import { portalKeys } from '@/portalServer/settings';
-import { ownerSignIn, whoAsks } from '@/portalServer/signIn';
-import { firstOwner, makeCompany, makeProject, setUp, type Owner } from '@/portalServer/sql';
-import { makeCode, readSession } from '@/portalServer/tokens';
+import { sessionDelete, sessionGet, sessionPost, type Setting } from './http';
+import { portalKeys } from './settings';
+import { ownerSignIn, whoAsks } from './signIn';
+import { firstOwner, makeCompany, makeProject, setUp, type Owner } from './sql';
+import { makeCode, readSession } from './tokens';
 import { pgliteDb, type TestDb } from '@/test/portalDb';
-import { createCodeAuth } from './portalCodeAuth';
-import { createPortalRequests } from './portalRequests';
+import { createCodeAuth } from '@/lib/portalCodeAuth';
+import { createPortalRequests } from '@/lib/portalRequests';
 
 // The browser's sign-in against the real addresses and a database inside the test. Everything is made up.
 const OWNER_KEY = 'a made-up passphrase of forty characters!';
