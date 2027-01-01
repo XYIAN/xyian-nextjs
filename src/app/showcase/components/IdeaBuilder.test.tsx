@@ -66,7 +66,7 @@ describe('IdeaBuilder: name and colour mood', () => {
         await userEvent.click(screen.getByRole('radio', { name: 'Warm' }));
         expect(window.location.search).toBe(`?${FINISHED.replace('calm', 'warm')}`);
         expect(document.querySelector('.idea-sketch')).toHaveAttribute('data-mood', 'warm');
-        expect(screen.getByRole('status')).toHaveTextContent('Colour mood: Warm.');
+        expect(screen.getByRole('status')).toHaveTextContent('Color mood: Warm.');
         expect(brand()).toHaveTextContent(NAME);
         for (const out of await leaves()) expect(out).not.toMatch(/example|bakery/i);
     });
