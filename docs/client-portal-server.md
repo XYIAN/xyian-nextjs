@@ -459,8 +459,9 @@ The owner's session reads as nobody here. His pages come with their own slice.
 
 #### The page with codes
 
-Built, with no look of its own yet, and not shown: `codes` stays "not available" until the answers are
-kept on the server. Its words are the ones drawn for the owner.
+In a build with `codes`, `/portal/sign-in` shows it. The portal's other pages still say "not available"
+until the answers are kept on the server, so signing in leads nowhere yet. Its words are the ones drawn
+for the owner.
 
 | When | The page |
 |---|---|
@@ -533,10 +534,19 @@ Somebody who is not the owner gets "not found" at every owner's address, signed 
 
 ### The sign-in screens
 
-The look is picked from stills before the screens are switched on, and is not picked yet. The page by
-code is built first, with no look of its own, so that the picked one can be laid over it. Whichever it is:
+The owner picked the look on 2027-01-01 from five stills: **the starfield.** A dark glass card in the
+middle of the screen, with stars rushing out from behind it. Whatever the state, the page is that card:
 
-- **The XYIAN mark stands with no background behind it.**
+- **The card holds,** from the top: the XYIAN mark with no background behind it, the heading, one line,
+  the field with its label, the button across the card in the accent color, and one small line. It is at
+  most 28rem wide.
+- **The stars are the owner's own star warp,** from his site: they rush for 2.6 seconds and then hold
+  still, with short streaks. Nothing moves next to the words after that. With motion switched off the
+  still picture is there from the start. They are decoration: a screen reader does not meet them.
+- **The words stay readable over any star:** the card is nearly solid, so text has the AA contrast of the
+  accessibility rules even with a bright streak behind it.
+- **The stars are drawn by the site's own code** ([effects](../src/effects/README.md)), with no package
+  and no picture file.
 - **Three states are designed, not one:** signing in, a code that did not work, and signed out.
 - **One field and one button.** The code is pasted or typed. Nothing else is asked.
 - **A code that did not work is said beside the field,** and the field is marked as wrong. The words are
