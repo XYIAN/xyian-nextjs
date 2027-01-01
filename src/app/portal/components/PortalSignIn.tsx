@@ -6,7 +6,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { Button } from 'primereact/button';
 import { PASSWORD_MIN, SIGN_IN_WORDS } from '@/constants/portalSignIn';
 import { openStandInAuth, type OpenAuth, type PortalAuth } from '@/lib/portalAuth';
-import { afterSignIn } from '@/lib/portalPaths';
+import { afterSignIn, signInFor } from '@/lib/portalPaths';
 import SignInWaiting from './SignInWaiting';
 
 /** What a demo shows beside the form, because it sends no mail: the invitation, and the address to use. */
@@ -22,10 +22,13 @@ interface FormProps {
     demo?: Demo;
     /** Somebody has just signed out: say so, and put the keyboard at the top. */
     signedOut: boolean;
+    /** The page signing in leads to, which the form's own links keep. */
+    to: string;
     onIn: () => void;
 }
 
-const SignInForm = ({ auth, invitation, demo, signedOut, onIn }: FormProps) => {
+const SignInForm = ({ auth, invitation, demo, signedOut, to, onIn }: FormProps) => {
+    const back = signInFor(to);
     const id = useId();
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
@@ -58,7 +61,9 @@ const SignInForm = ({ auth, invitation, demo, signedOut, onIn }: FormProps) => {
         setBusy(true);
         // Emptied first, so that the same words are read out again when they are said twice.
         setSaid('');
-        const answer = await (invitation ? signIn.accept(invitation, password) : signIn.signIn(email, password));
+        const answer = await (invitation ? signIn.accept(invitation, password) : signIn.signIn(email, password))
+            // No answer at all reads as "not available", and the form can be tried again.
+            .catch(() => 'unavailable' as const);
         if (answer === 'in') return onIn();
         setBusy(false);
         setRefused(Boolean(invitation) && answer === 'refused');
@@ -123,7 +128,7 @@ const SignInForm = ({ auth, invitation, demo, signedOut, onIn }: FormProps) => {
                 {said}
             </p>
             {refused && (
-                <Link href='/portal/sign-in' prefetch={false} className='portal-link'>
+                <Link href={back} prefetch={false} className='portal-link'>
                     {SIGN_IN_WORDS.signIn}
                 </Link>
             )}
@@ -131,7 +136,7 @@ const SignInForm = ({ auth, invitation, demo, signedOut, onIn }: FormProps) => {
                 // The link has a line of its own: inside a sentence it would be too small to hit with a thumb.
                 <div className='portal-demo'>
                     <p>{SIGN_IN_WORDS.demoInvitation}</p>
-                    <Link href={`/portal/sign-in?invitation=${demo.invitation}`} prefetch={false} className='portal-link'>
+                    <Link href={`${back}${back.includes('?') ? '&' : '?'}invitation=${demo.invitation}`} prefetch={false} className='portal-link'>
                         {SIGN_IN_WORDS.demoLink}
                     </Link>
                     <p>{SIGN_IN_WORDS.demoAfter(demo.email)}</p>
@@ -153,19 +158,22 @@ const PortalSignIn = ({ open = openStandInAuth, demo }: { open?: OpenAuth; demo?
     // The sign-in a page opens with is the one it keeps.
     const opener = useRef(open);
     const auth = useRef<PortalAuth | null>(null);
-    const [asked, setAsked] = useState(false);
+    // Nobody: sign-in answered so. Unknown: it could not be asked.
+    const [asked, setAsked] = useState<'nobody' | 'unknown' | null>(null);
 
     useEffect(() => {
         let wanted = true;
         Promise.resolve()
             .then(() => (auth.current = opener.current()).client())
-            // A sign-in that cannot be asked has nobody signed in. The form says so when it is used.
-            .catch(() => null)
-            .then((client) => {
-                if (!wanted) return;
-                if (client) router.replace(to);
-                else setAsked(true);
-            });
+            .then(
+                (client) => {
+                    if (!wanted) return;
+                    if (client) router.replace(to);
+                    else setAsked('nobody');
+                },
+                // A sign-in that cannot be asked still gets the form, which says so when it is used.
+                () => wanted && setAsked('unknown'),
+            );
         return () => {
             wanted = false;
         };
@@ -179,7 +187,9 @@ const PortalSignIn = ({ open = openStandInAuth, demo }: { open?: OpenAuth; demo?
             auth={() => auth.current}
             invitation={invitation}
             demo={demo}
-            signedOut={address.get('signed') === 'out'}
+            // Not claimed when sign-in could not be asked: the session may still run.
+            signedOut={asked === 'nobody' && address.get('signed') === 'out'}
+            to={to}
             onIn={() => router.replace(to)}
         />
     );

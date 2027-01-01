@@ -18,6 +18,7 @@ const PortalGate = ({ open = openStandInAuth, children }: { open?: OpenAuth; chi
     const opener = useRef(open);
     const auth = useRef<PortalAuth | null>(null);
     const [client, setClient] = useState<PortalClient | null>(null);
+    const [stuck, setStuck] = useState(false);
 
     useEffect(() => {
         let wanted = true;
@@ -36,7 +37,12 @@ const PortalGate = ({ open = openStandInAuth, children }: { open?: OpenAuth; chi
     }, [router]);
 
     const signOut = async () => {
-        await auth.current?.signOut();
+        setStuck(false);
+        try {
+            await auth.current?.signOut();
+        } catch {
+            return setStuck(true);
+        }
         setClient(null);
         router.replace(SIGNED_OUT);
     };
@@ -56,6 +62,11 @@ const PortalGate = ({ open = openStandInAuth, children }: { open?: OpenAuth; chi
                     {SIGN_IN_WORDS.signOut}
                 </button>
             </p>
+            {stuck && (
+                <p role='alert' className='portal-status'>
+                    {SIGN_IN_WORDS.signOutFailed}
+                </p>
+            )}
             {children}
         </>
     );

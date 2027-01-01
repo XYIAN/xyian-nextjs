@@ -25,6 +25,8 @@ export const SIGN_IN_WORDS = {
     create: 'Create my sign-in',
     signOut: 'Sign out',
     signedOut: 'You are signed out.',
+    // Says nothing of whether the session still runs: a server can drop the cookie and fail after it.
+    signOutFailed: 'Signing out did not work. Try again.',
     who: (name: string) => `Signed in as ${name}.`,
     checking: 'Checking who is signed in.',
     empty: 'Type your email address and your password.',

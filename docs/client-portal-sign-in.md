@@ -156,8 +156,14 @@ These hold for every sign-in, the stand-in and the ones after it.
   never send anybody away from the portal.
 - **"Who is signed in" and "Sign out" are at the top of every portal page,** not under all of it, where a
   long list of answers would bury them.
-- **Signing out says so.** The sign-in page shows "You are signed out.", a screen reader hears it, and the
-  keyboard is at the page's heading.
+- **Signing out says so.** The sign-in page shows "You are signed out." as a status line, set once the
+  page is up so that a screen reader reads it out, and the keyboard is at the page's heading. No real
+  screen reader has been tried. The line is not shown when sign-in cannot be asked, since the session may
+  still run.
+- **No answer is never silence.** A sign-in that gets no answer says "Sign-in is not available right now."
+  and can be tried again. A sign-out that gets none stays on the page and says "Signing out did not work."
+- **The page asked for is kept** by the sign-in page's own links, the way back from a dead invitation
+  among them. An invitation that arrives by itself names no page, and leads to `/portal`.
 
 ### Files and tests, slice 2a
 
