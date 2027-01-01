@@ -435,7 +435,8 @@ One small module sends the requests and one signs in with them. No page shows it
 | The browser says it is offline | `offline` |
 
 A code typed with other spaces, dashes or capitals is the same code: the browser and the server tidy it
-with one function.
+with one function. After `unavailable`, the page with codes (slice 3) asks who is signed in again and names whoever
+is, so that it never suggests that nobody is.
 
 | Asking or ending | Resolves | Rejects |
 |---|---|---|
