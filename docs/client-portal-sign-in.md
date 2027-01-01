@@ -165,6 +165,7 @@ These hold for every sign-in, the stand-in and the ones after it.
 |---|---|
 | `src/lib/portalAuth.ts` | `PortalAuth`, `PortalClient`, the setting, the stand-in |
 | `src/constants/portalSignIn.ts` | The words sign-in says, and the made-up client |
+| `src/lib/portalPaths.ts` | The portal's pages, and where sign-in may lead |
 | `src/test/portalAuth.contract.ts` | The tests every sign-in must pass |
 | `src/app/portal/sign-in/page.tsx`, `components/PortalSignIn.tsx` | The sign-in page and its form |
 | `src/app/portal/(pages)/`, `components/PortalGate.tsx` | The pages a client works in, behind the check on who is signed in |

@@ -24,6 +24,7 @@ export const SIGN_IN_WORDS = {
     signIn: 'Sign in',
     create: 'Create my sign-in',
     signOut: 'Sign out',
+    signedOut: 'You are signed out.',
     who: (name: string) => `Signed in as ${name}.`,
     checking: 'Checking who is signed in.',
     empty: 'Type your email address and your password.',

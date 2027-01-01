@@ -184,9 +184,10 @@ describe('PortalSignIn: the ways in and out', () => {
     it('says that somebody has signed out, with the keyboard at the heading', async () => {
         at('?signed=out');
         render(<PortalSignIn open={authThat().open} />);
-        const heading = await screen.findByRole('heading', { level: 1, name: 'Sign in to your portal' });
+        // The page that waits has the same heading, so wait for the form before taking hold of it.
+        await address();
         await vi.waitFor(() => expect(said()).toHaveTextContent('You are signed out.'));
-        expect(heading).toHaveFocus();
+        expect(screen.getByRole('heading', { level: 1, name: 'Sign in to your portal' })).toHaveFocus();
     });
 
     it('says nothing of signing out to somebody who just arrived', async () => {

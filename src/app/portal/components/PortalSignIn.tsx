@@ -6,6 +6,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { Button } from 'primereact/button';
 import { PASSWORD_MIN, SIGN_IN_WORDS } from '@/constants/portalSignIn';
 import { openStandInAuth, type OpenAuth, type PortalAuth } from '@/lib/portalAuth';
+import { afterSignIn } from '@/lib/portalPaths';
 import SignInWaiting from './SignInWaiting';
 
 /** What a demo shows beside the form, because it sends no mail: the invitation, and the address to use. */
@@ -19,10 +20,12 @@ interface FormProps {
     /** From the link in an invitation: the client chooses a password. Without one: the client signs in. */
     invitation: string | null;
     demo?: Demo;
+    /** Somebody has just signed out: say so, and put the keyboard at the top. */
+    signedOut: boolean;
     onIn: () => void;
 }
 
-const SignInForm = ({ auth, invitation, demo, onIn }: FormProps) => {
+const SignInForm = ({ auth, invitation, demo, signedOut, onIn }: FormProps) => {
     const id = useId();
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
@@ -31,6 +34,15 @@ const SignInForm = ({ auth, invitation, demo, onIn }: FormProps) => {
     const [said, setSaid] = useState('');
     const [short, setShort] = useState(false);
     const [refused, setRefused] = useState(false);
+    const heading = useRef<HTMLHeadingElement>(null);
+
+    // Said after the page is there, so that a screen reader hears the line change.
+    useEffect(() => {
+        if (!signedOut) return;
+        heading.current?.focus();
+        const later = setTimeout(() => setSaid(SIGN_IN_WORDS.signedOut));
+        return () => clearTimeout(later);
+    }, [signedOut]);
 
     const submit = async (event: React.FormEvent<HTMLFormElement>) => {
         event.preventDefault();
@@ -55,7 +67,9 @@ const SignInForm = ({ auth, invitation, demo, onIn }: FormProps) => {
 
     return (
         <section className='portal-sign-in' data-sign-in-form={invitation ? 'invited' : 'in'}>
-            <h1>{invitation ? SIGN_IN_WORDS.invited : SIGN_IN_WORDS.title}</h1>
+            <h1 ref={heading} tabIndex={-1}>
+                {invitation ? SIGN_IN_WORDS.invited : SIGN_IN_WORDS.title}
+            </h1>
             <form className='portal-form' onSubmit={submit} noValidate>
                 {!invitation && (
                     <div className='portal-field'>
@@ -133,7 +147,9 @@ const SignInForm = ({ auth, invitation, demo, onIn }: FormProps) => {
  */
 const PortalSignIn = ({ open = openStandInAuth, demo }: { open?: OpenAuth; demo?: Demo }) => {
     const router = useRouter();
-    const invitation = useSearchParams().get('invitation');
+    const address = useSearchParams();
+    const invitation = address.get('invitation');
+    const to = afterSignIn(address.get('next'));
     // The sign-in a page opens with is the one it keeps.
     const opener = useRef(open);
     const auth = useRef<PortalAuth | null>(null);
@@ -147,13 +163,13 @@ const PortalSignIn = ({ open = openStandInAuth, demo }: { open?: OpenAuth; demo?
             .catch(() => null)
             .then((client) => {
                 if (!wanted) return;
-                if (client) router.replace('/portal');
+                if (client) router.replace(to);
                 else setAsked(true);
             });
         return () => {
             wanted = false;
         };
-    }, [router]);
+    }, [router, to]);
 
     if (!asked) return <SignInWaiting />;
     return (
@@ -163,7 +179,8 @@ const PortalSignIn = ({ open = openStandInAuth, demo }: { open?: OpenAuth; demo?
             auth={() => auth.current}
             invitation={invitation}
             demo={demo}
-            onIn={() => router.replace('/portal')}
+            signedOut={address.get('signed') === 'out'}
+            onIn={() => router.replace(to)}
         />
     );
 };
