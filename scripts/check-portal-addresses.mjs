@@ -58,7 +58,7 @@ if (mode === 'absent') {
     await expect('POST session from another site', 'session', { method: 'POST', origin: 'https://evil.example', body: code }, 403);
     await expect('POST session as a form', 'session', { method: 'POST', origin: `http://${here}`, type: 'text/plain', body: code }, 415);
     await expect('POST session, too long', 'session', { method: 'POST', origin: `http://${here}`, body: JSON.stringify({ code: 'x'.repeat(50_000) }) }, 413);
-    const out = await expect('DELETE session', 'session', every[2][2], 200, '{"ok":true}');
+    const out = await expect('DELETE session', 'session', every[2][2], 200, '{"ok":true,"ended":false}');
     const cleared = String(out.headers['set-cookie']);
     if (cleared !== 'xyian-portal-local=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax') wrong.push(`DELETE session set the cookie to: ${cleared}`);
     await expect('GET mine, nobody', 'mine', {}, 401);
