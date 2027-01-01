@@ -533,9 +533,10 @@ Somebody who is not the owner gets "not found" at every owner's address, signed 
 
 ### The sign-in screens
 
-Designed again before the sign-in page by code is built (the third part of slice 2). Two directions are
-drawn as stills with a made-up company, and the owner picks one. Whichever it is:
+The look is picked from stills before the screens are switched on, and is not picked yet. The page by
+code is built first, with no look of its own, so that the picked one can be laid over it. Whichever it is:
 
+- **The XYIAN mark stands with no background behind it.**
 - **Three states are designed, not one:** signing in, a code that did not work, and signed out.
 - **One field and one button.** The code is pasted or typed. Nothing else is asked.
 - **A code that did not work is said beside the field,** and the field is marked as wrong. The words are
