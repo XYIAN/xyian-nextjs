@@ -121,6 +121,9 @@ interface PortalAuth {
 
 ### The stand-in
 
+**To be removed once sign-in by code works** (the owner, 2027-01-01). Until then it keeps the pages and
+their tests running. See [The sign-in screens](client-portal-server.md#the-sign-in-screens).
+
 It runs in the browser, needs no account, key or network, and **keeps nobody out**. It shows the steps a
 client would take, so the pages, the words and the tests are ready for a real sign-in.
 
