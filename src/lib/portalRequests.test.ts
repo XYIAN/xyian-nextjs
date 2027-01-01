@@ -41,25 +41,42 @@ describe('a request to the portal', () => {
         await expect(createPortalRequests(async () => Promise.reject(new TypeError('offline'))).send('session')).rejects.toBeDefined();
     });
 
-    it('is settled only when every request sent so far has ended, well or badly', async () => {
+    it('sends one request alone: after every other has ended, and before any later one starts', async () => {
+        const started: string[] = [];
         const ends: Array<(reply: Response) => void> = [];
-        const fails: Array<(reason: Error) => void> = [];
-        const requests = createPortalRequests(
-            () => new Promise<Response>((resolve, reject) => (ends.push(resolve), fails.push(reject)))
-        );
-        const first = requests.send('mine');
-        const second = requests.send('mine').catch(() => 'failed');
-        let settled = false;
-        const waiting = requests.settled().then(() => (settled = true));
+        const requests = createPortalRequests((input) => {
+            started.push(String(input).replace('/api/portal/', ''));
+            return new Promise<Response>((resolve) => ends.push(resolve));
+        });
+        const pause = () => new Promise((done) => setTimeout(done, 5));
+        const first = requests.send('first');
+        const alone = requests.sendAlone('session', { method: 'POST' });
+        const later = requests.send('later');
+        await pause();
+        expect(started).toEqual(['first']);
 
         ends[0](json(200, {}));
         await first;
-        await new Promise((done) => setTimeout(done, 5));
-        expect(settled).toBe(false);
+        await pause();
+        expect(started).toEqual(['first', 'session']);
 
-        fails[1](new Error('broke'));
-        await second;
-        await waiting;
-        expect(settled).toBe(true);
+        ends[1](json(200, {}));
+        await alone;
+        await pause();
+        expect(started).toEqual(['first', 'session', 'later']);
+        ends[2](json(200, {}));
+        await later;
+    });
+
+    it('goes on after a request that was alone failed, and one before it did', async () => {
+        let calls = 0;
+        const requests = createPortalRequests(async () => {
+            calls += 1;
+            if (calls < 3) throw new Error('broke');
+            return json(200, {});
+        });
+        await expect(requests.send('mine')).rejects.toBeDefined();
+        await expect(requests.sendAlone('session', { method: 'DELETE' })).rejects.toBeDefined();
+        expect((await requests.send('mine')).status).toBe(200);
     });
 });

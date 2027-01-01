@@ -7,7 +7,7 @@ import { ownerSignIn, whoAsks } from './signIn';
 import { firstOwner, makeCompany, makeProject, setUp, type Owner } from './sql';
 import { makeCode, readSession } from './tokens';
 import { pgliteDb, type TestDb } from '@/test/portalDb';
-import { createCodeAuth } from '@/lib/portalCodeAuth';
+import { createCodeAuth, SessionMayRemain } from '@/lib/portalCodeAuth';
 import { createPortalRequests } from '@/lib/portalRequests';
 
 // The browser's sign-in against the real addresses and a database inside the test. Everything is made up.
@@ -19,6 +19,8 @@ const HANDLERS = { GET: sessionGet, POST: sessionPost, DELETE: sessionDelete };
 
 let db: TestDb;
 let code: string;
+/** Makes one more made-up person and gives their code. */
+let another: () => Promise<string>;
 /** The database, cut off from the addresses: every statement of theirs fails. */
 let down = false;
 
@@ -30,7 +32,7 @@ const setting = (): Setting => ({
 });
 
 /** What can happen between a request and its reply. */
-type Between = 'fine' | 'never sent' | 'reply lost';
+type Between = 'fine' | 'never sent' | 'reply lost' | 'body lost';
 
 /** A browser: one cookie jar, and the addresses behind `fetch`. */
 const browser = () => {
@@ -52,6 +54,8 @@ const browser = () => {
         if (between === 'reply lost') throw new TypeError('the connection broke');
         const set = reply.headers.get('set-cookie')?.split(';')[0];
         if (set) jar = set.endsWith('=') ? '' : set;
+        // The headers arrived, cookie and all, and the rest of the reply did not.
+        if (between === 'body lost') return new Response('{"ok":', { status: reply.status });
         return reply;
     };
     let isOnline = true;
@@ -82,6 +86,11 @@ beforeEach(async () => {
     const company = (await makeCompany(db.run, owner, { name: 'Example Bakery', seats: 3, first: 'Pat Example' }, made, NOW))!;
     await makeProject(db.run, owner, { company: company.company, name: 'Website', title: PORTAL_INTAKE.title, questions: PORTAL_INTAKE.questions }, NOW);
     code = made.shown;
+    another = async () => {
+        const next = makeCode(keys.tagKey, NOW);
+        await makeCompany(db.run, owner, { name: 'Example Garage', seats: 3, first: 'Sam Example' }, next, NOW);
+        return next.shown;
+    };
 });
 
 describe('signing in with a code', () => {
@@ -164,7 +173,9 @@ describe('when there is no clear answer', () => {
     it.each([
         ['a page of some other site', new Response('<html>', { status: 200 })],
         ['no "signedIn" at all', new Response('{}', { status: 200 })],
-        ['a person without a name', new Response('{"signedIn":{"role":"person"}}', { status: 200 })],
+        ['a person without a name', new Response('{"signedIn":{"role":"person","company":"Example Bakery","admin":true}}', { status: 200 })],
+        ['a person without a company', new Response('{"signedIn":{"role":"person","name":"Pat Example","admin":true}}', { status: 200 })],
+        ['a person with no word on being admin', new Response('{"signedIn":{"role":"person","name":"Pat Example","company":"Example Bakery"}}', { status: 200 })],
         ['an address that is not there', new Response('{"error":"not found"}', { status: 404 })],
     ])('rejects %s', async (_what, reply) => {
         const auth = createCodeAuth(createPortalRequests(async () => reply), () => true);
@@ -185,6 +196,40 @@ describe('when there is no clear answer', () => {
         down = true;
         await expect(pat.auth.signOut()).rejects.toBeDefined();
         expect(pat.hasCookie()).toBe(false);
+    });
+
+    it('never calls it signed out on a retry, once the server may still hold the session', async () => {
+        const pat = browser();
+        await pat.auth.signInWithCode(code);
+        down = true;
+        await expect(pat.auth.signOut()).rejects.toBeDefined();
+        down = false;
+        // The cookie is gone, so a second try can end nothing. The session's row is still there.
+        await expect(pat.auth.signOut()).rejects.toBeInstanceOf(SessionMayRemain);
+        await expect(pat.auth.signOut()).rejects.toBeInstanceOf(SessionMayRemain);
+    });
+
+    it('forgets that once somebody signs in again', async () => {
+        const pat = browser();
+        await pat.auth.signInWithCode(code);
+        down = true;
+        await expect(pat.auth.signOut()).rejects.toBeDefined();
+        down = false;
+        expect(await pat.auth.signInWithCode(await another())).toBe('in');
+        await pat.auth.signOut();
+        expect(pat.hasCookie()).toBe(false);
+    });
+
+    it('does not take just any 200 for a sign-out', async () => {
+        const auth = createCodeAuth(createPortalRequests(async () => new Response('<html>', { status: 200 })), () => true);
+        await expect(auth.signOut()).rejects.toBeDefined();
+    });
+
+    it('says "in" when the cookie arrived and the rest of the reply did not', async () => {
+        const pat = browser();
+        pat.then('body lost');
+        expect(await pat.auth.signInWithCode(code)).toBe('in');
+        expect(await pat.auth.client()).toEqual(PERSON);
     });
 
     it('sign-out rejects when the request never left, and works on the next try', async () => {
