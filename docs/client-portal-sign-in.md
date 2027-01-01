@@ -145,6 +145,20 @@ nobody out." A release that lets real clients in behind a sign-in must not run w
 4. **A portal page** asks who is signed in. Nobody: the visitor is sent to sign-in.
 5. **"Sign out"** ends the session, then shows sign-in.
 
+### The ways in and out
+
+These hold for every sign-in, the stand-in and the ones after it.
+
+- **Signing in leads back to the page that was asked for.** Somebody who asks for "Your decisions" while
+  signed out signs in and lands there. The sign-in page's address says where: `?next=/portal/decisions`.
+- **`next` can name a page of the portal and nothing else.** The two pages are compared letter for
+  letter. Anything else, another site's address among them, leads to `/portal`, so a link to sign-in can
+  never send anybody away from the portal.
+- **"Who is signed in" and "Sign out" are at the top of every portal page,** not under all of it, where a
+  long list of answers would bury them.
+- **Signing out says so.** The sign-in page shows "You are signed out.", a screen reader hears it, and the
+  keyboard is at the page's heading.
+
 ### Files and tests, slice 2a
 
 | File | Holds |
