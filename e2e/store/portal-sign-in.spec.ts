@@ -252,7 +252,7 @@ test.describe('with sign-in on', () => {
             await expect(passwordField(page)).toBeVisible();
             const controls = page.locator('.portal a, .portal button, .portal input:not([type="checkbox"]), .portal label.portal-show');
             for (const box of await controls.evaluateAll((all) => all.map((el) => el.getBoundingClientRect().toJSON()))) {
-                expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(24);
+                expect(Math.min(box.width, box.height), JSON.stringify(box)).toBeGreaterThanOrEqual(44);
             }
         }
         await context.close();

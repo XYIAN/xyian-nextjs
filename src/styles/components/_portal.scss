@@ -66,6 +66,12 @@
     margin-top: 1.5rem;
 }
 
+// Everything a finger presses in the portal is at least 44px tall. PrimeReact's own button, and a link
+// that looks like one, is 41px.
+.portal .p-button {
+    min-height: 2.75rem;
+}
+
 .portal-link {
     display: inline-flex;
     align-items: center;
