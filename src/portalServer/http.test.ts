@@ -320,6 +320,7 @@ describe('session', () => {
         const cookie = await signIn((await company('Example Bakery', 'Robin')).code);
         const out = await call(sessionDelete, 'session', { method: 'DELETE', cookie });
         expect(out.status).toBe(200);
+        expect(out.json).toEqual({ ok: true, ended: true });
         expect(out.set).toBe('__Host-xyian-portal=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax');
         expect(Number((await db.run(`SELECT count(*)::int AS n FROM portal_session WHERE role = 'person'`))[0].n)).toBe(0);
 
@@ -335,6 +336,8 @@ describe('session', () => {
             for (const cookie of [undefined, '__Host-xyian-portal=nonsense']) {
                 const out = await call(sessionDelete, 'session', { method: 'DELETE', cookie });
                 expect([out.status, out.set]).toEqual([200, '__Host-xyian-portal=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax']);
+                // It says that it ended nothing, so that no page claims more than happened.
+                expect(out.json).toEqual({ ok: true, ended: false });
             }
         });
         expect([asked, opened]).toEqual([0, 0]);

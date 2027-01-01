@@ -37,12 +37,13 @@ type Between = 'fine' | 'never sent' | 'reply lost' | 'body lost';
 /** A browser: one cookie jar, and the addresses behind `fetch`. */
 const browser = () => {
     let jar = '';
-    let next: Between = 'fine';
+    /** What goes wrong, and with which next request of that method. */
+    const wrong: Array<{ what: Between; method: string }> = [];
     const sent: string[] = [];
     const fetcher: typeof fetch = async (input, init) => {
         const method = (init?.method ?? 'GET') as keyof typeof HANDLERS;
-        const between = next;
-        next = 'fine';
+        const at = wrong.findIndex((one) => one.method === method);
+        const between = at < 0 ? 'fine' : wrong.splice(at, 1)[0].what;
         if (between === 'never sent') throw new TypeError('no connection');
         sent.push(method);
         const headers = new Headers(init?.headers);
@@ -61,8 +62,10 @@ const browser = () => {
     let isOnline = true;
     return {
         auth: createCodeAuth(createPortalRequests(fetcher), () => isOnline),
+        /** Another tab of the same browser: the same cookie, and nothing else shared. */
+        tab: () => createCodeAuth(createPortalRequests(fetcher), () => true),
         sent,
-        then: (what: Between) => (next = what),
+        then: (what: Between, method = 'POST') => wrong.push({ what, method }),
         offline: () => (isOnline = false),
         hasCookie: () => jar !== '',
     };
@@ -143,9 +146,13 @@ describe('signing in with a code', () => {
     it('waits for its earlier requests to end before it sends a code', async () => {
         const order: string[] = [];
         let release = () => {};
+        let first = true;
         const requests = createPortalRequests(async (_input, init) => {
             const method = init?.method ?? 'GET';
-            if (method === 'GET') await new Promise<void>((done) => (release = done));
+            if (first) {
+                first = false;
+                await new Promise<void>((done) => (release = done));
+            }
             order.push(method);
             return new Response('{"ok":true,"signedIn":null}', { status: 200 });
         });
@@ -153,10 +160,10 @@ describe('signing in with a code', () => {
         const asking = auth.client();
         const signing = auth.signInWithCode(code);
         await new Promise((done) => setTimeout(done, 10));
-        expect(order).toEqual([]);
+        expect(order).not.toContain('POST');
         release();
         await Promise.all([asking, signing]);
-        expect(order).toEqual(['GET', 'POST']);
+        expect(order.at(-1)).toBe('POST');
     });
 });
 
@@ -164,7 +171,7 @@ describe('when there is no clear answer', () => {
     it('asking who is signed in rejects, and never says "nobody"', async () => {
         const pat = browser();
         await pat.auth.signInWithCode(code);
-        pat.then('never sent');
+        pat.then('never sent', 'GET');
         await expect(pat.auth.client()).rejects.toBeDefined();
         down = true;
         await expect(pat.auth.client()).rejects.toBeDefined();
@@ -206,10 +213,33 @@ describe('when there is no clear answer', () => {
         down = false;
         // The cookie is gone, so a second try can end nothing. The session's row is still there.
         await expect(pat.auth.signOut()).rejects.toBeInstanceOf(SessionMayRemain);
-        await expect(pat.auth.signOut()).rejects.toBeInstanceOf(SessionMayRemain);
+        // Nor from another tab, or after a reload, which know nothing of the first try.
+        await expect(pat.tab().signOut()).rejects.toBeInstanceOf(SessionMayRemain);
     });
 
-    it('forgets that once somebody signs in again', async () => {
+    it('counts two presses of "Sign out" as one', async () => {
+        const pat = browser();
+        await pat.auth.signInWithCode(code);
+        await Promise.all([pat.auth.signOut(), pat.auth.signOut()]);
+        expect(pat.sent.filter((method) => method === 'DELETE')).toHaveLength(1);
+    });
+
+    it("never lets a failed try open somebody else's session as if it were one's own", async () => {
+        const pat = browser();
+        await pat.auth.signInWithCode(code);
+        pat.then('never sent');
+        expect(await pat.tab().signInWithCode(await another())).toBe('unavailable');
+    });
+
+    it('does not say "in" when it could not ask who was here before', async () => {
+        const pat = browser();
+        await pat.auth.signInWithCode(code);
+        pat.then('never sent', 'GET');
+        pat.then('never sent');
+        expect(await pat.tab().signInWithCode(await another())).toBe('unavailable');
+    });
+
+    it('signs out as usual once somebody signs in again', async () => {
         const pat = browser();
         await pat.auth.signInWithCode(code);
         down = true;
@@ -235,7 +265,7 @@ describe('when there is no clear answer', () => {
     it('sign-out rejects when the request never left, and works on the next try', async () => {
         const pat = browser();
         await pat.auth.signInWithCode(code);
-        pat.then('never sent');
+        pat.then('never sent', 'DELETE');
         await expect(pat.auth.signOut()).rejects.toBeDefined();
         expect(pat.hasCookie()).toBe(true);
         await pat.auth.signOut();
