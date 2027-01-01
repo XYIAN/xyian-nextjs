@@ -414,6 +414,33 @@ and the pages in the next pull request are written for both:
 A page also waits for its own earlier requests to end before it signs somebody in: a late reply that
 takes a dead cookie away would otherwise take the new one.
 
+#### The browser's side
+
+One small module sends the requests and one signs in with them. No page shows it yet.
+
+- **A request waits 15 seconds,** longer than the server's 8, and is then dropped. A dropped request can
+  no longer set or take a cookie.
+- **Signing in waits for every earlier request to end** before it sends the code.
+- **Offline sends nothing:** the code is not spent, and the page can say why.
+
+| What came back to a code | Signing in says |
+|---|---|
+| 200 and `ok` | `in` |
+| 401, and every earlier try of this code had a reply | `refused` |
+| 401, after a try of the same code that got no reply, a 500 or a 503 | `new-code`: it may be spent, so ask for another |
+| No reply, a 500, a 503, or anything not understood | `unavailable` |
+| The browser says it is offline | `offline` |
+
+A code typed with other spaces, dashes or capitals is the same code: the browser and the server tidy it
+with one function.
+
+| Asking or ending | Resolves | Rejects |
+|---|---|---|
+| Who is signed in | A person's name, company and whether they are its admin; or nobody | Anything else, no reply included: `null` is only ever an answer |
+| Sign out | 200 | Anything else. The server may have dropped the cookie and still not ended the session |
+
+The owner's session reads as nobody here. His pages come with their own slice.
+
 #### Accepted, and why
 
 - **A used code and a made-up one can be told apart by time,** and with the database down by 503 against
