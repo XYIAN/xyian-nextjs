@@ -235,13 +235,13 @@
     }
 }
 
-// Who is signed in, and the way out, under the page.
+// Who is signed in, and the way out, above the page.
 .portal-who {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 0.25rem 1rem;
-    margin: 2.5rem 0 0;
+    margin: 0 0 1rem;
     color: var(--color-text-soft);
 
     button {
