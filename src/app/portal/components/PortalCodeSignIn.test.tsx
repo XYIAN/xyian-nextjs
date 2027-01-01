@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CodeAuth, CodeSignIn } from '@/lib/portalCodeAuth';
+import { CODE_LINK_SCRIPT, takeCarriedCode } from '@/lib/portalCodeLink';
 import PortalCodeSignIn from './PortalCodeSignIn';
 
 // The router stays the same between renders, as the real one does.
@@ -33,9 +34,16 @@ const button = () => screen.getByRole('button', { name: 'Sign in' });
 const said = () => screen.getByRole('status');
 /** The field holding the code: it arrives a tick after the page. */
 const holding = (code: string) => vi.waitFor(() => expect(screen.getByRole('textbox', { name: 'Your code' })).toHaveValue(code));
-const tick = () => act(() => new Promise<void>((done) => setTimeout(done, 5)));
+/** Opens an address as the browser does: the head's script runs before the page. */
+const arrive = (rest: string) => {
+    at(rest);
+    new Function(CODE_LINK_SCRIPT)();
+};
 
-beforeEach(() => at());
+beforeEach(() => {
+    takeCarriedCode();
+    at();
+});
 afterEach(() => replace.mockClear());
 
 describe('PortalCodeSignIn: the form', () => {
@@ -104,12 +112,24 @@ describe('PortalCodeSignIn: the form', () => {
         await userEvent.type(await field(), 'abcd{Enter}');
         expect(said()).toHaveTextContent('Signing in.');
         expect(button()).toBeDisabled();
+        expect(await field()).toHaveAttribute('readonly');
         await userEvent.type(await field(), '{Enter}');
         // A disabled button holds back the keyboard. The form holds back anything else that sends it.
         fireEvent.submit(button().closest('form')!);
         expect(auth.signInWithCode).toHaveBeenCalledTimes(1);
         await act(async () => answer('refused'));
         expect(button()).toBeEnabled();
+        expect(await field()).not.toHaveAttribute('readonly');
+    });
+
+    it('moves nobody who has left the page before the answer came', async () => {
+        let answer!: (value: CodeSignIn) => void;
+        const { open } = authThat({ signInWithCode: vi.fn(() => new Promise<CodeSignIn>((done) => (answer = done))) });
+        const page = render(<PortalCodeSignIn open={open} />);
+        await userEvent.type(await field(), 'abcd{Enter}');
+        page.unmount();
+        await act(async () => answer('in'));
+        expect(replace).not.toHaveBeenCalled();
     });
 });
 
@@ -170,31 +190,41 @@ describe('PortalCodeSignIn: a try that fails', () => {
         expect(replace).not.toHaveBeenCalled();
     });
 
-    it('does not ask again who is signed in when the code was refused', async () => {
-        const auth = await tryWith('refused');
+    it.each([
+        ['refused', 'That code did not work. Check it, or ask for a new one. This device is signed in as Maya.'],
+        ['new-code', 'That code did not work. Ask for a new one. This device is signed in as Maya.'],
+    ] as const)('names whoever is signed in when the code was %s', async (answer, words) => {
+        const client = vi.fn<CodeAuth['client']>().mockRejectedValueOnce(new Error('down')).mockResolvedValue(MAYA);
+        render(<PortalCodeSignIn open={authThat({ client, signInWithCode: async () => answer }).open} />);
+        await userEvent.type(await field(), 'abcd{Enter}');
+        expect(said()).toHaveTextContent(words);
+        expect(await field()).toHaveAttribute('aria-invalid', 'true');
+        expect(screen.getByRole('link', { name: 'Go to your portal' })).toHaveAttribute('href', '/portal');
+    });
+
+    it('asks nothing more of sign-in while offline', async () => {
+        const auth = await tryWith('offline');
         expect(auth.client).toHaveBeenCalledTimes(1);
     });
 });
 
 describe('PortalCodeSignIn: a link that carries a code', () => {
-    it('takes the code out of the address, puts it in the field and presses nothing', async () => {
-        at('?next=%2Fportal%2Fdecisions#code=ABCD-EFGH');
+    it('puts the code in the field and presses nothing', async () => {
+        arrive('?next=%2Fportal%2Fdecisions#code=ABCD-EFGH');
         const { auth, open } = authThat();
         render(<PortalCodeSignIn open={open} />);
         await holding('ABCD-EFGH');
-        await tick();
-        expect(window.location.hash).toBe('');
-        expect(window.location.search).toBe('?next=%2Fportal%2Fdecisions');
         expect(auth.signInWithCode).not.toHaveBeenCalled();
     });
 
     it('shows the form with the code even on a signed-out address', async () => {
-        at('?signed=out#code=ABCD');
+        arrive('?signed=out#code=ABCD');
         render(<PortalCodeSignIn open={authThat().open} />);
         await holding('ABCD');
     });
 
     it('takes the code of a second link opened on the same page', async () => {
+        arrive('');
         render(<PortalCodeSignIn open={authThat().open} />);
         await field();
         await act(async () => {
@@ -202,16 +232,15 @@ describe('PortalCodeSignIn: a link that carries a code', () => {
             window.dispatchEvent(new HashChangeEvent('hashchange'));
         });
         await holding('WXYZ');
-        await tick();
-        expect(window.location.hash).toBe('');
     });
 
-    it('leaves any other part after # alone', async () => {
-        at('#help');
+    it('does not fill the code in again when the page is shown again', async () => {
+        arrive('#code=ABCD');
+        const first = render(<PortalCodeSignIn open={authThat().open} />);
+        await holding('ABCD');
+        first.unmount();
         render(<PortalCodeSignIn open={authThat().open} />);
         expect(await field()).toHaveValue('');
-        await tick();
-        expect(window.location.hash).toBe('#help');
     });
 });
 

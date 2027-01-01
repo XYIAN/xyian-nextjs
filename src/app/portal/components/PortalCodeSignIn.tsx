@@ -7,6 +7,7 @@ import { Button } from 'primereact/button';
 import { CODE_SIGN_IN_WORDS as WORDS } from '@/constants/portalSignIn';
 import { tidyCode } from '@/lib/portalCode';
 import { openCodeAuth, type CodeAuth } from '@/lib/portalCodeAuth';
+import { takeCarriedCode } from '@/lib/portalCodeLink';
 import { afterSignIn, signInFor } from '@/lib/portalPaths';
 
 interface FormProps {
@@ -54,11 +55,12 @@ const CodeForm = ({ auth, carried, to, again, onIn }: FormProps) => {
         setSaid(WORDS.signingIn);
         const answer = await signIn.signInWithCode(code).catch(() => 'unavailable' as const);
         if (answer === 'in') return onIn();
-        // A reply can be lost after the session arrived, so the page never suggests that nobody is here.
-        const here = answer === 'unavailable' ? await signIn.client().catch(() => null) : null;
+        // Somebody can be signed in all the same, after a reply that was lost: the page never suggests
+        // that nobody is. Offline, there is no asking.
+        const here = answer === 'offline' ? null : await signIn.client().catch(() => null);
         setBusy(false);
-        if (answer === 'refused' || answer === 'new-code') return mark(WORDS[answer]);
         setHolder(here?.name ?? '');
+        if (answer === 'refused' || answer === 'new-code') return mark(WORDS[answer]);
         setSaid(WORDS[answer]);
     };
 
@@ -81,9 +83,10 @@ const CodeForm = ({ auth, carried, to, again, onIn }: FormProps) => {
                         aria-invalid={wrong || undefined}
                         aria-describedby={wrong ? `${id}-said` : undefined}
                         value={code}
+                        // Held while a try is under way, so that the answer is never about other words.
+                        readOnly={busy}
                         onChange={(event) => {
                             setCode(event.target.value);
-                            if (busy) return;
                             setWrong(false);
                             setSaid('');
                             setHolder('');
@@ -129,9 +132,6 @@ const SignedOut = ({ words, onAgain }: { words: (typeof WORDS)['out' | 'here']; 
     );
 };
 
-/** The code a link holds after its `#`, which a browser sends to no server. */
-const carriedCode = () => new URLSearchParams(window.location.hash.slice(1)).get('code');
-
 /**
  * Sign-in to the portal by code: one field and one button. It has no look of its own yet, and no page
  * shows it until the answers are kept on the server.
@@ -149,22 +149,23 @@ const PortalCodeSignIn = ({ open = openCodeAuth }: { open?: () => CodeAuth }) =>
     const [carried, setCarried] = useState('');
     const [again, setAgain] = useState(false);
 
+    // The head's script has taken the code out of the address already: see lib/portalCodeLink.
     useEffect(() => {
-        let later: ReturnType<typeof setTimeout>;
         const take = () => {
-            const code = carriedCode();
-            if (code === null) return;
-            // Out of the address at once. A tick later, so that Next.js has its hands on the history too.
-            later = setTimeout(() => {
-                window.history.replaceState(null, '', window.location.pathname + window.location.search);
-                setCarried(code);
-            });
+            const code = takeCarriedCode();
+            if (code !== null) setCarried(code);
         };
         take();
         window.addEventListener('hashchange', take);
+        return () => window.removeEventListener('hashchange', take);
+    }, []);
+
+    // False once the person has left: a reply that comes later moves them nowhere.
+    const here = useRef(false);
+    useEffect(() => {
+        here.current = true;
         return () => {
-            clearTimeout(later);
-            window.removeEventListener('hashchange', take);
+            here.current = false;
         };
     }, []);
 
@@ -211,7 +212,7 @@ const PortalCodeSignIn = ({ open = openCodeAuth }: { open?: () => CodeAuth }) =>
     }
     return (
         // A new form for a new code from a link.
-        <CodeForm key={carried} auth={() => auth.current} carried={carried} to={to} again={again} onIn={() => router.replace(to)} />
+        <CodeForm key={carried} auth={() => auth.current} carried={carried} to={to} again={again} onIn={() => here.current && router.replace(to)} />
     );
 };
 

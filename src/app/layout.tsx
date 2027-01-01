@@ -12,6 +12,7 @@ import { AppChrome } from '@/components/AppChrome';
 import { SiteFooter } from '@/components/SiteFooter';
 import { SITE } from '@/constants/site';
 import { MOTION_SCRIPT } from '@/effects/motion';
+import { CODE_LINK_SCRIPT } from '@/lib/portalCodeLink';
 
 const inter = Inter({ subsets: ['latin'] });
 
@@ -42,6 +43,8 @@ export default function RootLayout({
         // The script below sets data-motion before React starts, so React must not mind the difference.
         <html lang='en' data-scroll-behavior='smooth' suppressHydrationWarning>
             <head>
+                {/* First, so that no other script can read a sign-in code in the address. */}
+                <script dangerouslySetInnerHTML={{ __html: CODE_LINK_SCRIPT }} />
                 <script dangerouslySetInnerHTML={{ __html: MOTION_SCRIPT }} />
             </head>
             <body className={inter.className}>
