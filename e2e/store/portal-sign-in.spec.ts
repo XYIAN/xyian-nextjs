@@ -119,7 +119,8 @@ test.describe('with sign-in on', () => {
         }
         await signIn(page, STAND_IN.email, STAND_IN.password);
         await expect(said(page)).toHaveText('Too many tries. Wait 10 minutes, then try again.');
-        await expect(page).toHaveURL(/\/portal\/sign-in$/);
+        // Still on sign-in, at the address that signing out left.
+        await expect(page).toHaveURL(/\/portal\/sign-in\?signed=out$/);
 
         await page.clock.fastForward('10:30');
         await signIn(page, STAND_IN.email, STAND_IN.password);

@@ -81,6 +81,24 @@ describe('PortalGate', () => {
     });
 });
 
+describe('PortalGate, when signing out gets no answer', () => {
+    it('stays, says so, and signs out on the next try', async () => {
+        const { auth, open } = authWith(async () => BAKERY);
+        auth.signOut.mockRejectedValueOnce(new Error('no reply'));
+        render(<PortalGate open={open}>{PAGE}</PortalGate>);
+        const out = await screen.findByRole('button', { name: 'Sign out' });
+        expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+
+        await userEvent.click(out);
+        expect(screen.getByRole('alert')).toHaveTextContent('Signing out did not work. Try again.');
+        expect(screen.getByText('The questions.')).toBeInTheDocument();
+        expect(replace).not.toHaveBeenCalled();
+
+        await userEvent.click(out);
+        expect(replace).toHaveBeenCalledWith('/portal/sign-in?signed=out');
+    });
+});
+
 describe('PortalPages', () => {
     it('with sign-in off, opens the pages as it always did', () => {
         render(<PortalPages signIn='off'>{PAGE}</PortalPages>);
