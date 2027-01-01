@@ -1,6 +1,6 @@
 import type { PortalAuth, PortalClient } from './portalAuth';
 import { tidyCode } from './portalCode';
-import type { PortalRequests } from './portalRequests';
+import { createPortalRequests, type PortalRequests } from './portalRequests';
 
 /** What trying a code came to. `new-code`: this one may be spent without a session, so ask for another. */
 export type CodeSignIn = 'in' | 'refused' | 'new-code' | 'unavailable' | 'offline';
@@ -76,3 +76,8 @@ export const createCodeAuth = (requests: PortalRequests, online: () => boolean =
     };
     return auth;
 };
+
+let shared: CodeAuth | undefined;
+
+/** The browser's sign-in by code. One for every page, so that their requests wait for each other. */
+export const openCodeAuth = (): CodeAuth => (shared ??= createCodeAuth(createPortalRequests()));

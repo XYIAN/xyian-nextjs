@@ -457,6 +457,32 @@ and that the server could not confirm the end of the session.
 
 The owner's session reads as nobody here. His pages come with their own slice.
 
+#### The page with codes
+
+Built, with no look of its own yet, and not shown: `codes` stays "not available" until the answers are
+kept on the server. Its words are the ones drawn for the owner.
+
+| When | The page |
+|---|---|
+| Nobody is signed in, or it cannot be asked | One field, "Your code", and one button |
+| A link carried a code, as `/portal/sign-in#code=…` | Has it in the field. The person presses "Sign in" |
+| Somebody is signed in already | Opens the portal |
+| The button, with nothing typed | Asks for the code and sends nothing |
+| A try is under way | Says so. The button does nothing more, and the field cannot be changed |
+| `refused`, `new-code` | Says so under the field, marks the field, and puts the keyboard there. Names whoever is signed in, if somebody is |
+| `unavailable` | Says so. Names whoever is signed in, if somebody is, with a way to the portal |
+| `offline` | Says that nothing was sent |
+| Signed out | Says so in place of the form, with "Sign in again". The keyboard is at its heading |
+| Signed out, but the server could not confirm it | The same, and says that |
+
+**A code in a link is taken out of the address by a script in the `<head>`,** before any other script
+of the page runs: the site's analytics reads addresses. It holds the code in memory for the page, which
+takes it once. A reply that arrives after the person has left the sign-in page moves them nowhere.
+
+What was typed stays in the field after every try that fails. "Signed out" is said only when sign-in
+answered that nobody is here. One set of requests serves every page, so that a late sign-out cannot take
+away the session of a sign-in that follows it.
+
 #### Accepted, and why
 
 - **A used code and a made-up one can be told apart by time,** and with the database down by 503 against
@@ -507,9 +533,10 @@ Somebody who is not the owner gets "not found" at every owner's address, signed 
 
 ### The sign-in screens
 
-Designed again before the sign-in page by code is built (the third part of slice 2). Two directions are
-drawn as stills with a made-up company, and the owner picks one. Whichever it is:
+The look is picked from stills before the screens are switched on, and is not picked yet. The page by
+code is built first, with no look of its own, so that the picked one can be laid over it. Whichever it is:
 
+- **The XYIAN mark stands with no background behind it.**
 - **Three states are designed, not one:** signing in, a code that did not work, and signed out.
 - **One field and one button.** The code is pasted or typed. Nothing else is asked.
 - **A code that did not work is said beside the field,** and the field is marked as wrong. The words are

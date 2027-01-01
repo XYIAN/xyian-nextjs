@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { PortalAuth } from '@/lib/portalAuth';
+import { SessionMayRemain } from '@/lib/portalCodeAuth';
 import PortalFrame from './PortalFrame';
 import PortalGate from './PortalGate';
 import PortalPages from './PortalPages';
@@ -140,5 +141,17 @@ describe('PortalFrame', () => {
         expect(screen.getByText('The portal is not available right now.')).toBeInTheDocument();
         expect(screen.queryByText(/Your answers are kept/)).not.toBeInTheDocument();
         expect(container.querySelector('main')).toHaveAttribute('data-sign-in', 'closed');
+    });
+});
+
+describe('PortalGate: a sign-out the server could not confirm', () => {
+    it('leads to sign-in, which says that only this device is signed out', async () => {
+        const { auth, open } = authWith(async () => BAKERY);
+        auth.signOut.mockRejectedValueOnce(new SessionMayRemain());
+        render(<PortalGate open={open}>{PAGE}</PortalGate>);
+        await userEvent.click(await screen.findByRole('button', { name: 'Sign out' }));
+        expect(replace).toHaveBeenCalledWith('/portal/sign-in?signed=here');
+        expect(screen.queryByText('The questions.')).not.toBeInTheDocument();
+        expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     });
 });
