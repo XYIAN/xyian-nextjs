@@ -8,7 +8,7 @@ export const PROJECT_LIST: ProjectModel[] = [
             'XYIAN Software Public web application built with nextjs & typescript',
         longDetails:
             'A comprehensive software company website showcasing our services, team, and portfolio. Built with modern web technologies including Next.js 15, TypeScript, PrimeReact, and SCSS. Features responsive design, SEO optimization, and smooth animations.',
-        imgSrc: '/svg-logos/XYIAN_Primary.svg',
+        imgSrc: '/svg-logos/XYIAN_Primary_clear.svg',
         url: 'https://xyian.com/',
         technologies: [
             'Next.js 15',
@@ -34,7 +34,7 @@ export const PROJECT_LIST: ProjectModel[] = [
         description: 'XYIAN Software Example Fitness application',
         longDetails:
             'A comprehensive fitness tracking application designed to help users achieve their health goals. Features workout planning, progress tracking, nutrition logging, and social features for community engagement.',
-        imgSrc: '/svg-logos/XYIAN_g1.svg',
+        imgSrc: '/svg-logos/XYIAN_g1_clear.svg',
         url: 'https://xyian.com/',
         technologies: [
             'React Native',
@@ -106,7 +106,7 @@ export const PROJECT_LIST: ProjectModel[] = [
         description: 'XYIAN Software basic AI integration Example',
         longDetails:
             'An innovative AI-powered application demonstrating the integration of machine learning and artificial intelligence in modern web applications. Features natural language processing, image recognition, and predictive analytics.',
-        imgSrc: '/svg-logos/XYIAN_g4.svg',
+        imgSrc: '/svg-logos/XYIAN_g4_clear.svg',
         url: 'https://xyian.com/',
         technologies: [
             'Python',

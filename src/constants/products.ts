@@ -14,7 +14,7 @@ export interface StoreProduct {
 const DETAILS: Record<ProductId, Pick<StoreProduct, 'description' | 'imgSrc'>> = {
     'xys-brushed-hoodie': {
         description: 'Brushed fleece hoodie with the XY mark.',
-        imgSrc: '/svg-logos/XYIAN_g1.svg',
+        imgSrc: '/svg-logos/XYIAN_g1_clear.svg',
     },
     'start-up-bro-mug': {
         description: 'Ceramic mug for the first stand-up of the day.',
@@ -22,7 +22,7 @@ const DETAILS: Record<ProductId, Pick<StoreProduct, 'description' | 'imgSrc'>> =
     },
     'xys-drone-tee': {
         description: 'Cotton tee with the XY drone print.',
-        imgSrc: '/svg-logos/XYIAN_g4.svg',
+        imgSrc: '/svg-logos/XYIAN_g4_clear.svg',
     },
 };
 

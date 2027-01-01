@@ -12,7 +12,7 @@ interface ProjectPictureProps extends Pick<ImageProps, 'priority'> {
 const ProjectPicture = ({ project, size, priority }: ProjectPictureProps) => (
     <ViewTransition name={`project-${projectSlug(project.title)}`} share='fx-travel' default='none'>
         <Image
-            src={project.imgSrc || '/svg-logos/XYIAN_Primary.svg'}
+            src={project.imgSrc || '/svg-logos/XYIAN_Primary_clear.svg'}
             alt=''
             width={size}
             height={size}
