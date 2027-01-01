@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 -   Client portal (still off in production): a build can ask another set of questions. `NEXT_PUBLIC_PORTAL_INTAKE=vision` asks the vision interview: 15 general questions about what a client wants a site to be, how it should look and feel, and how customers should use it, asked before anything is shown. Not set, a build asks the five generic questions as before. Each set keeps its own answers in the browser.
 -   Client portal (still off in production): signing in leads back to the page that was asked for, and never anywhere outside the portal. Who is signed in and "Sign out" are at the top of each page, and after signing out the sign-in page says "You are signed out."
 -   Client portal (still off in production): `DELETE /api/portal/session` now also says `ended`, whether it ended a session. The browser's side of sign-in by code is written and tested; no page shows it yet.
+-   Client portal (still off in production): the sign-in page by code is built, and no address shows it yet. A code carried in a link's `#` part is taken out of the address before any other script on the page runs.
 
 ### Changed
 
