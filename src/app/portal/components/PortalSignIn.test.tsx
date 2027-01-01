@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { PortalAuth } from '@/lib/portalAuth';
@@ -151,5 +151,110 @@ describe('PortalSignIn: from an invitation', () => {
         expect(said()).toHaveTextContent('That invitation does not work. If you have chosen a password already, sign in.');
         expect(screen.getByRole('link', { name: 'Sign in' })).toHaveAttribute('href', '/portal/sign-in');
         expect(replace).not.toHaveBeenCalled();
+    });
+});
+
+describe('PortalSignIn: the ways in and out', () => {
+    const signInNow = async () => {
+        await userEvent.type(await address(), 'client@example.com');
+        await userEvent.type(password(), 'bread-and-butter{Enter}');
+    };
+
+    it('leads back to the page that was asked for', async () => {
+        at('?next=%2Fportal%2Fdecisions');
+        render(<PortalSignIn open={authThat().open} />);
+        await signInNow();
+        expect(replace).toHaveBeenCalledWith('/portal/decisions');
+    });
+
+    it('never leads away from the portal, whatever the address says', async () => {
+        at('?next=https%3A%2F%2Fevil.example%2F');
+        render(<PortalSignIn open={authThat().open} />);
+        await signInNow();
+        expect(replace).toHaveBeenCalledWith('/portal');
+        expect(replace).toHaveBeenCalledTimes(1);
+    });
+
+    it('takes somebody who is signed in already to the page that was asked for', async () => {
+        at('?next=%2Fportal%2Fdecisions');
+        render(<PortalSignIn open={authThat({ client: async () => ({ id: 'x', name: 'Example Bakery' }) }).open} />);
+        await vi.waitFor(() => expect(replace).toHaveBeenCalledWith('/portal/decisions'));
+    });
+
+    it('says that somebody has signed out, with the keyboard at the heading', async () => {
+        at('?signed=out');
+        render(<PortalSignIn open={authThat().open} />);
+        // The page that waits has the same heading, so wait for the form before taking hold of it.
+        await address();
+        await vi.waitFor(() => expect(said()).toHaveTextContent('You are signed out.'));
+        expect(screen.getByRole('heading', { level: 1, name: 'Sign in to your portal' })).toHaveFocus();
+    });
+
+    it('says nothing of signing out to somebody who just arrived', async () => {
+        render(<PortalSignIn open={authThat().open} />);
+        await address();
+        expect(said()).toBeEmptyDOMElement();
+        expect(document.body).toHaveFocus();
+    });
+
+    it('puts the line into a page that is already up, so that it is read out', async () => {
+        vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+        try {
+            at('?signed=out');
+            render(<PortalSignIn open={authThat().open} />);
+            await act(async () => {});
+            expect(screen.getByRole('textbox', { name: 'Email address' })).toBeInTheDocument();
+            expect(said()).toBeEmptyDOMElement();
+            await act(async () => void vi.advanceTimersByTime(1));
+            expect(said()).toHaveTextContent('You are signed out.');
+        } finally {
+            vi.useRealTimers();
+        }
+    });
+
+    it('does not claim that somebody is signed out when it cannot ask', async () => {
+        at('?signed=out');
+        render(<PortalSignIn open={authThat({ client: () => Promise.reject(new Error('no reply')) }).open} />);
+        await address();
+        await act(() => new Promise((done) => setTimeout(done, 5)));
+        expect(said()).toBeEmptyDOMElement();
+    });
+
+    it('keeps the page that was asked for in its own links', async () => {
+        at('?next=%2Fportal%2Fdecisions');
+        render(<PortalSignIn open={authThat().open} demo={{ invitation: 'example-invitation', email: 'client@example.com' }} />);
+        expect(await screen.findByRole('link', { name: 'Open the invitation' })).toHaveAttribute(
+            'href',
+            '/portal/sign-in?next=%2Fportal%2Fdecisions&invitation=example-invitation',
+        );
+    });
+
+    it('keeps it on the way back from an invitation that no longer works', async () => {
+        at('?next=%2Fportal%2Fdecisions&invitation=used');
+        render(<PortalSignIn open={authThat({ accept: async () => 'refused' }).open} />);
+        await userEvent.type(await screen.findByLabelText('Password', { selector: 'input' }), 'bread-and-butter{Enter}');
+        expect(screen.getByRole('link', { name: 'Sign in' })).toHaveAttribute('href', '/portal/sign-in?next=%2Fportal%2Fdecisions');
+    });
+});
+
+describe('PortalSignIn: a sign-in that gives no answer', () => {
+    const noReply = () => Promise.reject(new Error('no reply'));
+
+    it('says it is not available, and can be tried again', async () => {
+        const signIn = vi.fn<PortalAuth['signIn']>().mockRejectedValueOnce(new Error('no reply')).mockResolvedValue('in');
+        render(<PortalSignIn open={authThat({ signIn }).open} />);
+        await userEvent.type(await address(), 'client@example.com');
+        await userEvent.type(password(), 'bread-and-butter{Enter}');
+        expect(said()).toHaveTextContent('Sign-in is not available right now. Try again in a moment.');
+        await userEvent.click(screen.getByRole('button', { name: 'Sign in' }));
+        expect(replace).toHaveBeenCalledWith('/portal');
+    });
+
+    it('says the same for an invitation', async () => {
+        at('?invitation=example-invitation');
+        render(<PortalSignIn open={authThat({ accept: noReply }).open} />);
+        await userEvent.type(await screen.findByLabelText('Password', { selector: 'input' }), 'bread-and-butter{Enter}');
+        expect(said()).toHaveTextContent('Sign-in is not available right now. Try again in a moment.');
+        expect(screen.getByRole('button', { name: 'Create my sign-in' })).toBeEnabled();
     });
 });

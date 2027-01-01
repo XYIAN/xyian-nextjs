@@ -49,7 +49,9 @@ test.describe('with sign-in on', () => {
         for (const portalPage of ['/portal', '/portal/decisions']) {
             await page.goto(portalPage);
             await expect(signInHeading(page)).toBeVisible();
-            await expect(page).toHaveURL(/\/portal\/sign-in$/);
+            // The address of sign-in keeps the page that was asked for, unless it is the first one.
+            const asked = portalPage === '/portal' ? '' : `?next=${encodeURIComponent(portalPage)}`;
+            await expect(page).toHaveURL(new URL(`/portal/sign-in${asked}`, page.url()).href);
             await expect(page.locator('[data-portal]')).toHaveCount(0);
             await expect(page.getByRole('navigation', { name: 'Client portal' })).toHaveCount(0);
         }
@@ -93,11 +95,12 @@ test.describe('with sign-in on', () => {
             await page.goto('/portal/decisions');
             await expect(signInHeading(page)).toBeVisible();
 
+            // Signed out and asking for the decisions: signing in lands on them.
             await signIn(page, STAND_IN.email, STAND_IN.password);
-            await expect(page).toHaveURL(/\/portal$/);
+            await expect(page).toHaveURL(/\/portal\/decisions$/);
             await expect(signedIn(page)).toBeVisible();
             // The answers are the tab's, as before: signing out does not throw them away.
-            await expect(page.getByText('Question 2 of 5')).toBeVisible();
+            await expect(page.getByText('1 of 5 answered.')).toBeVisible();
         });
     }
 
@@ -116,11 +119,25 @@ test.describe('with sign-in on', () => {
         }
         await signIn(page, STAND_IN.email, STAND_IN.password);
         await expect(said(page)).toHaveText('Too many tries. Wait 10 minutes, then try again.');
-        await expect(page).toHaveURL(/\/portal\/sign-in$/);
+        // Still on sign-in, at the address that signing out left.
+        await expect(page).toHaveURL(/\/portal\/sign-in\?signed=out$/);
 
         await page.clock.fastForward('10:30');
         await signIn(page, STAND_IN.email, STAND_IN.password);
         await expect(signedIn(page)).toBeVisible();
+    });
+
+    test('signing out says so, and a link to sign-in never leads away from the portal', async ({ page }) => {
+        await acceptInvitation(page);
+        await signOut(page);
+        await expect(said(page)).toHaveText('You are signed out.');
+        await expect(signInHeading(page)).toBeFocused();
+        expect(await axeViolations(page)).toEqual([]);
+
+        await page.goto(`/portal/sign-in?next=${encodeURIComponent('https://example.com/')}`);
+        await signIn(page, STAND_IN.email, STAND_IN.password);
+        await expect(signedIn(page)).toBeVisible();
+        await expect(page).toHaveURL(/localhost:\d+\/portal$/);
     });
 
     test('an invitation works once', async ({ page }) => {

@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { SIGN_IN_WORDS } from '@/constants/portalSignIn';
 import { openStandInAuth, type OpenAuth, type PortalAuth, type PortalClient } from '@/lib/portalAuth';
+import { SIGNED_OUT, signInFor } from '@/lib/portalPaths';
 
 /**
  * Asks who is signed in before it shows a portal page, and sends everybody else to sign-in.
@@ -17,6 +18,7 @@ const PortalGate = ({ open = openStandInAuth, children }: { open?: OpenAuth; chi
     const opener = useRef(open);
     const auth = useRef<PortalAuth | null>(null);
     const [client, setClient] = useState<PortalClient | null>(null);
+    const [stuck, setStuck] = useState(false);
 
     useEffect(() => {
         let wanted = true;
@@ -27,7 +29,7 @@ const PortalGate = ({ open = openStandInAuth, children }: { open?: OpenAuth; chi
             .then((found) => {
                 if (!wanted) return;
                 if (found) setClient(found);
-                else router.replace('/portal/sign-in');
+                else router.replace(signInFor(window.location.pathname));
             });
         return () => {
             wanted = false;
@@ -35,9 +37,14 @@ const PortalGate = ({ open = openStandInAuth, children }: { open?: OpenAuth; chi
     }, [router]);
 
     const signOut = async () => {
-        await auth.current?.signOut();
+        setStuck(false);
+        try {
+            await auth.current?.signOut();
+        } catch {
+            return setStuck(true);
+        }
         setClient(null);
-        router.replace('/portal/sign-in');
+        router.replace(SIGNED_OUT);
     };
 
     if (!client) {
@@ -49,13 +56,18 @@ const PortalGate = ({ open = openStandInAuth, children }: { open?: OpenAuth; chi
     }
     return (
         <>
-            {children}
             <p className='portal-who'>
                 {SIGN_IN_WORDS.who(client.name)}
                 <button type='button' onClick={signOut}>
                     {SIGN_IN_WORDS.signOut}
                 </button>
             </p>
+            {stuck && (
+                <p role='alert' className='portal-status'>
+                    {SIGN_IN_WORDS.signOutFailed}
+                </p>
+            )}
+            {children}
         </>
     );
 };

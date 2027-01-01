@@ -110,9 +110,9 @@ interface PortalAuth {
     signIn(email: string, password: string): Promise<'in' | 'refused' | 'locked' | 'unavailable'>;
     /** Sets the password of a client who was invited, and signs them in. */
     accept(invitation: string, password: string): Promise<'in' | 'refused' | 'unavailable'>;
-    /** Who is signed in, if anybody. */
+    /** Who is signed in, if anybody. Rejects when it cannot be asked: `null` means it answered "nobody". */
     client(): Promise<PortalClient | null>;
-    /** Ends the session. */
+    /** Ends the session. Rejects when it cannot tell that the session ended. */
     signOut(): Promise<void>;
 }
 ```
@@ -148,12 +148,33 @@ nobody out." A release that lets real clients in behind a sign-in must not run w
 4. **A portal page** asks who is signed in. Nobody: the visitor is sent to sign-in.
 5. **"Sign out"** ends the session, then shows sign-in.
 
+### The ways in and out
+
+These hold for every sign-in, the stand-in and the ones after it.
+
+- **Signing in leads back to the page that was asked for.** Somebody who asks for "Your decisions" while
+  signed out signs in and lands there. The sign-in page's address says where: `?next=/portal/decisions`.
+- **`next` can name a page of the portal and nothing else.** The two pages are compared letter for
+  letter. Anything else, another site's address among them, leads to `/portal`, so a link to sign-in can
+  never send anybody away from the portal.
+- **"Who is signed in" and "Sign out" are at the top of every portal page,** not under all of it, where a
+  long list of answers would bury them.
+- **Signing out says so.** The sign-in page shows "You are signed out." as a status line, set once the
+  page is up so that a screen reader reads it out, and the keyboard is at the page's heading. No real
+  screen reader has been tried. The line is not shown when sign-in cannot be asked, since the session may
+  still run.
+- **No answer is never silence.** A sign-in that gets no answer says "Sign-in is not available right now."
+  and can be tried again. A sign-out that gets none stays on the page and says "Signing out did not work."
+- **The page asked for is kept** by the sign-in page's own links, the way back from a dead invitation
+  among them. An invitation that arrives by itself names no page, and leads to `/portal`.
+
 ### Files and tests, slice 2a
 
 | File | Holds |
 |---|---|
 | `src/lib/portalAuth.ts` | `PortalAuth`, `PortalClient`, the setting, the stand-in |
 | `src/constants/portalSignIn.ts` | The words sign-in says, and the made-up client |
+| `src/lib/portalPaths.ts` | The portal's pages, and where sign-in may lead |
 | `src/test/portalAuth.contract.ts` | The tests every sign-in must pass |
 | `src/app/portal/sign-in/page.tsx`, `components/PortalSignIn.tsx` | The sign-in page and its form |
 | `src/app/portal/(pages)/`, `components/PortalGate.tsx` | The pages a client works in, behind the check on who is signed in |

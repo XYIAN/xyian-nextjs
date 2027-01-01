@@ -16,9 +16,9 @@ export interface PortalAuth {
     signIn(email: string, password: string): Promise<'in' | 'refused' | 'locked' | 'unavailable'>;
     /** Sets the password of a client who was invited, and signs them in. An invitation works once. */
     accept(invitation: string, password: string): Promise<'in' | 'refused' | 'unavailable'>;
-    /** Who is signed in, if anybody. */
+    /** Who is signed in, if anybody. Rejects when it cannot be asked: `null` means it answered "nobody". */
     client(): Promise<PortalClient | null>;
-    /** Ends the session. */
+    /** Ends the session. Rejects when it cannot tell that the session ended. */
     signOut(): Promise<void>;
 }
 
