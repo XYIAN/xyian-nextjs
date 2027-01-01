@@ -1,0 +1,212 @@
+// @vitest-environment node
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { PORTAL_INTAKE } from '@/constants/portalIntake';
+import { sessionDelete, sessionGet, sessionPost, type Setting } from '@/portalServer/http';
+import { portalKeys } from '@/portalServer/settings';
+import { ownerSignIn, whoAsks } from '@/portalServer/signIn';
+import { firstOwner, makeCompany, makeProject, setUp, type Owner } from '@/portalServer/sql';
+import { makeCode, readSession } from '@/portalServer/tokens';
+import { pgliteDb, type TestDb } from '@/test/portalDb';
+import { createCodeAuth } from './portalCodeAuth';
+import { createPortalRequests } from './portalRequests';
+
+// The browser's sign-in against the real addresses and a database inside the test. Everything is made up.
+const OWNER_KEY = 'a made-up passphrase of forty characters!';
+const ENV = { PORTAL_DATABASE_URL: 'postgresql://portal:npg_madeUpForTests01@db.example.test/portal', PORTAL_OWNER_KEY: OWNER_KEY };
+const keys = portalKeys(ENV)!;
+const NOW = new Date('2027-03-01T10:00:00.000Z');
+const HANDLERS = { GET: sessionGet, POST: sessionPost, DELETE: sessionDelete };
+
+let db: TestDb;
+let code: string;
+/** The database, cut off from the addresses: every statement of theirs fails. */
+let down = false;
+
+const setting = (): Setting => ({
+    on: true,
+    env: ENV,
+    open: () => (down ? () => Promise.reject(new Error('the database is away')) : db.run),
+    now: () => NOW,
+});
+
+/** What can happen between a request and its reply. */
+type Between = 'fine' | 'never sent' | 'reply lost';
+
+/** A browser: one cookie jar, and the addresses behind `fetch`. */
+const browser = () => {
+    let jar = '';
+    let next: Between = 'fine';
+    const sent: string[] = [];
+    const fetcher: typeof fetch = async (input, init) => {
+        const method = (init?.method ?? 'GET') as keyof typeof HANDLERS;
+        const between = next;
+        next = 'fine';
+        if (between === 'never sent') throw new TypeError('no connection');
+        sent.push(method);
+        const headers = new Headers(init?.headers);
+        headers.set('host', 'xyian.com');
+        if (method !== 'GET') headers.set('origin', 'https://xyian.com');
+        if (jar) headers.set('cookie', jar);
+        const reply = await HANDLERS[method](new Request(`https://xyian.com${input}`, { method, headers, body: init?.body }), setting());
+        // A reply that is lost takes its cookie with it, and the server has done its part all the same.
+        if (between === 'reply lost') throw new TypeError('the connection broke');
+        const set = reply.headers.get('set-cookie')?.split(';')[0];
+        if (set) jar = set.endsWith('=') ? '' : set;
+        return reply;
+    };
+    let isOnline = true;
+    return {
+        auth: createCodeAuth(createPortalRequests(fetcher), () => isOnline),
+        sent,
+        then: (what: Between) => (next = what),
+        offline: () => (isOnline = false),
+        hasCookie: () => jar !== '',
+    };
+};
+
+const PERSON = { name: 'Pat Example', company: 'Example Bakery', admin: true };
+
+beforeAll(async () => {
+    db = await pgliteDb();
+}, 60_000);
+afterAll(() => db.close());
+
+beforeEach(async () => {
+    down = false;
+    await db.reset();
+    const cookie = (await ownerSignIn(db.run, keys, OWNER_KEY, NOW))!.cookie;
+    await setUp(db.run, (await firstOwner(db.run, readSession(keys.tagKey, cookie, NOW)!))!, NOW);
+    const found = await whoAsks(db.run, keys, cookie, NOW);
+    const owner = (found as Exclude<typeof found, 'no tables' | undefined>).who as Owner;
+    const made = makeCode(keys.tagKey, NOW);
+    const company = (await makeCompany(db.run, owner, { name: 'Example Bakery', seats: 3, first: 'Pat Example' }, made, NOW))!;
+    await makeProject(db.run, owner, { company: company.company, name: 'Website', title: PORTAL_INTAKE.title, questions: PORTAL_INTAKE.questions }, NOW);
+    code = made.shown;
+});
+
+describe('signing in with a code', () => {
+    it('signs in, says who, and signs out', async () => {
+        const { auth, hasCookie } = browser();
+        expect(await auth.client()).toBeNull();
+        expect(await auth.signInWithCode(code)).toBe('in');
+        expect(await auth.client()).toEqual(PERSON);
+        await auth.signOut();
+        expect(hasCookie()).toBe(false);
+        expect(await auth.client()).toBeNull();
+    });
+
+    it('reads a code that did not work, and one already used, the same way', async () => {
+        expect(await browser().auth.signInWithCode('NOT-A-CODE')).toBe('refused');
+        expect(await browser().auth.signInWithCode(code)).toBe('in');
+        expect(await browser().auth.signInWithCode(code)).toBe('refused');
+    });
+
+    it('says to ask for a new code when the reply to the first try was lost', async () => {
+        const pat = browser();
+        pat.then('reply lost');
+        expect(await pat.auth.signInWithCode(code)).toBe('unavailable');
+        // Typed again, without dashes and in small letters: the same code.
+        expect(await pat.auth.signInWithCode(code.replace(/-/g, '').toLowerCase())).toBe('new-code');
+    });
+
+    it('still just refuses a different code after a lost reply', async () => {
+        const pat = browser();
+        pat.then('reply lost');
+        await pat.auth.signInWithCode(code);
+        expect(await pat.auth.signInWithCode('ANOTHER-WRONG-ONE')).toBe('refused');
+    });
+
+    it('can try the same code again when the database was away', async () => {
+        const pat = browser();
+        down = true;
+        expect(await pat.auth.signInWithCode(code)).toBe('unavailable');
+        down = false;
+        expect(await pat.auth.signInWithCode(code)).toBe('in');
+    });
+
+    it('sends nothing while offline, so no code is spent', async () => {
+        const pat = browser();
+        pat.offline();
+        expect(await pat.auth.signInWithCode(code)).toBe('offline');
+        expect(pat.sent).toEqual([]);
+    });
+
+    it('waits for its earlier requests to end before it sends a code', async () => {
+        const order: string[] = [];
+        let release = () => {};
+        const requests = createPortalRequests(async (_input, init) => {
+            const method = init?.method ?? 'GET';
+            if (method === 'GET') await new Promise<void>((done) => (release = done));
+            order.push(method);
+            return new Response('{"ok":true,"signedIn":null}', { status: 200 });
+        });
+        const auth = createCodeAuth(requests, () => true);
+        const asking = auth.client();
+        const signing = auth.signInWithCode(code);
+        await new Promise((done) => setTimeout(done, 10));
+        expect(order).toEqual([]);
+        release();
+        await Promise.all([asking, signing]);
+        expect(order).toEqual(['GET', 'POST']);
+    });
+});
+
+describe('when there is no clear answer', () => {
+    it('asking who is signed in rejects, and never says "nobody"', async () => {
+        const pat = browser();
+        await pat.auth.signInWithCode(code);
+        pat.then('never sent');
+        await expect(pat.auth.client()).rejects.toBeDefined();
+        down = true;
+        await expect(pat.auth.client()).rejects.toBeDefined();
+    });
+
+    it.each([
+        ['a page of some other site', new Response('<html>', { status: 200 })],
+        ['no "signedIn" at all', new Response('{}', { status: 200 })],
+        ['a person without a name', new Response('{"signedIn":{"role":"person"}}', { status: 200 })],
+        ['an address that is not there', new Response('{"error":"not found"}', { status: 404 })],
+    ])('rejects %s', async (_what, reply) => {
+        const auth = createCodeAuth(createPortalRequests(async () => reply), () => true);
+        await expect(auth.client()).rejects.toBeDefined();
+    });
+
+    it('reads the owner as nobody, until his pages are built', async () => {
+        const auth = createCodeAuth(
+            createPortalRequests(async () => new Response('{"signedIn":{"role":"owner"}}', { status: 200 })),
+            () => true
+        );
+        expect(await auth.client()).toBeNull();
+    });
+
+    it('sign-out rejects when the database cannot end the session, even though the cookie is gone', async () => {
+        const pat = browser();
+        await pat.auth.signInWithCode(code);
+        down = true;
+        await expect(pat.auth.signOut()).rejects.toBeDefined();
+        expect(pat.hasCookie()).toBe(false);
+    });
+
+    it('sign-out rejects when the request never left, and works on the next try', async () => {
+        const pat = browser();
+        await pat.auth.signInWithCode(code);
+        pat.then('never sent');
+        await expect(pat.auth.signOut()).rejects.toBeDefined();
+        expect(pat.hasCookie()).toBe(true);
+        await pat.auth.signOut();
+        expect(pat.hasCookie()).toBe(false);
+    });
+
+    it('never writes a code anywhere', async () => {
+        const said: unknown[] = [];
+        const spies = (['log', 'info', 'warn', 'error', 'debug'] as const).map((how) =>
+            vi.spyOn(console, how).mockImplementation((...words) => void said.push(words))
+        );
+        const pat = browser();
+        down = true;
+        await pat.auth.signInWithCode(code);
+        spies.forEach((spy) => spy.mockRestore());
+        expect(JSON.stringify(said)).not.toContain(code);
+        expect(JSON.stringify(said)).not.toContain(code.replace(/-/g, ''));
+    });
+});
