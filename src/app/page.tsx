@@ -18,7 +18,7 @@ export default function Home() {
                 className='home-intro flex flex-column justify-content-center text-center align-items-center gap-3 px-5'
             >
                 <Image
-                    src='/svg-logos/XYIAN_Primary.svg'
+                    src='/svg-logos/XYIAN_Primary_clear.svg'
                     alt='XYIAN Logo'
                     width={250}
                     height={250}
