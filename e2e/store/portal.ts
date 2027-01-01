@@ -1,10 +1,11 @@
+import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page } from '@playwright/test';
 
 // What the portal's browser tests share. Not a test file: its name does not end in ".spec.ts".
 
 /**
- * Which sign-in the build under test was made with: "standin" (as `npm run test:e2e:store` builds it) or
- * "off" (as `npm run test:e2e:portal-open` does). A run says which it expects, and one test holds the
+ * Which sign-in the build under test was made with: "standin" (as `npm run test:e2e:store` builds it),
+ * "off" (as `npm run test:e2e:portal-open` does) or "codes" (as `npm run test:e2e:portal-codes` does). A run says which it expects, and one test holds the
  * build to it, so that a test is never skipped by mistake.
  */
 export const SIGN_IN = process.env.E2E_PORTAL_SIGN_IN ?? 'standin';
@@ -59,4 +60,18 @@ export const openPortal = async (page: Page, address = '/portal') => {
         }
     }
     await expect(ready(page)).toBeVisible();
+};
+
+/** What the accessibility check finds against the page as it stands. */
+export const axeViolations = async (page: Page) => {
+    // Judged at rest: half-way through a fade, a colour is neither the one it was nor the one it will be.
+    await page.waitForFunction(() =>
+        document
+            .getAnimations()
+            .every((a) => a.playState !== 'running' || a.effect?.getComputedTiming().endTime === Infinity)
+    );
+    const { violations } = await new AxeBuilder({ page })
+        .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'])
+        .analyze();
+    return violations.map((v) => `${v.id}: ${v.nodes.length} node(s)`);
 };

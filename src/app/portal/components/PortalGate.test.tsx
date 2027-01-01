@@ -144,6 +144,21 @@ describe('PortalFrame', () => {
     });
 });
 
+describe('the portal in a build with codes', () => {
+    it('shows no page yet: the answers are not kept on the server', () => {
+        render(<PortalPages signIn='codes'>{PAGE}</PortalPages>);
+        expect(screen.queryByText('The questions.')).not.toBeInTheDocument();
+        expect(screen.getByText('The portal is not available right now.')).toBeInTheDocument();
+    });
+
+    it('frames sign-in with no word about answers kept in the browser', () => {
+        const { container } = render(<PortalFrame signIn='codes'>{PAGE}</PortalFrame>);
+        expect(screen.getByText('The questions.')).toBeInTheDocument();
+        expect(screen.queryByText(/Your answers are kept|keeps nobody out/)).not.toBeInTheDocument();
+        expect(container.querySelector('main')).toHaveAttribute('data-sign-in', 'codes');
+    });
+});
+
 describe('PortalGate: a sign-out the server could not confirm', () => {
     it('leads to sign-in, which says that only this device is signed out', async () => {
         const { auth, open } = authWith(async () => BAKERY);

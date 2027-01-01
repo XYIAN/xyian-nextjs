@@ -244,6 +244,26 @@ describe('PortalCodeSignIn: a link that carries a code', () => {
     });
 });
 
+describe('PortalCodeSignIn: the card', () => {
+    /** The XYIAN mark, from a file with nothing behind it. */
+    const mark = () => expect(screen.getByRole('img', { name: 'XYIAN' }).getAttribute('src')).toBe('/svg-logos/XYIAN_Primary_clear.svg');
+    const card = (state: string) => expect(document.querySelector('.portal-sign__card')).toHaveAttribute('data-sign-in-form', state);
+
+    it('is there while it asks, around the form, and after signing out', async () => {
+        at('?signed=out');
+        render(<PortalCodeSignIn open={authThat().open} />);
+        mark();
+        card('waiting');
+        await screen.findByRole('button', { name: 'Sign in again' });
+        mark();
+        card('out');
+        await userEvent.click(screen.getByRole('button', { name: 'Sign in again' }));
+        await field();
+        mark();
+        card('code');
+    });
+});
+
 describe('PortalCodeSignIn: signed out', () => {
     it.each([
         ['out', 'You are signed out', 'You can close this page now.'],
