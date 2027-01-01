@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { PORTAL_INTAKE } from '@/constants/portalIntake';
+import { PORTAL_SET } from '@/constants/portalIntake';
 import { portalMetadata } from '@/lib/portal';
 import Intake from '../components/Intake';
 
@@ -9,7 +9,7 @@ const Portal = () => (
     <>
         <h1>Your questions</h1>
         <p className='portal__intro'>One at a time, in any order. You can change every answer later.</p>
-        <Intake intake={PORTAL_INTAKE} />
+        <Intake intake={PORTAL_SET} />
     </>
 );
 

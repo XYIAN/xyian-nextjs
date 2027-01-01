@@ -1,4 +1,5 @@
 import type { Question } from '@/types';
+import { VISION_INTERVIEW } from './portalVision';
 
 /** A set of questions a client is asked. */
 export interface Intake {
@@ -56,6 +57,25 @@ export const PORTAL_INTAKE: Intake = {
         },
     ],
 };
+
+/**
+ * The sets a build can ask, by name. Each fits any client. A set written for one client lives in
+ * storage, never here.
+ */
+export const PORTAL_INTAKES: Record<string, Intake> = { website: PORTAL_INTAKE, vision: VISION_INTERVIEW };
+
+/**
+ * The set of this name, and the generic five when no name is given. A name that is no set is an error,
+ * so that a typing mistake fails the build and never puts the wrong questions in front of somebody.
+ */
+export const portalIntake = (name?: string): Intake => {
+    if (!name) return PORTAL_INTAKE;
+    if (Object.hasOwn(PORTAL_INTAKES, name)) return PORTAL_INTAKES[name];
+    throw new Error(`No question set is called "${name}". There are: ${Object.keys(PORTAL_INTAKES).join(', ')}.`);
+};
+
+/** The set this build asks. Chosen when the site is built, like the portal's own switch. */
+export const PORTAL_SET = portalIntake(process.env.NEXT_PUBLIC_PORTAL_INTAKE);
 
 /** What the portal pages say. */
 export const PORTAL_WORDS = {

@@ -120,13 +120,13 @@ describe('Decisions', () => {
 
         await user.click(await screen.findByRole('button', { name: 'Download as JSON' }));
         const [jsonName, jsonType, json] = vi.mocked(download).mock.calls[0];
-        expect([jsonName, jsonType]).toEqual(['intake.json', 'application/json']);
+        expect([jsonName, jsonType]).toEqual(['intake-test.json', 'application/json']);
         const exported = JSON.parse(json);
         expect(exported.answers.map(({ answer }: { answer: string | null }) => answer)).toEqual(['Example Bakery', 'Blue', null]);
 
         await user.click(screen.getByRole('button', { name: 'Download as Markdown' }));
         const [markdownName, markdownType, markdown] = vi.mocked(download).mock.calls[1];
-        expect([markdownName, markdownType]).toEqual(['intake.md', 'text/markdown']);
+        expect([markdownName, markdownType]).toEqual(['intake-test.md', 'text/markdown']);
         expect(markdown).toContain('> Example Bakery');
         expect(markdown).toContain('Blue');
         expect(markdown).toContain('_No answer yet._');
