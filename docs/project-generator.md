@@ -25,14 +25,14 @@ what was still open.
 | What can come out | Business website, booking site, online shop, web app or dashboard |
 | App-style extras | Accounts, charts, payments and AI help are switches anyone can turn on |
 | Length | 4 to 5 questions. Every answer changes the mockup at once |
-| How the mockup looks | It starts as a blueprint line drawing. Each answer inks one part into a finished, coloured mini-site in our own drawn style |
-| What a visitor can change by hand | A business name, a colour mood, sections on or off |
+| How the mockup looks | It starts as a blueprint line drawing. Each answer inks one part into a finished, colored mini-site in our own drawn style |
+| What a visitor can change by hand | A business name, a color mood, sections on or off |
 | The prototype | The generator grows from it: same page, same address, same tests where they still fit |
 | Guide character | Not in the first version. Later, as a site setting the owner turns on |
 | Sound | None |
 | How an idea reaches us | Three buttons: email, book a call, copy link. No form |
 | The typed business name | Stays in the browser and in the email text. Never in the link |
-| What is measured | Steps reached, the ending used, the kind and colour mood picked. Nothing typed |
+| What is measured | Steps reached, the ending used, the kind and color mood picked. Nothing typed |
 | On a phone | A small live mockup stays pinned above the question. A tap opens it full size |
 | Extras in the first version | "Surprise me" and "Projects like it" |
 | The first question | What should someone be able to do first? |
@@ -58,7 +58,7 @@ what was still open.
 
 One question at a time. Beside it sits the mockup, drawn as a blueprint. The visitor answers, the next
 question slides in, and one part of the blueprint is inked in. After the last question the mockup is
-finished, and a small panel opens for the name, colour mood and sections.
+finished, and a small panel opens for the name, color mood and sections.
 
 ### B. The workbench
 
@@ -112,7 +112,7 @@ already shows what this page does (brainstorm).
 | 1 | What should someone be able to do first? | See what I do, pick a time, shop my products, check on their work | The kind: website, booking, shop or dashboard. The whole layout |
 | 2 | What do you work with? | Homes and gardens, health and movement, food and drink, creative work, something else | The drawing on the first screen, its words, and the three things on offer: the same three are services, products, times to book or jobs, as the kind needs |
 | 3 | What do customers ask you most? | What does it cost, when will it be ready, where do I go, can I see an example | One more part: prices, a timeline, a map or examples |
-| 4 | How should it feel? | Calm, fresh, warm, soft | The colour mood: the ink the mockup is drawn in, and the colour of its window |
+| 4 | How should it feel? | Calm, fresh, warm, soft | The color mood: the ink the mockup is drawn in, and the color of its window |
 
 - **Progress** is four small ink swatches, one per answer. Each fills when answered and can be chosen
   again to change that answer without starting over (brainstorm). A swatch can also be chosen early, so
@@ -133,7 +133,7 @@ already shows what this page does (brainstorm).
 A frame, shaped like a phone or a browser window, that holds parts. Every part has two stages:
 
 - **Blueprint:** the part's own shapes as dashed lines. Nothing in it can be read or used.
-- **Inked:** the part in colour, with sample words. The main part holds a task that works.
+- **Inked:** the part in color, with sample words. The main part holds a task that works.
 
 **The kind lays out the frame.** As soon as question 1 is answered, the frame shows every part that kind
 has. The main part is inked. The others wait as blueprints, each in its own shape, for their answers.
@@ -165,14 +165,14 @@ offers two things to change by hand.
   functions that write the address and the email are never given the name, and a test fails if it turns
   up in the address, the copied link, the email, the page title, the browser's storage or a request.
   The email will carry it from slice 6, because the visitor writes and sends that email themselves.
-- **The colour mood.** The same four as question 4, as one row of chips. Choosing one here changes that
-  answer, so the address and the link follow it. A mood is two colours from the theme: an ink for lines
-  and buttons, and a window colour. It changes those and nothing else: a browser test compares where
+- **The color mood.** The same four as question 4, as one row of chips. Choosing one here changes that
+  answer, so the address and the link follow it. A mood is two colors from the theme: an ink for lines
+  and buttons, and a window color. It changes those and nothing else: a browser test compares where
   every part sits and what it says in all four moods, and they must be the same.
 
 Where the mockup is small and pinned, the name is left out with the other words.
 
-**Sections and extras (slice 5).** Under the colour mood, the same panel has a line, "Sections and
+**Sections and extras (slice 5).** Under the color mood, the same panel has a line, "Sections and
 extras", that opens two groups of tick boxes. They are folded away until asked for: on a phone the
 mockup is under the panel, and with the switches open it would be out of view when the questions end.
 An existing browser test caught exactly that.
@@ -264,7 +264,7 @@ drops it at the next answer and a copied link never holds it.
 ### Planned files
 
 Each line says what the file is for. Names may change in review. The split may not, because it follows
-[architecture.md](architecture.md): content, logic, layout and colour live apart.
+[architecture.md](architecture.md): content, logic, layout and color live apart.
 
 | File | What it is for |
 |---|---|
@@ -276,7 +276,7 @@ Each line says what the file is for. Names may change in review. The split may n
 | `src/lib/ideaFlow.ts` | Pure functions: where a visitor starts, what comes after a step, and when nothing is left to ask |
 | `src/lib/ideaTask.ts` | Pure functions: what a pick does to a task, and what the task then says |
 | `src/lib/ideaEvents.ts` | The few events we count. It can name only choices from the lists above |
-| `src/styles/themes/` (grows) | The colour moods, as theme roles: an ink and a window colour each. Raw colours stay in the palette, and `theme.test.ts` judges every mood's text and lines |
+| `src/styles/themes/` (grows) | The color moods, as theme roles: an ink and a window color each. Raw colors stay in the palette, and `theme.test.ts` judges every mood's text and lines |
 | `src/effects/_ink.scss` | Blueprint to inked. Knows nothing about this site, and rests in the inked state when motion is off |
 | `IdeaBuilder` (exists) | Holds the answers and lays out question, mockup and result |
 | `QuestionStep` | One question as a group of choices, usable by keyboard and screen reader |
@@ -284,7 +284,7 @@ Each line says what the file is for. Names may change in review. The split may n
 | `Mockup` | The frame. Draws the parts a list names, each in its stage |
 | `mockup/` parts | Two small components per part in the table above: its drawing, which is also its blueprint, and its inked part with words |
 | `MockupDialog` | The full-size mockup on a phone. A native dialog, so focus and Escape work without extra code |
-| `TunePanel` | Name and colour mood (slice 4), sections and extras on or off (slice 5) |
+| `TunePanel` | Name and color mood (slice 4), sections and extras on or off (slice 5) |
 | `src/constants/ideaTune.ts` | The tune panel's words, and the longest name the mockup shows |
 | `src/constants/ideaExtras.ts` | The four extras: which piece switches each, their words, AI help's three questions and the chart's numbers. All invented |
 | `src/lib/ideaExtras.ts` | Pure functions: AI help's written answers, the receipt's lines and total, the account's lines, the height of each bar |
@@ -352,7 +352,7 @@ Measured as every script and stylesheet the page's HTML names, each compressed w
 rows on 2026-12-29, slices 2 to 5 on 2026-12-30. Nearly all of it is the site's shared code: the privacy
 page loads 237.1 kB of script. Five slices and #150 have used under two fifths of the limit for script
 and under two fifths of the limit for styles, with four questions, the flow, ten parts in two stages,
-four tasks, the name, four colour moods, the section switches, four extras, pages, opening cards and
+four tasks, the name, four color moods, the section switches, four extras, pages, opening cards and
 moving reviews in place. The portal's first slice shares the
 question step with this page and adds its styles to the site's one stylesheet: 1.0 kB of script and
 0.4 kB of styles here, which are the portal's and not counted against this page's limit. The next
@@ -367,7 +367,7 @@ Each later slice adds a row.
 | All four results look alike | Each kind has its own main shape and its own task. A test fails if two kinds build the same parts |
 | It looks like a template | Our own drawings, and words that follow the subject. No filler text |
 | Too many combinations to test | Logic is pure functions tested over every combination. Browsers test the four kinds, each extra on and off, and a change of kind after tuning |
-| A colour mood is hard to read | Every mood's text and background pairs go into the contrast test |
+| A color mood is hard to read | Every mood's text and background pairs go into the contrast test |
 | The mockup reads as a quote | The "Interactive sketch" label, and sample marks on prices |
 | Motion tires | One move per answer. The sky does not run on this page |
 | No past project matches | The row is hidden. Client work is never invented |
@@ -383,7 +383,7 @@ pinned sketch on phones keep working through every slice.
 | 1 | [#129](https://github.com/XYIAN/xyian-nextjs/issues/129) | **One answer inks the mockup.** Question 1 only. The frame appears as a blueprint, and the answer inks the main part of its kind | Unit: every kind builds a mockup with its main part. An address brings back the same answers and ignores unknown ones. Browser: an answer inks its part at 390, 768 and 1280px. It works from the keyboard. With motion off the part is simply there. The page passes axe |
 | 2 | [#130](https://github.com/XYIAN/xyian-nextjs/issues/130) | **The whole flow.** Four questions, swatches to go back, "see it now" or "go deeper" | Unit: the same answers build the same mockup in any order. The flow knows what comes next and when it is done. Browser: four answers finish the mockup. A swatch returns to its question and keeps the other answers. The status line says each change |
 | 3 | [#131](https://github.com/XYIAN/xyian-nextjs/issues/131) | **Four kinds that differ, each with a task that works.** The ten parts in both stages, and the owner's stage switch | Unit: no two kinds build the same list. Every part a kind names exists. Browser: each kind shows its parts. Pick a time, add to basket, tick a task and pick a topic work by touch and keyboard, and can be undone. Captures of each kind in each stage at three widths |
-| 4 | [#132](https://github.com/XYIAN/xyian-nextjs/issues/132) | **Tune it: name and colour mood** | Unit: the name is never in the address. Every mood passes the contrast test. Browser: the name shows in the mockup and is missing from a copied link. A mood changes colour and nothing else |
+| 4 | [#132](https://github.com/XYIAN/xyian-nextjs/issues/132) | **Tune it: name and color mood** | Unit: the name is never in the address. Every mood passes the contrast test. Browser: the name shows in the mockup and is missing from a copied link. A mood changes color and nothing else |
 | 5 | [#133](https://github.com/XYIAN/xyian-nextjs/issues/133) | **Sections and the four extras** | Unit: an extra never removes a kind's main task. Browser: switching a section off removes it and says so. Each extra appears, is marked as a sample, and takes no typing |
 | 6 | [#134](https://github.com/XYIAN/xyian-nextjs/issues/134) | **Endings.** The brief as a note, the email, the booking link, the link to copy | Unit: the email carries the answers, the link and the name. The link carries a version and no name. Browser: each ending works, and the page never claims an email was sent |
 | 7 | [#135](https://github.com/XYIAN/xyian-nextjs/issues/135) | **Counting.** The events, and a line on the privacy page | Unit: an event can carry only choices from the lists. Browser: start, step, finish and ending are counted once each, and nothing typed is in them |
@@ -404,7 +404,7 @@ then switching it on ([#97](https://github.com/XYIAN/xyian-nextjs/issues/97)).
 | A second set of questions for founders | App extras are switches for now |
 | Sound | Decided: none |
 | Dragging sections into a new order, fonts, more layouts | Many more combinations to test for little gain |
-| More than four colour moods | Four are enough to tell results apart. More can follow once each is tested |
+| More than four color moods | Four are enough to tell results apart. More can follow once each is tested |
 | The star burst at the finish | It lives in our shared effects library, which has no release yet. Slice 9 uses effects this repo already has |
 
 ## Pictures needed
@@ -414,8 +414,8 @@ launch, one social preview picture for the page. For the guide, a set of poses, 
 
 ## Open
 
-- The colour moods are named Calm, Fresh, Warm and Soft. Each is an everyday word used as a label for a
-  set of colours, in a list of four, and names nothing we offer. "Calm" is also the name of a meditation
+- The color moods are named Calm, Fresh, Warm and Soft. Each is an everyday word used as a label for a
+  set of colors, in a list of four, and names nothing we offer. "Calm" is also the name of a meditation
   app and "Fresh" of a cosmetics brand; that was known when the names were chosen. No search of a
   trademark register has been done, and whether one is wanted before launch is the owner's call. The
   names live in one list (`ideaQuestions.ts`), so a change is one line each.

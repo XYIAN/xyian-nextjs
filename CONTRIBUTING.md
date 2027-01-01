@@ -28,12 +28,12 @@ npm run build && npm run test:e2e
 npm run test:e2e:store    # if you touched the store or server/
 ```
 
-- New behaviour comes with a test that fails without it.
+- New behavior comes with a test that fails without it.
 - Phone first: design and build at 390px wide, check 375 and 412, then 768, 1280 and 2560 (four sizes: phone, tablet, desktop, ultrawide). Controls are at least 44px, and nothing needs a hover. See rule 8 in [`docs/architecture.md`](docs/architecture.md).
 - In pictures of the work, the phone-width ones come first.
 - Pages work by keyboard, respect reduced motion and pass the axe checks.
-- A refactor changes neither the look nor the behaviour. If it does, call it a fix or a feature.
-- Colours come from the theme; see [`src/styles/README.md`](src/styles/README.md). The code's layout is in [`docs/architecture.md`](docs/architecture.md).
+- A refactor changes neither the look nor the behavior. If it does, call it a fix or a feature.
+- Colors come from the theme; see [`src/styles/README.md`](src/styles/README.md). The code's layout is in [`docs/architecture.md`](docs/architecture.md).
 
 ## Commits and versions
 
