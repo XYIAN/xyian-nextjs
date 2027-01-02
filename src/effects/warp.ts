@@ -9,7 +9,9 @@ const CRUISE = 950;
 const END = 2600;
 const LAYERS = 3;
 const NEAR = 0.06;
-const MOST = 220;
+/** Most of a phone's stars are behind what stands in front of them or past its edges, so it gets plenty. */
+const FEWEST = 180;
+const MOST = 420;
 /** How long a streak stays once the stars have stopped, as a speed: the still picture keeps its lines. */
 const REST = 0.35;
 
@@ -91,7 +93,7 @@ export const startWarp = (canvas: HTMLCanvasElement): (() => void) => {
         canvas.height = Math.round(height * scale);
         pen.setTransform(scale, 0, 0, scale, 0, 0);
         pen.lineCap = 'round';
-        stars = all.slice(0, Math.round(Math.min(MOST, Math.max(60, (width * height * 150) / 1e6))));
+        stars = all.slice(0, Math.round(Math.min(MOST, Math.max(FEWEST, (width * height * 260) / 1e6))));
         const style = getComputedStyle(canvas);
         head = style.color;
         tails = ['--fx-glow', '--fx-glow-2'].map((name) => style.getPropertyValue(name).trim() || head);

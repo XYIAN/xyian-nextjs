@@ -314,7 +314,8 @@
     display: grid;
     justify-items: center;
     align-content: center;
-    min-height: calc(100svh - 12rem);
+    // Leaves room for the site's header and footer, so that a screen that holds the card does not scroll.
+    min-height: calc(100svh - 16rem);
 
     &__sky {
         position: fixed;
@@ -335,8 +336,8 @@
         padding: 1.5rem;
         text-align: center;
         // Nearly solid, so that the words keep their contrast over any star.
-        background: var(--color-panel-deep);
-        border: 1px solid var(--color-panel-border-strong);
+        background: color-mix(in srgb, var(--color-bg) 50%, var(--color-panel-deep));
+        border: 1px solid color-mix(in srgb, var(--color-accent) 30%, var(--color-panel-border-strong));
         border-radius: 24px;
         box-shadow: 0 0 4rem var(--color-light);
 
@@ -374,6 +375,12 @@
 
         .portal-status {
             margin: 0;
+
+            // Nothing said takes no room: the button sits close under the field.
+            &:empty {
+                min-height: 0;
+                margin-top: -0.5rem;
+            }
         }
 
         .portal-actions {
