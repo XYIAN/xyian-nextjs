@@ -1,6 +1,5 @@
-import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { SIGN_IN, STAND_IN, acceptInvitation, openPortal, passwordField, quiet } from './portal';
+import { SIGN_IN, STAND_IN, acceptInvitation, axeViolations, openPortal, passwordField, quiet } from './portal';
 
 // Sign-in to the client portal. Which tests run follows the build: see SIGN_IN in ./portal.
 
@@ -11,18 +10,6 @@ const signedIn = (page: Page) => page.getByText(`Signed in as ${STAND_IN.name}.`
 const signInHeading = (page: Page) => page.getByRole('heading', { level: 1, name: 'Sign in to your portal' });
 const pageWidth = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth);
 const nextControl = (browser: string) => (browser === 'webkit' && process.platform === 'darwin' ? 'Alt+Tab' : 'Tab');
-const axeViolations = async (page: Page) => {
-    // Judged at rest: half-way through a fade, a colour is neither the one it was nor the one it will be.
-    await page.waitForFunction(() =>
-        document
-            .getAnimations()
-            .every((a) => a.playState !== 'running' || a.effect?.getComputedTiming().endTime === Infinity)
-    );
-    const { violations } = await new AxeBuilder({ page })
-        .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'])
-        .analyze();
-    return violations.map((v) => `${v.id}: ${v.nodes.length} node(s)`);
-};
 const signIn = async (page: Page, email: string, password: string) => {
     await address(page).fill(email);
     await passwordField(page).fill(password);

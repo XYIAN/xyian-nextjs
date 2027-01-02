@@ -30,18 +30,19 @@ export interface PortalAuth {
 export type OpenAuth = () => PortalAuth;
 
 /**
- * What the portal does about sign-in: `off` opens it without, `standin` asks the stand-in, and `closed`
- * shows no portal at all.
+ * What the portal does about sign-in: `off` opens it without, `standin` asks the stand-in, `codes` shows
+ * sign-in by code and, until the answers are kept on the server, no other page, and `closed` shows no
+ * portal at all.
  */
-export type SignInMode = 'off' | 'standin' | 'closed';
+export type SignInMode = 'off' | 'standin' | 'codes' | 'closed';
 
 /**
- * Reads the setting. Only "standin" names a sign-in today. A value this build does not know closes the
- * portal, so that a typing mistake, or a sign-in that is not built yet, never opens it to everybody.
+ * Reads the setting. A value this build does not know closes the portal, so that a typing mistake, or a
+ * sign-in that is not built yet, never opens it to everybody.
  */
 export const portalSignInMode = (value?: string): SignInMode => {
     if (!value || value === 'off') return 'off';
-    return value === 'standin' ? 'standin' : 'closed';
+    return value === 'standin' || value === 'codes' ? value : 'closed';
 };
 
 /** Chosen when the site is built, like the portal's own switch. Without the portal there is no sign-in. */

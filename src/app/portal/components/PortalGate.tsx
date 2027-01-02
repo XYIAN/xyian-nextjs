@@ -4,11 +4,18 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { SIGN_IN_WORDS } from '@/constants/portalSignIn';
 import { openStandInAuth, type PortalAuth, type PortalClient } from '@/lib/portalAuth';
-import { SessionMayRemain } from '@/lib/portalCodeAuth';
+import { openCodeAuth, SessionMayRemain } from '@/lib/portalCodeAuth';
 import { SIGNED_OUT, SIGNED_OUT_HERE, signInFor } from '@/lib/portalPaths';
 
 /** What the gate needs of a sign-in, whichever it is. */
 type Gatekeeper = Pick<PortalAuth, 'client' | 'signOut'>;
+
+interface Props {
+    /** Ask sign-in by code, not the stand-in. */
+    codes?: boolean;
+    open?: () => Gatekeeper;
+    children: React.ReactNode;
+}
 
 /**
  * Asks who is signed in before it shows a portal page, and sends everybody else to sign-in.
@@ -16,7 +23,7 @@ type Gatekeeper = Pick<PortalAuth, 'client' | 'signOut'>;
  * This runs in the browser, so it is a courtesy and not a lock: with the stand-in there is nothing to
  * protect, and a store on a server must ask again for every request.
  */
-const PortalGate = ({ open = openStandInAuth, children }: { open?: () => Gatekeeper; children: React.ReactNode }) => {
+const PortalGate = ({ codes, open = codes ? openCodeAuth : openStandInAuth, children }: Props) => {
     const router = useRouter();
     // The sign-in a page opens with is the one it keeps.
     const opener = useRef(open);

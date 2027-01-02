@@ -120,7 +120,8 @@ describe('style rules', () => {
             .filter((file) => /\.(?:scss|tsx?)$/.test(file) && !file.includes('.test.'))
             .map((file) => readFileSync(join(SRC, file), 'utf8'))
             .join('\n');
-        const used = new Set([...code.matchAll(/var\((--[\w-]+)/g)].map(([, name]) => name));
+        // A stylesheet reads one with var(); an effect's script reads an --fx- one by its quoted name.
+        const used = new Set([...code.matchAll(/var\((--[\w-]+)|['"](--fx-[\w-]+)['"]/g)].map(([, style, script]) => style ?? script));
         expect([...used].filter((name) => !defined.has(name))).toEqual([]);
         expect([...defined.keys()].filter((name) => !used.has(name))).toEqual([]);
     });

@@ -1,5 +1,6 @@
 'use client';
 
+import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useId, useRef, useState } from 'react';
@@ -9,6 +10,24 @@ import { tidyCode } from '@/lib/portalCode';
 import { openCodeAuth, type CodeAuth } from '@/lib/portalCodeAuth';
 import { takeCarriedCode } from '@/lib/portalCodeLink';
 import { afterSignIn, signInFor } from '@/lib/portalPaths';
+
+/** The card every state of sign-in sits in, with the mark at its top. */
+const Card = ({ state, children }: { state: 'waiting' | 'code' | 'out'; children: React.ReactNode }) => (
+    <section className='portal-sign__card' data-sign-in-form={state}>
+        <Image src='/svg-logos/XYIAN_Primary_clear.svg' alt='XYIAN' width={96} height={96} unoptimized priority />
+        {children}
+    </section>
+);
+
+/** Shown until the page knows who is signed in. */
+export const CodeSignInWaiting = () => (
+    <Card state='waiting'>
+        <h1>{WORDS.title}</h1>
+        <p role='status' className='portal-status'>
+            {WORDS.checking}
+        </p>
+    </Card>
+);
 
 interface FormProps {
     auth: () => CodeAuth | null;
@@ -62,10 +81,12 @@ const CodeForm = ({ auth, carried, to, again, onIn }: FormProps) => {
         setHolder(here?.name ?? '');
         if (answer === 'refused' || answer === 'new-code') return mark(WORDS[answer]);
         setSaid(WORDS[answer]);
+        // The button was out of use while it tried, which drops the keyboard.
+        field.current?.focus();
     };
 
     return (
-        <section className='portal-sign-in' data-sign-in-form='code'>
+        <Card state='code'>
             <h1>{WORDS.title}</h1>
             <p id={`${id}-lead`}>{WORDS.lead}</p>
             <form className='portal-form' onSubmit={submit} noValidate>
@@ -106,7 +127,7 @@ const CodeForm = ({ auth, carried, to, again, onIn }: FormProps) => {
                 </Link>
             )}
             <p className='portal-field__hint'>{WORDS.noCode}</p>
-        </section>
+        </Card>
     );
 };
 
@@ -120,7 +141,7 @@ const SignedOut = ({ words, onAgain }: { words: (typeof WORDS)['out' | 'here']; 
     }, []);
 
     return (
-        <section className='portal-sign-in' data-sign-in-form='out'>
+        <Card state='out'>
             <h1 ref={heading} tabIndex={-1} aria-describedby={`${id}-line`}>
                 {words.title}
             </h1>
@@ -128,13 +149,12 @@ const SignedOut = ({ words, onAgain }: { words: (typeof WORDS)['out' | 'here']; 
             <div className='portal-actions'>
                 <Button type='button' label={WORDS.again} onClick={onAgain} />
             </div>
-        </section>
+        </Card>
     );
 };
 
 /**
- * Sign-in to the portal by code: one field and one button. It has no look of its own yet, and no page
- * shows it until the answers are kept on the server.
+ * Sign-in to the portal by code: one field and one button, in a card.
  */
 const PortalCodeSignIn = ({ open = openCodeAuth }: { open?: () => CodeAuth }) => {
     const router = useRouter();
@@ -187,16 +207,7 @@ const PortalCodeSignIn = ({ open = openCodeAuth }: { open?: () => CodeAuth }) =>
         };
     }, [router, to]);
 
-    if (!asked) {
-        return (
-            <section className='portal-sign-in'>
-                <h1>{WORDS.title}</h1>
-                <p role='status' className='portal-status'>
-                    {WORDS.checking}
-                </p>
-            </section>
-        );
-    }
+    if (!asked) return <CodeSignInWaiting />;
     // Not claimed when sign-in could not be asked: the session may still run.
     const out = asked === 'nobody' && !again && !carried && (signed === 'out' || signed === 'here') ? signed : null;
     if (out) {

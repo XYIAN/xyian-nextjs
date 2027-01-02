@@ -87,6 +87,10 @@ describe('the sign-in setting', () => {
         expect(portalSignInMode('standin')).toBe('standin');
     });
 
+    it('is sign-in by code for "codes"', () => {
+        expect(portalSignInMode('codes')).toBe('codes');
+    });
+
     it.each(['on', 'OFF', 'Standin', ' standin', 'netlify', 'true', '0'])(
         'closes the portal for %j, so that it never opens without sign-in by mistake',
         (value) => {

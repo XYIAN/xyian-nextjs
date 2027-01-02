@@ -202,6 +202,15 @@ describe('PortalCodeSignIn: a try that fails', () => {
         expect(screen.getByRole('link', { name: 'Go to your portal' })).toHaveAttribute('href', '/portal');
     });
 
+    it.each(['unavailable', 'offline'] as const)('puts the keyboard back in the field after %s', async (answer) => {
+        render(<PortalCodeSignIn open={authThat({ signInWithCode: async () => answer }).open} />);
+        await userEvent.type(await field(), 'abcd');
+        // The button goes out of use while it tries, which drops the keyboard in a browser.
+        await userEvent.click(button());
+        await vi.waitFor(() => expect(said()).not.toHaveTextContent('Signing in.'));
+        expect(await field()).toHaveFocus();
+    });
+
     it('asks nothing more of sign-in while offline', async () => {
         const auth = await tryWith('offline');
         expect(auth.client).toHaveBeenCalledTimes(1);
@@ -241,6 +250,26 @@ describe('PortalCodeSignIn: a link that carries a code', () => {
         first.unmount();
         render(<PortalCodeSignIn open={authThat().open} />);
         expect(await field()).toHaveValue('');
+    });
+});
+
+describe('PortalCodeSignIn: the card', () => {
+    /** The XYIAN mark, from a file with nothing behind it. */
+    const mark = () => expect(screen.getByRole('img', { name: 'XYIAN' }).getAttribute('src')).toBe('/svg-logos/XYIAN_Primary_clear.svg');
+    const card = (state: string) => expect(document.querySelector('.portal-sign__card')).toHaveAttribute('data-sign-in-form', state);
+
+    it('is there while it asks, around the form, and after signing out', async () => {
+        at('?signed=out');
+        render(<PortalCodeSignIn open={authThat().open} />);
+        mark();
+        card('waiting');
+        await screen.findByRole('button', { name: 'Sign in again' });
+        mark();
+        card('out');
+        await userEvent.click(screen.getByRole('button', { name: 'Sign in again' }));
+        await field();
+        mark();
+        card('code');
     });
 });
 
