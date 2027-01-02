@@ -22,11 +22,39 @@ test.beforeEach(async ({ page }) => {
     );
 });
 
-test('the build has sign-in by code, and its other pages are not open yet', async ({ page }) => {
-    await page.goto('/portal/sign-in');
+test('signed out, the other pages lead to sign-in', async ({ page }) => {
+    for (const path of ['/portal', '/portal/decisions']) {
+        await page.goto(path);
+        await expect(page).toHaveURL(/\/portal\/sign-in/);
+        await expect(field(page)).toBeVisible();
+    }
     await expect(page.locator('main.portal')).toHaveAttribute('data-sign-in', 'codes');
-    await page.goto('/portal');
+});
+
+test('after signing in there is a way out again, though no other page is open yet', async ({ page }) => {
+    let signedIn: object | null = null;
+    await page.route('**/api/portal/session', (route) => {
+        const method = route.request().method();
+        if (method === 'GET') return route.fulfill({ json: { signedIn } });
+        signedIn = method === 'POST' ? { role: 'person', name: 'Maya', company: 'Example Bakery', admin: false } : null;
+        return route.fulfill({ json: method === 'POST' ? { ok: true } : { ok: true, ended: true } });
+    });
+    await page.goto('/portal/sign-in');
+    await field(page).fill(CODE);
+    await button(page).click();
+    await expect(page.getByText('Signed in as Maya.')).toBeVisible();
     await expect(page.getByText('The portal is not available right now.')).toBeVisible();
+    expect((await size(button(page, 'Sign out'))).height).toBeGreaterThanOrEqual(44);
+    expect(await axeViolations(page)).toEqual([]);
+    await button(page, 'Sign out').click();
+    await expect(page.getByRole('heading', { level: 1, name: 'You are signed out' })).toBeFocused();
+});
+
+// It stands over the stars, outside the card.
+test('the motion button at the foot has a ground behind its words', async ({ page }) => {
+    await page.goto('/portal/sign-in');
+    const ground = await page.locator('.motion-toggle').evaluate((button) => getComputedStyle(button).backgroundColor);
+    expect(ground).not.toBe('rgba(0, 0, 0, 0)');
 });
 
 for (const [name, width, height] of [

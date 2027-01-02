@@ -14,6 +14,9 @@ const { replace, router } = vi.hoisted(() => {
 });
 vi.mock('next/navigation', () => ({ useRouter: () => router, usePathname: () => '/portal' }));
 
+const { codes } = vi.hoisted(() => ({ codes: { client: vi.fn(), signOut: vi.fn(async () => {}) } }));
+vi.mock('@/lib/portalCodeAuth', async (real) => ({ ...(await real<typeof import('@/lib/portalCodeAuth')>()), openCodeAuth: () => codes }));
+
 const BAKERY = { id: 'example-bakery', name: 'Example Bakery' };
 const authWith = (client: PortalAuth['client']) => {
     const auth = {
@@ -145,10 +148,22 @@ describe('PortalFrame', () => {
 });
 
 describe('the portal in a build with codes', () => {
-    it('shows no page yet: the answers are not kept on the server', () => {
+    it('says who is signed in and lets them out, and shows no page yet: the answers are not kept on the server', async () => {
+        codes.client.mockResolvedValue({ name: 'Maya', company: 'Example Bakery', admin: false });
         render(<PortalPages signIn='codes'>{PAGE}</PortalPages>);
-        expect(screen.queryByText('The questions.')).not.toBeInTheDocument();
+        expect(await screen.findByText('Signed in as Maya.')).toBeInTheDocument();
         expect(screen.getByText('The portal is not available right now.')).toBeInTheDocument();
+        expect(screen.queryByText('The questions.')).not.toBeInTheDocument();
+        await userEvent.click(screen.getByRole('button', { name: 'Sign out' }));
+        expect(codes.signOut).toHaveBeenCalledOnce();
+        expect(replace).toHaveBeenCalledWith('/portal/sign-in?signed=out');
+    });
+
+    it('sends somebody who is not signed in to sign-in', async () => {
+        codes.client.mockResolvedValue(null);
+        render(<PortalPages signIn='codes'>{PAGE}</PortalPages>);
+        await vi.waitFor(() => expect(replace).toHaveBeenCalledWith('/portal/sign-in'));
+        expect(screen.queryByText('The questions.')).not.toBeInTheDocument();
     });
 
     it('frames sign-in with no word about answers kept in the browser', () => {

@@ -202,6 +202,15 @@ describe('PortalCodeSignIn: a try that fails', () => {
         expect(screen.getByRole('link', { name: 'Go to your portal' })).toHaveAttribute('href', '/portal');
     });
 
+    it.each(['unavailable', 'offline'] as const)('puts the keyboard back in the field after %s', async (answer) => {
+        render(<PortalCodeSignIn open={authThat({ signInWithCode: async () => answer }).open} />);
+        await userEvent.type(await field(), 'abcd');
+        // The button goes out of use while it tries, which drops the keyboard in a browser.
+        await userEvent.click(button());
+        await vi.waitFor(() => expect(said()).not.toHaveTextContent('Signing in.'));
+        expect(await field()).toHaveFocus();
+    });
+
     it('asks nothing more of sign-in while offline', async () => {
         const auth = await tryWith('offline');
         expect(auth.client).toHaveBeenCalledTimes(1);

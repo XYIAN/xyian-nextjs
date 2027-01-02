@@ -70,7 +70,11 @@ describe('startWarp', () => {
         vi.advanceTimersByTime(100);
         expect(picture()).not.toBe(before);
 
-        vi.advanceTimersByTime(2000);
+        vi.advanceTimersByTime(1700);
+        const late = frames;
+        vi.advanceTimersByTime(50);
+        expect(frames).toBeGreaterThan(late);
+        vi.advanceTimersByTime(100);
         const drawn = frames;
         vi.advanceTimersByTime(5000);
         expect(frames).toBe(drawn);
@@ -119,6 +123,13 @@ describe('startWarp', () => {
         vi.advanceTimersByTime(1000);
         window.dispatchEvent(new Event('resize'));
         expect(frames).toBe(drawn);
+    });
+
+    it('leaves nothing watching the motion setting once it is stopped', () => {
+        const disconnect = vi.spyOn(MutationObserver.prototype, 'disconnect');
+        begin(canvas())();
+        expect(disconnect).toHaveBeenCalledOnce();
+        disconnect.mockRestore();
     });
 
     it('does nothing where a canvas cannot be drawn on', () => {
