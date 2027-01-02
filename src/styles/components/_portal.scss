@@ -315,7 +315,7 @@
     justify-items: center;
     align-content: center;
     // Leaves room for the site's header and footer, so that a screen that holds the card does not scroll.
-    min-height: calc(100svh - 16rem);
+    min-height: calc(100svh - 17rem);
 
     &__sky {
         position: fixed;

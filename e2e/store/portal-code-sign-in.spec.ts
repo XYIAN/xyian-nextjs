@@ -76,6 +76,8 @@ for (const [name, width, height] of [
         await expect(field(page)).toBeInViewport({ ratio: 1 });
         await expect(button(page)).toBeInViewport({ ratio: 1 });
         await fits();
+        // A screen that holds the card does not scroll.
+        expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeLessThanOrEqual(height);
         for (const control of [field(page), button(page)]) expect((await size(control)).height).toBeGreaterThanOrEqual(44);
         // The button runs across the card, as drawn.
         expect((await size(button(page))).width).toBeGreaterThanOrEqual((await size(field(page))).width - 1);
