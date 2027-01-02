@@ -38,6 +38,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 -   Client portal (still off in production): on "Your decisions", the dividing line above "Keep a copy" and "On this device" no longer sits against the button or the line of text above it. Each part now keeps the same space above its line as under it, on a phone, a tablet, a desktop and an ultrawide screen.
 -   Client portal (still off in production): every button is now at least 44px tall, so it is easier to hit with a finger. The buttons were 41px. The browser tests for touch now ask for 44px where they asked for 24px.
 -   The menu button, the close button, the menu's links and the motion button at the foot of each page are now at least 44px, so each is easier to hit with a finger.
+-   With motion off, changes of size and color now happen at once. Before, each landed a frame late, and in a browser that shows a scrollbar a page 768px wide could shake without end.
 
 ## [6.7.0] - 2026-12-23
 

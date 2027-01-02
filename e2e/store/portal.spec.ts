@@ -379,6 +379,27 @@ test('the answers download as JSON and as Markdown, the same in both', async ({ 
     expect(markdown).toContain('2 of 5 answered.');
 });
 
+// The heading changes size at 768px, and a scrollbar takes the window under that. If the new size lands a
+// frame late, the two chase each other without end. It shows in WebKit, which draws the scrollbar.
+test('the question page holds still where it is about as tall as the window (768px)', async ({ page }) => {
+    await page.setViewportSize({ width: 768, height: 600 });
+    const tall = await page.evaluate(() => document.documentElement.scrollHeight);
+    for (let height = tall - 12; height <= tall + 12; height += 2) {
+        await page.setViewportSize({ width: 768, height });
+        const widths = await page.evaluate(async () => {
+            const frame = () => new Promise(requestAnimationFrame);
+            for (let i = 0; i < 5; i++) await frame();
+            const seen = new Set<number>();
+            for (let i = 0; i < 12; i++) {
+                await frame();
+                seen.add(document.documentElement.clientWidth);
+            }
+            return [...seen];
+        });
+        expect(widths, `the page's width in a window ${height}px high`).toHaveLength(1);
+    }
+});
+
 test('nothing leaves the page, and no answer reaches the address or the title', async ({ page }) => {
     await page.waitForLoadState('networkidle');
     const requests: string[] = [];

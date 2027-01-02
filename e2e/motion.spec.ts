@@ -49,6 +49,19 @@ test('the first visit follows the system setting, and the visitor can overrule i
     await expect(page.locator('html')).toHaveCSS('scroll-behavior', 'smooth');
 });
 
+test('with motion off, a change of size is there at once', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/about');
+    await expect(start(page)).toBeVisible();
+    // A transition, however short, would still give the old size here.
+    const size = await page.getByRole('heading', { level: 1 }).first().evaluate((heading) => {
+        void getComputedStyle(heading).fontSize;
+        heading.style.fontSize = '50px';
+        return getComputedStyle(heading).fontSize;
+    });
+    expect(size).toBe('50px');
+});
+
 test('without JavaScript the system setting decides, and there is no dead button', async ({ browser, baseURL }) => {
     const context = await browser.newContext({ baseURL, javaScriptEnabled: false, reducedMotion: 'reduce' });
     const page = await context.newPage();

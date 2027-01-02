@@ -215,7 +215,10 @@ template {
     @include motion.still {
         animation-duration: 0.01ms !important;
         animation-iteration-count: 1 !important;
-        transition-duration: 0.01ms !important;
+        // None at all. Even a very short one shows the old value for a frame, which at a breakpoint can set
+        // a heading and the scrollbar chasing each other without end.
+        transition-duration: 0s !important;
+        transition-delay: 0s !important;
         scroll-behavior: auto !important;
     }
 }
