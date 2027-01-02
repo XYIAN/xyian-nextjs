@@ -309,6 +309,12 @@
     }
 }
 
+// The button at the foot stands over the jump's streaks, so there it gets a ground of its own. The home
+// page's sky keeps clear of it instead, and must not be covered.
+body:has(.portal-sign) .motion-toggle {
+    background: var(--color-bg);
+}
+
 // Sign-in by code, as the owner picked it: a dark card in the middle, over the star warp.
 .portal-sign {
     display: grid;
