@@ -7,8 +7,20 @@
     top: 2rem;
     right: 2rem;
     z-index: 999;
+    // A finger needs 44px. In px: it floats over the page, and would cover twice as much with text at 200%.
+    min-width: 44px;
+    min-height: 44px;
     padding: 5px;
     background-color: var(--color-control);
+}
+
+.sideMenu .p-sidebar-header .p-sidebar-close {
+    width: 2.75rem;
+    height: 2.75rem;
+}
+
+.sideMenu .mobileMenu a {
+    min-height: 2.75rem;
 }
 
 .menu-close {
