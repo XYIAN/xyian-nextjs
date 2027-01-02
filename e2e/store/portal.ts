@@ -1,5 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page } from '@playwright/test';
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
 
 // What the portal's browser tests share. Not a test file: its name does not end in ".spec.ts".
 
@@ -23,16 +25,22 @@ export const quiet = (page: Page) =>
     page.route(/googletagmanager\.com|google-analytics\.com/, (route) => route.fulfill({ status: 204, body: '' }));
 
 /**
+ * A file of the build under test, asked for by its whole address. Nothing can ride in such an address: one
+ * with an answer in it names no file in the build.
+ */
+const ownFile = (request: string) => {
+    const path = /^GET http:\/\/localhost:\d+\/_next\/static\/((?:[\w~-][\w.~-]*\/)*[\w~-][\w.~-]*)$/.exec(request)?.[1];
+    return path !== undefined && existsSync(join('.next', 'static', path));
+};
+
+/**
  * Of the requests a page made, those that could carry something away. Left out are the ones that cannot:
  * a download made in the page reads its own data (`blob:`), Firefox fetches the site's icon again after a
- * move between pages, and a browser fetches one of the site's own font files the first time a weight is
- * drawn. A font's address is matched whole, so nothing can ride behind the file's name.
+ * move between pages, and a browser fetches one of the build's own files, a font or a script, whenever it
+ * first needs it.
  */
 export const carried = (requests: string[]) =>
-    requests.filter(
-        (request) =>
-            !/^GET (blob:\S*|\S*\/icon\.png\?\S*|http:\/\/localhost:\d+\/_next\/static\/media\/[\w.-]+\.woff2)$/.test(request)
-    );
+    requests.filter((request) => !/^GET (blob:\S*|\S*\/icon\.png\?\S*)$/.test(request) && !ownFile(request));
 
 export const passwordField = (page: Page) => page.getByLabel('Password', { exact: true });
 const ready = (page: Page) => page.locator('[data-portal][data-ready]');

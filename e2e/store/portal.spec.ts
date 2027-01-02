@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { readFile } from 'node:fs/promises';
+import { readFile, readdir } from 'node:fs/promises';
 import { carried, openPortal, quiet } from './portal';
 
 // Lives here because, like the store and the showcase, /portal only exists in the build these tests use.
@@ -409,6 +409,20 @@ test('nothing leaves the page, and no answer reaches the address or the title', 
     for (const answer of Object.values(CLIENT)) {
         expect(decodeURIComponent(page.url())).not.toContain(answer);
     }
+});
+
+test("of the site's files, only those the build holds are left out of what leaves the page", async () => {
+    const chunk = (await readdir('.next/static/chunks')).find((file) => file.endsWith('.js'))!;
+    const files = 'GET http://localhost:3101/_next/static';
+    // A browser may fetch one of these late, long after the page has opened.
+    expect(carried([`${files}/chunks/${chunk}`])).toEqual([]);
+    const smuggled = [
+        `${files}/chunks/Example-Bakery.js`,
+        `${files}/media/Example-Bakery.woff2`,
+        `${files}/chunks/${chunk}?name=Example`,
+        `POST http://localhost:3101/_next/static/chunks/${chunk}`,
+    ];
+    expect(carried(smuggled)).toEqual(smuggled);
 });
 
 test('the intake works from the keyboard alone', async ({ page, browserName }) => {
