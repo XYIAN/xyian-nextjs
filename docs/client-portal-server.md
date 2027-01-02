@@ -459,9 +459,13 @@ The owner's session reads as nobody here. His pages come with their own slice.
 
 #### The page with codes
 
-In a build with `codes`, `/portal/sign-in` shows it. The portal's other pages still say "not available"
-until the answers are kept on the server, so signing in leads nowhere yet. Its words are the ones drawn
-for the owner.
+In a build with `codes`, `/portal/sign-in` shows it. The portal's other pages ask who is signed in, and
+show that person's name, "Sign out" and "The portal is not available right now." until the answers are
+kept on the server. Its words are the ones drawn for the owner.
+
+Those pages are hidden in the browser, and the built files still carry their own words, which are public in this repo.
+So nothing that belongs to a client is ever drawn into a page on the server or at build time: a page
+asks for it after sign-in, and the server checks who asks.
 
 | When | The page |
 |---|---|

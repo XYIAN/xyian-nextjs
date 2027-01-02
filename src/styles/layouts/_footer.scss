@@ -15,7 +15,8 @@
     align-items: center;
     gap: 0.5rem;
     padding: 0.5rem 0.75rem;
-    background: transparent;
+    // A ground of its own: it can stand over moving stars.
+    background: var(--color-bg);
     border: 1px solid var(--color-panel-border-strong);
     border-radius: var(--radius-md);
     font: inherit;

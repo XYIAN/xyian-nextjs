@@ -81,6 +81,8 @@ const CodeForm = ({ auth, carried, to, again, onIn }: FormProps) => {
         setHolder(here?.name ?? '');
         if (answer === 'refused' || answer === 'new-code') return mark(WORDS[answer]);
         setSaid(WORDS[answer]);
+        // The button was out of use while it tried, which drops the keyboard.
+        field.current?.focus();
     };
 
     return (
